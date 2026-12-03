@@ -460,3 +460,15 @@ Handoff (session 7):
 - Sandbox: `xdg-utils` was not installed; installed with apt for the new test.
 
 - Gate run (after the last code change): Vitest 3 consecutive full runs, each 54/54 files, 518/518 tests; Playwright Chromium and WebKit 184 passed (26 spec files); `xvfb-run -a cargo test --workspace` all ok, 8 of 8 `src-tauri/tests/*.rs` run, including the two new ones; build, typecheck, lint, cargo check clean; `sha256sum -c data/SHA256SUMS` 7 OK; coverage 220/288, the only in-scope gap US-025-AC8 `[manual]`.
+- S7 · PR #7 · US-021-AC3 scan test (`tests/unit/us-021-juz.test.tsx:161`) skips the 9 juz that start at ayah 1, and `src/quran/loader.ts:91` holds juz 1's start (1:1) as a literal in a data check. Start points are still read from metadata (`juz.ts`).
+- S7 · PR #7 · US-025-AC3: next on the last page publishes one extra state, then the host steps back (recorded decision; the audience clamps, `src/quran/QuranPage.tsx:169`). The test (`tests/unit/us-025-live.test.tsx:189-193`) checks only the page it settles on.
+- S7 · PR #7 · US-025-AC1 real-engine test (`tests/browser/us-025-paging.spec.ts:152`) does not check that pages are filled; greedy packing is proven only with the fake measurer (`tests/unit/us-025-paginate.test.ts:41`), written after the code (disclosed).
+- S7 · PR #7 · US-033-AC3 browser test (`tests/browser/us-025-paging.spec.ts:273`) has a comment about stepping past the last page that the test never does.
+- S7 · PR #7 · PR table: US-019-AC3 cites the fetch contract test; the real evidence is `tests/unit/us-019-loader.test.ts:45`. US-023-AC5 is at line 77, not 75.
+- S7 · PR #7 · `CHIP_SURAHS = [36, 18, 67]` is written in a component (`src/quran/QuranView.tsx:35`). `TANZIL_URL` lives in its owning module `src/quran/files.ts:21`.
+- S7 · PR #7 · `docs/TARGETS.md:68` still says the audience size reaching the host is pending a real-window run; `src-tauri/tests/us_025_audience_viewport.rs` now covers it.
+- S7 · PR #7 · Process: the branch is `session-7-quran` (the brief says `session/7-quran`), the E2 fix commits are prefixed US-043, and US-027, US-025 and US-023 have several commits each.
+- S7 · PR #7 · US-027-AC1: only Linux (xdg-open) is observed. The macOS (`open`) and Windows (`explorer`) paths have no automated or manual step; Alfian may add a manual check.
+- S7 · PR #7 · The new real-window test `us_027_system_browser.rs` needs `xdg-utils` (present on the CI runner). Add it to docs/SETUP.md and the cloud setup script.
+- S7 · PR #7 · Orchestrator rulings E1 (new `src-tauri/src/<name>.rs` for a session's own commands) and E2 (race fixes in earlier test files, waits only) were made without Alfian; recorded in SESSIONS.md and listed in BUILD-POINT for confirmation.
+- S7 · PR #7 · The same Send-click race remains in `tests/unit/us-016-pdf-pick.test.tsx:100` and `tests/unit/us-017-pdf-view.test.tsx:82` (never failed). The host preview paginates at 1280x720, so its page index can differ from the room's (recorded decision).

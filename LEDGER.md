@@ -3,7 +3,7 @@
 Regenerate after every merge with:
 `python3 scripts/coverage_check.py PRD.md tests src src-tauri`
 
-Checksum as of 3 December 2026: 167 of 288 criteria covered (after session 6). 25 are `[manual]` and are tracked in `docs/MANUAL-CHECKS.md`, not here.
+Checksum as of 3 December 2026: 220 of 288 criteria covered (after session 7). 25 are `[manual]` and are tracked in `docs/MANUAL-CHECKS.md`, not here.
 
 | Session | PR | Merged | Criteria closed | Open |
 |---|---|---|---|---|
@@ -13,3 +13,4 @@ Checksum as of 3 December 2026: 167 of 288 criteria covered (after session 6). 2
 | 4 | [#4](https://github.com/mdalfianahmad/revamp-presenter/pull/4) | 2026-12-03 | 19: US-034, US-035, US-036, US-040 automated criteria | manual: US-034-AC5, US-034-AC6, US-036-AC5, US-036-AC6 |
 | 5 | [#5](https://github.com/mdalfianahmad/revamp-presenter/pull/5) | 2026-12-03 | 41: US-011 to US-018 automated criteria (except US-014-AC5), US-009-AC5 | US-014-AC5 (session 8); manual: US-016-AC5, US-017-AC6 |
 | 6 | [#6](https://github.com/mdalfianahmad/revamp-presenter/pull/6) | 2026-12-03 | 14: US-042-AC1–AC8, US-043-AC1–AC6 | none |
+| 7 | [#7](https://github.com/mdalfianahmad/revamp-presenter/pull/7) | 2026-12-03 | 53: US-019 to US-027 automated criteria (except US-025-AC8), US-033-AC3 | manual: US-025-AC8 |
