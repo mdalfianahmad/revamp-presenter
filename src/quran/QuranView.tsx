@@ -121,13 +121,13 @@ function QuranBody({ q, entry }: { q: QuranData; entry: NavEntry }) {
     if (!scrollTo) return;
     const el = listRef.current?.querySelector(`[data-verse="${verseRef(scrollTo)}"]`);
     if (el && typeof (el as HTMLElement).scrollIntoView === "function") (el as HTMLElement).scrollIntoView({ block: "start" });
-    setScrollTo(null);
   }, [scrollTo, verses]);
 
   const reset = () => {
     setInput("");
     setError(null);
     setStartAt(null);
+    setScrollTo(null);
   };
   const loadSurah = (n: number) => {
     setSurah(n);

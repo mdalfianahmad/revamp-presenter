@@ -5,16 +5,17 @@
  *
  * - slides, pdf, image: one image centred on black, as large as fits, aspect ratio kept.
  * - text: the content in a centred column; base size = height / 45 x zoom.
- * - quran: placeholder (black) until the Quran session replaces `QuranPage`.
+ * - quran: the current page of the verses, paginated at this size (`src/quran/QuranPage.tsx`).
  * - idle: by `idleScreen`: `none` is black, otherwise the logo on a cream plate.
  */
 import { seedConfig } from "../../config/seed";
 import { PROGRAMME_LOGOS } from "../../nav/logos";
 import { AUDIENCE_TEXT_COLUMN_SHARE, AUDIENCE_TEXT_DIVISOR } from "../../presenting/limits";
 import type { IdleScreen } from "../../config/schema";
-import type { AudienceView, LiveContent, QuranPayload, TextPayload } from "../../presenting/types";
+import type { AudienceView, LiveContent, TextPayload } from "../../presenting/types";
 import { parseAudienceView } from "../../presenting/validate";
 import { SafeHtml } from "./SafeHtml";
+import { QuranPage } from "../../quran/QuranPage";
 import "./render.css";
 
 /** Idle screen when no state has been published yet: the config default. */
@@ -71,11 +72,6 @@ function TextContent({ payload, width, height }: { payload: TextPayload; width: 
       </div>
     </div>
   );
-}
-
-/** Placeholder for the `quran` kind; the Quran session replaces this component. */
-function QuranPage(_props: { payload: QuranPayload; width: number; height: number }) {
-  return null;
 }
 
 function Live({ live, width, height }: { live: LiveContent; width: number; height: number }) {
