@@ -97,6 +97,13 @@ export function presentingReducer(state: PresentingState, action: PresentingActi
       return onLive(state, (live) => scrolled(live, action.viewports, action.metrics));
     case "zoom":
       return onLive(state, (live) => zoomed(live, action.delta));
+    case "black":
+      if (state.audience === "live") return { ...state, audience: "black" };
+      if (state.audience === "black") return { ...state, audience: "live" };
+      return state;
+    case "stop":
+      if (state.audience === "idle") return state;
+      return { ...state, audience: "idle", live: null };
     case "toggleKeyboard":
       if (state.audience === "idle") return state;
       return { ...state, keyboard: state.keyboard === "on" ? "off" : "on" };

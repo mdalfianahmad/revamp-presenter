@@ -5,7 +5,14 @@
 import { usePresenting } from "../../presenting/PresentingProvider";
 import { PRESENTING_STRINGS } from "../../presenting/strings";
 
-export function BlackButton({ className, children }: { className: string; children?: React.ReactNode }) {
+export interface BlackButtonProps {
+  className: string;
+  children?: React.ReactNode;
+  /** The rail's `data-rail` id when it is the rail's button. */
+  railId?: string;
+}
+
+export function BlackButton({ className, children, railId }: BlackButtonProps) {
   const p = usePresenting();
   const on = p.state.audience === "black";
   return (
@@ -13,6 +20,7 @@ export function BlackButton({ className, children }: { className: string; childr
       type="button"
       className={className}
       data-black-control
+      data-rail={railId}
       aria-pressed={on}
       disabled={p.state.audience === "idle"}
       onClick={p.black}

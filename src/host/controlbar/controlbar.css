@@ -9,3 +9,8 @@
 .control-bar__button:disabled { color: var(--color-text-dim); border-color: var(--color-border); cursor: default; }
 .control-bar__button[aria-pressed="true"][data-black-control] { background: var(--color-text); color: var(--color-bg); }
 .control-bar__button--stop { background: var(--color-brand-strong); border-color: var(--color-brand-strong); font-weight: 700; }
+
+/* Rail Present/Stop and Black (design/Main.dc.html: Stop on brand red, Black inverted when on). */
+.rail__button--live { background: var(--color-brand-strong); font-weight: 700; }
+.rail__button--live:hover:not(:disabled) { background: var(--color-brand); }
+.rail__button--black[aria-pressed="true"] { background: var(--color-text); color: var(--color-bg); }

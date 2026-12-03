@@ -8,11 +8,17 @@ import { NavProvider } from "../../nav/NavProvider";
 import type { HostBridge } from "../../platform/bridge";
 import { PresentingProvider } from "../../presenting/PresentingProvider";
 import { ControlBar } from "../../host/controlbar/ControlBar";
+import { RailBlack, RailPresent } from "../../host/controlbar/RailButtons";
+import { registerSlot } from "./slots";
 import { BridgeProvider } from "./bridge-context";
 import { Outlet } from "./Outlet";
 import { Rail } from "./Rail";
 import { TopBar } from "./TopBar";
 import "./shell.css";
+
+// Session 3: the rail's Present/Stop and Black buttons.
+registerSlot("railPresent", RailPresent);
+registerSlot("railBlack", RailBlack);
 
 function Notice() {
   const { noticeMessage, notice } = useConfigState();
