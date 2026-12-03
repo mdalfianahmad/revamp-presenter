@@ -1,9 +1,6 @@
-/**
- * Injectable clock (CLAUDE.md: no `Date.now()` in logic). Production code passes
- * `systemClock`; tests pass a fixed one.
- */
+// STUB (US-003 test-first rewrite): same exports, no behaviour.
 export interface Clock {
   now(): Date;
 }
 
-export const systemClock: Clock = { now: () => new Date() };
+export const systemClock: Clock = { now: () => new Date(0) };

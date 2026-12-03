@@ -1,25 +1,12 @@
-/**
- * Reporting a user-visible error: returns the message to show and writes one log line
- * (US-003-AC1, AC2). The caller shows the returned message; nothing else builds an error
- * sentence.
- */
+// STUB (US-003 test-first rewrite): same exports, no behaviour.
 import type { HostBridge } from "../platform/bridge";
 import type { Clock } from "./clock";
-import { userMessage, type ErrorCode, type ErrorDetail } from "./errors";
-import { formatLogLine } from "./format";
+import type { ErrorCode, ErrorDetail } from "./errors";
 
 export interface Logger {
-  /** Show-and-log: returns "<sentence> Code <CODE>." and appends one log line. */
   report(code: ErrorCode, detail?: ErrorDetail): string;
 }
 
-export function createLogger(bridge: Pick<HostBridge, "logAppend">, clock: Clock): Logger {
-  return {
-    report(code, detail) {
-      const line = formatLogLine(clock.now(), code, detail);
-      // A failure to write the log must never become a second user-visible failure.
-      bridge.logAppend(line).catch(() => undefined);
-      return userMessage(code);
-    },
-  };
+export function createLogger(_bridge: Pick<HostBridge, "logAppend">, _clock: Clock): Logger {
+  return { report: () => "" };
 }
