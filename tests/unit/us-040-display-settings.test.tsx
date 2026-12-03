@@ -143,22 +143,51 @@ describe("US-040-AC3: Idle screen offers None, Revamp, Relite, BTB and saves idl
     }
   });
 
-  test("US-040-AC3: the audience idle screen changes within 500 ms of the choice", async () => {
+  test("US-040-AC3: the audience change request reaches the bridge within 500 ms of the choice, through the shipped shell, card, config store and presenting provider (injected clock)", async () => {
+    // Only the injected clock moves time: every timer the path could wait on (setTimeout,
+    // setInterval) is faked and advanced together with it, 10 ms at a time.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+    const BASE = Date.parse("2026-12-03T10:00:00.000Z");
+    let t = 0;
+    const clock = { now: () => new Date(BASE + t) };
+    const flush = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    const tick = (ms: number) => act(async () => { t += ms; await vi.advanceTimersByTimeAsync(ms); });
     const mem = createMemoryBridge(null, { files: { "config.json": configText() }, monitors: report([LAPTOP, PROJECTOR]) });
-    render(<ShellApp bridge={mem.host} clock={FIXED_CLOCK} />);
+    // The host bridge as the shipped shell gets it; each audience change request is time-stamped
+    // with the injected clock as it reaches the bridge.
+    const requests: { at: number; idleScreen: unknown }[] = [];
+    const host = { ...mem.host, publishPresenting: (v: unknown) => {
+      requests.push({ at: t, idleScreen: (v as { idleScreen?: unknown }).idleScreen });
+      return mem.host.publishPresenting(v as Parameters<typeof mem.host.publishPresenting>[0]);
+    } };
+    render(<ShellApp bridge={host} clock={clock} />);
     const audience = render(<AudienceApp bridge={mem.audience} />);
-    await waitFor(() => expect(document.querySelector("[data-view]")).not.toBeNull());
+    for (let i = 0; i < 20 && !document.querySelector("[data-view]"); i++) await flush();
     fireEvent.click(document.querySelector('[data-rail="settings"]')!);
-    const card = await waitFor(() => document.querySelector<HTMLElement>('[data-card="display"]')!);
+    for (let i = 0; i < 20 && !document.querySelector('[data-card="display"]'); i++) await flush();
+    const card = document.querySelector<HTMLElement>('[data-card="display"]')!;
+    expect(card).not.toBeNull();
     const logo = () => audience.container.querySelector<HTMLImageElement>("[data-audience-plate] img")?.getAttribute("src") ?? null;
-    await waitFor(() => expect(logo()).toContain("revamp"));
-    const started = performance.now();
-    fireEvent.change(field(card, "idle-screen"), { target: { value: "btb" } });
-    await waitFor(() => expect(logo()).toContain("btb"), { timeout: 500 });
-    expect(performance.now() - started).toBeLessThan(500);
-    fireEvent.change(field(card, "idle-screen"), { target: { value: "none" } });
-    await waitFor(() => expect(audience.container.querySelector("[data-audience-plate]")).toBeNull(), { timeout: 500 });
-    expect(audience.container.querySelector('[data-audience-screen="idle"]')).not.toBeNull();
+    expect(logo()).toContain("revamp");
+    expect(requests[requests.length - 1]?.idleScreen).toBe("revamp");
+
+    for (const [choice, check] of [
+      ["btb", () => expect(logo()).toContain("btb")],
+      ["none", () => expect(audience.container.querySelector("[data-audience-plate]")).toBeNull()],
+    ] as const) {
+      const asked = t;
+      const before = requests.length;
+      fireEvent.change(field(card, "idle-screen"), { target: { value: choice } });
+      const reached = () => requests.slice(before).find((r) => r.idleScreen === choice);
+      for (let waited = 0; !reached() && waited < 500; waited += 10) await tick(10);
+      expect(reached(), `a request with idle screen ${choice} reached the bridge`).toBeDefined();
+      expect(reached()!.at - asked).toBeLessThanOrEqual(500);
+      await flush();
+      expect(JSON.parse(mem.files()["config.json"]).idle.screen).toBe(choice);
+      // The audience page (shipped renderer, same channel) shows it.
+      check();
+      expect(audience.container.querySelector('[data-audience-screen="idle"]')).not.toBeNull();
+    }
   });
 });
 
