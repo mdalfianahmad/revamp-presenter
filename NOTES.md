@@ -234,3 +234,14 @@ Branch `session/3-presenting-core` (PR #3), origin/main already contained in the
 
 - Verified (one full run): Vitest 23 files / 225 tests; Playwright 94 (Chromium and WebKit, 13 spec files); `xvfb-run -a cargo test --workspace` core 17, app lib 3, us_001 2+1+1, us_049 1; build, build:contract, typecheck, lint, cargo check clean; `sha256sum -c data/SHA256SUMS` 7 OK; coverage 93/288, all 40 automated criteria of this session covered. CI run 47093804258 on a2ea524: success; its log shows `asked the host window for (800.0, 500.0); its inner size is 1024x600` and `test us_049_ac4_host_window_cannot_be_resized_below_1024x600 ... ok`. `docs/TARGETS.md` row for the window minimum size now names the real-window test.
 - Gate: 16/16. Not closed (as briefed): US-028-AC1, US-028-AC7, US-033-AC3 (other sessions); US-033-AC7 manual, unverified.
+- S3 · PR #3 · US-049-AC3 is measured on `HostTextColumn` in a fixture page (`tests/browser/us-049-layout.spec.ts:175`). Session 5's text view must use `HostTextColumn`, and that test should point at the real view.
+- S3 · PR #3 · US-049-AC1: "Send to screen" is reachable in the fixture only because the fixture sets `overflow:auto` (`tests/contract/pages/host-fixture.tsx:250`). Content views (sessions 5, 7, 8) need the same check.
+- S3 · PR #3 · Orchestrator rulings A (`src/log/errors.ts` append-only shared) and B (new real-window test files `src-tauri/tests/us_<nnn>_*.rs` plus `[[test]]` entry) were made by the orchestrator without Alfian; recorded in SESSIONS.md and listed in BUILD-POINT for confirmation.
+- S3 · PR #3 · Stale Decisions lines: `NOTES.md` "Reported as gate item 11 FAIL" (now PASS under ruling A) and "US-049-AC4 not observed headless" (now observed by the real-window test).
+- S3 · PR #3 · PR table cites weaker unit tests for US-029-AC6, US-033-AC6, US-033-AC4; real evidence is `tests/browser/us-029-controlbar.spec.ts:11` and `tests/browser/us-033-audience.spec.ts:287`, `:324`.
+- S3 · PR #3 · Audience bundle imports `seedConfig()` for the default idle screen (`src/audience/render/AudienceRenderer.tsx:11,21`), pulling the whole seed tree into the audience page.
+- S3 · PR #3 · Text payload `zoom` not range-checked 100–260 in `src/presenting/validate.ts:30`.
+- S3 · PR #3 · Idle "REVAMP.SG" caption (design/Audience.dc.html:33) dropped without a recorded deviation; `.audience-idle*` rules in `src/styles/audience.css` now unused.
+- S3 · PR #3 · Host adopts bridge state on load (`restore` action): no criterion, disclosed, reversible.
+- S3 · PR #3 · Session 1's `us_001_real_window.rs` loads `http://localhost:1420/` where nothing is served in a debug test build; it passes on URL path only.
+- S3 · PR #3 · Session 3 needed one recovery (US-049-AC4 proxy → real-window test; `DISPLAY-NONE` scope → ruling A).
