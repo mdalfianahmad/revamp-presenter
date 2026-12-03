@@ -4,3 +4,6 @@
 //! `pdf_store`, `cache`). Append a `pub mod` line; do not restructure existing modules.
 
 pub mod windows;
+
+pub mod config_store;
+pub mod log;

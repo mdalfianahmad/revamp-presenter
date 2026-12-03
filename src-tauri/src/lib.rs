@@ -4,6 +4,9 @@
 //! register its commands in `build_app`, add the command names to `build.rs`, and grant them
 //! per window in `capabilities/`. Do not restructure.
 
+mod app_files;
+pub mod open_folder;
+
 use presenter_core::windows::{startup_windows, AUDIENCE_LABEL, HOST_LABEL};
 use serde_json::Value;
 use std::sync::Mutex;
@@ -45,8 +48,16 @@ fn presenting_publish<R: Runtime>(
 pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder
         .manage(PresentingSnapshot::default())
-        .invoke_handler(tauri::generate_handler![presenting_get, presenting_publish])
+        .invoke_handler(tauri::generate_handler![
+            presenting_get,
+            presenting_publish,
+            app_files::config_load,
+            app_files::config_save,
+            app_files::log_append,
+            app_files::log_open_folder
+        ])
         .setup(|app| {
+            app_files::register(app)?;
             for spec in startup_windows() {
                 WebviewWindowBuilder::new(app, spec.label, WebviewUrl::App(spec.url.into()))
                     .title(spec.title)

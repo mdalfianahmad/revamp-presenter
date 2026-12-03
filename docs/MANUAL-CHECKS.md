@@ -89,3 +89,9 @@ Steps (added by session 1):
 ## Step-by-step scripts
 
 Sessions add numbered steps here, grouped by criterion ID.
+
+### From session 2 (steps)
+
+- US-003-AC5 (macOS): 1. Build and open the app (`docs/DEV-MAC.md`). 2. Settings, About card, press "Open log folder". 3. Pass if Finder opens a folder named like the app's log folder (`~/Library/Logs/sg.revamp.presenter`). 4. Trigger an error first if the folder looks empty (for example Settings, edit a link, then press Esc; or rename `config.json` to garbage and restart) and check `revamp.log` has a line starting with a timestamp and a code. Write Pass or Fail and the date in the table above.
+- US-003-AC5 (Windows): 1. Install the app from the release installer. 2. Settings, About card, press "Open log folder". 3. Pass if File Explorer opens a folder under `%LOCALAPPDATA%\sg.revamp.presenter\logs`. 4. Check `revamp.log` exists once any error has been shown. Write Pass or Fail and the date in the table above.
+- US-007-AC5 (macOS, 1280x800): 1. Open the app, resize the host window to 1280x800 (or use a 1280x800 display scale). 2. On Home, look at the three logo tiles. 3. Pass if the Revamp, Relite and BTB logos are each fully visible inside their tile (no edge touches the tile border, nothing cut off) and readable from arm's length. Write Pass or Fail and the date in the table above.

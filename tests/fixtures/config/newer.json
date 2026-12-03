@@ -1,0 +1,5 @@
+{
+  "configVersion": 9999,
+  "resources": { "id": "home", "label": "From the future", "type": "menu", "children": [] },
+  "somethingNew": { "a": 1 }
+}

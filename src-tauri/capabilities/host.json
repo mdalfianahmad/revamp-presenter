@@ -6,6 +6,10 @@
   "permissions": [
     "core:default",
     "allow-presenting-get",
-    "allow-presenting-publish"
+    "allow-presenting-publish",
+    "allow-config-load",
+    "allow-config-save",
+    "allow-log-append",
+    "allow-log-open-folder"
   ]
 }

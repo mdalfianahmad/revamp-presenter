@@ -85,3 +85,13 @@ NON-BLOCKING review findings the orchestrator accepted at merge. One line each. 
 - S1 · PR #1 · `tauri.conf.json` has `"csp": null` and NSIS options (PRD 8.6) not set yet. Owned by sessions 5 and 9.
 - S1 · PR #1 · Wrong path in comment `src-tauri/Cargo.toml:21` (`tests/repo/targets.test.ts` → `tests/repo/us-004-targets.test.ts`).
 - S1 · PR #1 · US-005-AC1/AC2 lack a `[manual]` tag in the PRD but the brief treats them as manual. PRD/brief disagreement for Alfian; steps are in docs/MANUAL-CHECKS.md.
+
+### Session 2: Config store, logging, navigation and resource editor
+
+Branch `session/2-config-navigation` (base e789e65 = origin/main at start; checked).
+
+Plan (stories in order, files, tests):
+1. US-002 config store. Rust `src-tauri/core/src/config_store.rs` (file I/O only: load, corrupt rename, temp-then-rename save, newer-version guard; `serde_json` added to core) with `core/tests/us_002_config_store.rs`; commands `config_load`/`config_save` in `src-tauri/src/config.rs`. TS `src/config/` (schema, `seed.ts` = the only file with seeded URLs, `migrate.ts`, `validate.ts`, `store.ts` serialised saves, React provider); bridge methods `configLoad`/`configSave` in bridge, memory, tauri. Tests AC1..AC7 (Vitest with fixtures `tests/fixtures/config/v1.json`, `newer.json`, `unknown-keys.json`; cargo for AC2/AC3/AC4/AC6 on the real file system).
+2. US-003 logging. Rust `core/src/log.rs` (append, rotate at 1 MB, keep 5 files) + `src-tauri/src/log.rs` commands + `open_folder.rs` (OS-specific, listed in docs/PLATFORM.md). TS `src/log/` (error catalogue `errors.ts`, `format.ts`, `report.ts`, injectable clock). Tests AC1..AC4; AC5 manual.
+3. US-007..US-010 shell and navigation: `src/nav/` (pure nav reducer, Home, Hub, List, Breadcrumb, strings, logos), `src/app/shell/` (rail, top bar, outlet with empty status and preview slots), route line in `src/app/routes.ts`. Tests: Vitest component tests + Playwright (US-007-AC3 computed styles, logos load).
+4. US-041 Settings screen shell (`src/settings/screen/`), Resources card (`src/settings/cards/resources/`), About card with Open log folder (`src/settings/cards/about/`), registry lines. Tests AC1..AC8 (AC8 = repo test over the source tree).

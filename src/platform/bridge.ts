@@ -31,7 +31,25 @@ export interface AudienceBridge {
   onPresenting(listener: (state: PresentingSnapshot) => void): Promise<Unsubscribe>;
 }
 
+/** Result of reading `config.json` (US-002). The text is exactly what is stored. */
+export type ConfigLoadResult =
+  | { status: "missing" }
+  | { status: "text"; text: string }
+  | { status: "corrupt"; renamedTo: string };
+
 /** What the host page may do: everything the audience may, plus publishing state. */
 export interface HostBridge extends AudienceBridge {
   publishPresenting(state: PresentingSnapshot): Promise<void>;
+  /** Read `config.json`. A file that is not a JSON object is renamed to `config.corrupt-N.json`. */
+  configLoad(): Promise<ConfigLoadResult>;
+  /**
+   * Save `config.json` through a temporary file and a rename. Rejects with a message starting
+   * `CONFIG-NEWER` when the file on disk has a configVersion above `knownVersion`, and nothing
+   * is written.
+   */
+  configSave(text: string, knownVersion: number): Promise<void>;
+  /** Append one finished log line (US-003). */
+  logAppend(line: string): Promise<void>;
+  /** Open the log folder in the OS file manager (US-003-AC5). */
+  openLogFolder(): Promise<void>;
 }

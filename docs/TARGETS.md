@@ -36,9 +36,10 @@ Engine versions used by the headless stand-ins are pinned by `@playwright/test` 
 | `@fontsource/cormorant-garamond` | `package.json` | Bundled display font | `tests/contract/us-004-fonts.spec.ts` |
 | `tauri` | `src-tauri/Cargo.toml` | App shell, windows, IPC | `src-tauri/tests/us_001_real_window.rs`, `src-tauri/tests/us_001_presenting_channel.rs` |
 | `serde_json` | `src-tauri/Cargo.toml` | IPC payloads | `src-tauri/tests/us_001_presenting_channel.rs` |
+| `serde_json` | `src-tauri/core/Cargo.toml` | Reads `configVersion` and checks that `config.json` is a JSON object (`core::config_store`) | `src-tauri/core/tests/us_002_config_store.rs` |
 | `core` | `src-tauri/Cargo.toml` | Our own pure crate (path dependency, not third-party) | `src-tauri/tests/us_001_windows.rs` |
 
-`src-tauri/core/Cargo.toml` has no dependencies.
+`src-tauri/core/Cargo.toml` has one dependency, `serde_json` (listed above).
 
 ## Browser and OS APIs
 
@@ -48,3 +49,4 @@ Engine versions used by the headless stand-ins are pinned by `@playwright/test` 
 | Canvas 2D, module Web Worker | pdf.js | `tests/contract/us-004-pdf.spec.ts` |
 | `structuredClone` | In-memory bridge (`src/platform/memory.ts`) | `tests/browser/us-001-shell.spec.ts` |
 | Tauri IPC (`invoke`, `listen`), window creation | `src/platform/tauri.ts`, `src-tauri/src/lib.rs` | `src-tauri/tests/us_001_presenting_channel.rs`, `src-tauri/tests/us_001_real_window.rs` |
+| OS file manager (`open`, `explorer`, `xdg-open` started as a child process) | `src-tauri/src/open_folder.rs`, "Open log folder"; starting it is `[manual]` on macOS and Windows (`docs/MANUAL-CHECKS.md`) | `src-tauri/tests/us_003_open_folder.rs` |
