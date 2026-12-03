@@ -18,7 +18,7 @@ Engine versions used by the headless stand-ins are pinned by `@playwright/test` 
 
 ## How the contract suite runs
 
-- `npm run build` builds the app bundle (`dist/`); `npm run build:contract` builds the fixture pages in `tests/contract/pages` with the app's own Vite config (`dist-contract/`).
+- `npm run build` builds the app bundle (`dist/`); `npm run build:contract` builds the fixture pages in `tests/contract/pages` with the app's own Vite config (`tests/contract/dist/`).
 - `npx playwright test --reporter=dot` serves both with `vite preview` and runs `tests/contract/**` and `tests/browser/**` in the `chromium` and `webkit` projects.
 - `tests/harness/fixtures.ts` blocks every request that is not to 127.0.0.1 and records console errors; tests assert both lists are empty.
 - Each contract test was shown failing once by removing what it depends on (US-004-AC5). The red output is in `NOTES.md`, session 1. `tests/contract/us-004-can-fail.spec.ts` keeps that property tested.

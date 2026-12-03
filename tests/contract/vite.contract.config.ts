@@ -1,5 +1,5 @@
 /**
- * Production build of the contract fixture pages (tests/contract/pages -> dist-contract/),
+ * Production build of the contract fixture pages (tests/contract/pages -> tests/contract/dist/, ignored by the `dist/` rule in .gitignore),
  * made with the app's own Vite config (same plugins, same build target) so a library proven
  * here is proven as the app will bundle it. Never part of the app bundle.
  */
@@ -16,7 +16,7 @@ export default mergeConfig(
     root: resolve(here, "pages"),
     publicDir: resolve(here, "../fixtures/contract"),
     build: {
-      outDir: resolve(here, "../../dist-contract"),
+      outDir: resolve(here, "dist"),
       emptyOutDir: true,
       rollupOptions: { input: { pdf: resolve(here, "pages/pdf.html") } },
     },

@@ -1,6 +1,6 @@
 /**
  * Contract: pdf.js (`pdfjs-dist`, legacy build) renders the first page of a fixture PDF to a
- * non-blank canvas in both engines, from a production build (dist-contract/, built with the
+ * non-blank canvas in both engines, from a production build (tests/contract/dist/, built with the
  * app's Vite config) with network blocked.
  */
 import { test, expect } from "../harness/fixtures";

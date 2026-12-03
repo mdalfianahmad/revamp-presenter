@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // Browser and contract tests against the PRODUCTION bundle (`npm run build` -> dist/,
-// `npm run build:contract` -> dist-contract/). WebKit stands in for macOS (WKWebView),
+// `npm run build:contract` -> tests/contract/dist/). WebKit stands in for macOS (WKWebView),
 // Chromium for Windows (WebView2). See docs/TARGETS.md.
 import { APP_ORIGIN, CONTRACT_ORIGIN } from "./tests/contract/origins";
 

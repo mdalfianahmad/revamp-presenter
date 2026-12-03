@@ -76,7 +76,7 @@ describe("CI workflows", () => {
     const walk = (d: string): string[] =>
       readdirSync(d).flatMap((n) => {
         const p = join(d, n);
-        if (["node_modules", ".git", "dist", "dist-contract", "target"].includes(n)) return [];
+        if (["node_modules", ".git", "dist", "target"].includes(n)) return [];
         return statSync(p).isDirectory() ? walk(p) : [p];
       });
     const docs = [...walk(".github"), ...walk(".").filter((p) => p.endsWith(".md"))];
