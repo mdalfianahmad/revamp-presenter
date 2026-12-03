@@ -1,0 +1,37 @@
+/* PDF view: the page view's layout with the slide viewer on black (design/Main.dc.html "slides"). */
+.pdf-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.pdf-view__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+}
+.pdf-view__loading {
+  color: var(--color-text-muted);
+}
+.pdf-view__failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.pdf-view__error {
+  margin: 0;
+  font-size: 17px;
+}
+.pdf-view__settings {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}

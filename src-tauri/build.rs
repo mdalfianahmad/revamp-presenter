@@ -11,6 +11,9 @@ fn main() {
             "log_open_folder",
             "monitors_list",
             "audience_apply",
+            "page_fetch",
+            "pdf_save",
+            "pdf_read",
         ]),
     ))
     .expect("failed to run tauri-build");

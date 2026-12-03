@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-page-fetch"
+description = "Enables the page_fetch command without any pre-configured scope."
+commands.allow = ["page_fetch"]
+
+[[permission]]
+identifier = "deny-page-fetch"
+description = "Denies the page_fetch command without any pre-configured scope."
+commands.deny = ["page_fetch"]

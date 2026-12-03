@@ -41,6 +41,24 @@ export type ConfigLoadResult =
   | { status: "text"; text: string }
   | { status: "corrupt"; renamedTo: string };
 
+/**
+ * Session 5: a page fetched by the native side (US-011-AC1): HTTP status, content type and the
+ * body as text. A non-2xx status is a response, not an error.
+ */
+export interface PageResponse {
+  status: number;
+  contentType: string;
+  body: string;
+}
+
+/** Session 5: what `pdfSave` reports once the copy is complete (US-016-AC2). */
+export interface PdfSaved {
+  /** The stored file name in the app-data PDF folder. */
+  file: string;
+  /** When the copy completed, ISO 8601 (from the native side's clock). */
+  picked: string;
+}
+
 /** What the host page may do: everything the audience may, plus publishing state. */
 export interface HostBridge extends AudienceBridge {
   publishPresenting(state: PresentingSnapshot): Promise<void>;
@@ -68,4 +86,19 @@ export interface HostBridge extends AudienceBridge {
   audienceApply(spec: AudienceWindowSpec): Promise<void>;
   /** Session 4: called when the person closes the audience window (not when `audienceApply` does). */
   onAudienceClosedByUser(listener: () => void): Promise<Unsubscribe>;
+  /**
+   * Session 5: GET a resource page on the native side (US-011). Only http and https; rejects
+   * with a message starting `PAGE-URL-SCHEME` (no request made), `PAGE-FETCH-TIMEOUT` (15 s) or
+   * `PAGE-OFFLINE` (no connection).
+   */
+  fetchPage(url: string): Promise<PageResponse>;
+  /**
+   * Session 5: copy a picked PDF into the app-data PDF folder under a new name, through a
+   * temporary file and a rename (US-016-AC2). `keep` is the file the slot records now; it is
+   * never touched, older copies of the slot are removed. Rejects with `PDF-INVALID` when the
+   * bytes are not a PDF and `PDF-SAVE` when the copy fails; nothing is recorded either way.
+   */
+  pdfSave(slot: string, bytes: Uint8Array, keep: string | null): Promise<PdfSaved>;
+  /** Session 5: the bytes of a stored PDF. Rejects with `PDF-MISSING` when it is not there. */
+  pdfRead(file: string): Promise<Uint8Array>;
 }

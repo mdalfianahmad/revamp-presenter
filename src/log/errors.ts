@@ -15,6 +15,19 @@ export const ERROR_SENTENCES = {
   "LOG-OPEN": "The log folder could not be opened.",
   "DISPLAY-NONE": "No screen to send to. Connect a display or turn on the big-window option.",
   "DISPLAY-WINDOW": "The audience window could not be placed on a display.",
+  // Session 5: resource pages and PDF slides. `{n}` and `{slot}` are filled by `fillMessage`.
+  "PAGE-URL-SCHEME": "Only http and https links can be opened. Check this link in Settings.",
+  "PAGE-OFFLINE": "This page needs internet and has not been saved for offline.",
+  "PAGE-404": "This page was not found. Check its link in Settings.",
+  "PAGE-FETCH-TIMEOUT": "The page took too long to load.",
+  "PAGE-HTTP": "The website could not send this page right now.",
+  "PAGE-EMPTY": "Nothing readable was found on this page.",
+  "SLIDE-IMG": "Slide {n} could not be loaded.",
+  "PDF-NONE": "No PDF chosen for {slot}. Choose one in Settings.",
+  "PDF-MISSING": "The saved PDF could not be opened. Choose it again in Settings.",
+  "PDF-INVALID": "This file is not a PDF the app can open.",
+  "PDF-SAVE": "The PDF could not be copied, so the slot was not changed.",
+  "PDF-PAGE": "This page of the PDF could not be shown.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SENTENCES;

@@ -2,7 +2,10 @@
  * In-memory bridge. Every headless test uses it (CLAUDE.md). It records every state-changing
  * call in `mutations`, so a test can prove that something did NOT change state.
  */
-import type { AudienceBridge, AudienceWindowSpec, ConfigLoadResult, HostBridge, MonitorReport, PresentingSnapshot, Unsubscribe } from "./bridge";
+import type { AudienceBridge, AudienceWindowSpec, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot, Unsubscribe } from "./bridge";
+
+/** Session 5: a page as the in-memory bridge serves it, or the failure it simulates. */
+export type MemoryPage = PageResponse | { error: "offline" | "timeout" };
 
 export interface MemoryOptions {
   /** Files in the config folder at start, by name (for example `config.json`). */
@@ -17,6 +20,16 @@ export interface MemoryOptions {
   monitors?: MonitorReport;
   /** Session 4: how long each `audienceApply` takes, in ms (to make applies overlap). */
   audienceApplyDelayMs?: number;
+  /**
+   * Session 5: pages `fetchPage` serves, by exact URL. A URL not listed is answered as offline.
+   * When this is not given, the table is read from `window.__REVAMP_MEMORY_PAGES__` at call time
+   * (browser tests of the production bundle set it before the page loads).
+   */
+  pages?: Record<string, MemoryPage>;
+  /** Session 5: stored PDFs at start, by file name. */
+  pdfFiles?: Record<string, Uint8Array>;
+  /** Session 5: the clock that dates a completed PDF copy (default: the system clock). */
+  clock?: { now(): Date };
 }
 
 export interface MemoryBridge {
@@ -51,6 +64,30 @@ export interface MemoryBridge {
   monitorReads(): number;
   /** Session 4 test control: the person closes the audience window. False when there is none. */
   closeAudienceByUser(): boolean;
+  /** Session 5: every URL `fetchPage` was asked for, in order (refused ones included). */
+  fetchCalls(): string[];
+  /** Session 5 test control: serve `page` for `url` from now on. */
+  setPage(url: string, page: MemoryPage): void;
+  /** Session 5: the stored PDFs now, by file name (copies). Temporary files end in `.tmp`. */
+  pdfFiles(): Record<string, Uint8Array>;
+  /** Session 5 test control: the next `pdfSave` is killed after half the temporary file is written. */
+  killNextPdfCopy(): void;
+  /** Session 5 test control: delete a stored PDF (as if removed from disk). */
+  removePdf(file: string): void;
+}
+
+const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
+const PDF_SLOTS = ["remind", "btb-zikir", "btb-dua"];
+
+/** Same rule as `presenter_core::pdf_store::is_pdf_header`: the file starts with "%PDF-". */
+function hasPdfHeader(bytes: Uint8Array): boolean {
+  return PDF_MAGIC.every((b, i) => bytes[i] === b);
+}
+
+/** Same check as the Rust `check_scheme`. */
+function fetchable(url: string): boolean {
+  const lower = url.slice(0, 8).toLowerCase();
+  return lower.startsWith("https://") || lower.startsWith("http://");
 }
 
 const copy = <T>(v: T): T => (v === null || v === undefined ? v : structuredClone(v));
@@ -96,6 +133,17 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
   let maxOverlap = 0;
   let reads = 0;
   const closedListeners = new Set<() => void>();
+  const pageTable = new Map<string, MemoryPage>(Object.entries(options.pages ?? {}));
+  const fetches: string[] = [];
+  const pdfs = new Map<string, Uint8Array>(Object.entries(options.pdfFiles ?? {}).map(([k, v]) => [k, new Uint8Array(v)]));
+  let killPdf = false;
+  const clock = options.clock ?? { now: () => new Date() };
+  const pageFor = (url: string): MemoryPage | undefined => {
+    if (pageTable.has(url)) return pageTable.get(url);
+    if (options.pages) return undefined;
+    const global = (globalThis as { __REVAMP_MEMORY_PAGES__?: Record<string, MemoryPage> }).__REVAMP_MEMORY_PAGES__;
+    return global && Object.prototype.hasOwnProperty.call(global, url) ? global[url] : undefined;
+  };
 
   const audience: AudienceBridge = Object.freeze({
     kind: "memory" as const,
@@ -178,6 +226,43 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       closedListeners.add(listener);
       return () => closedListeners.delete(listener);
     },
+    // Session 5: models `src-tauri/src/fetch.rs`.
+    fetchPage: async (url: string): Promise<PageResponse> => {
+      fetches.push(url);
+      if (!fetchable(url)) throw new Error("PAGE-URL-SCHEME: only http and https links are fetched");
+      const page = pageFor(url);
+      if (!page || "error" in page) {
+        if (page?.error === "timeout") throw new Error("PAGE-FETCH-TIMEOUT: no complete answer within the time limit");
+        throw new Error("PAGE-OFFLINE: no connection");
+      }
+      return { ...page };
+    },
+    // Session 5: models `presenter_core::pdf_store` (copy to a new name, temp then rename).
+    pdfSave: async (slot: string, bytes: Uint8Array, keep: string | null): Promise<PdfSaved> => {
+      if (!PDF_SLOTS.includes(slot)) throw new Error("PDF-SAVE: unknown slot");
+      if (!hasPdfHeader(bytes)) throw new Error("PDF-INVALID: not a PDF file");
+      mutations.push("pdfSave");
+      let n = 1;
+      while (pdfs.has(`${slot}-${n}.pdf`)) n++;
+      const file = `${slot}-${n}.pdf`;
+      if (killPdf) {
+        killPdf = false;
+        pdfs.set(`${file}.tmp`, bytes.slice(0, Math.floor(bytes.length / 2)));
+        throw new Error("PDF-SAVE: copy killed before it completed");
+      }
+      pdfs.set(`${file}.tmp`, new Uint8Array(bytes));
+      pdfs.set(file, pdfs.get(`${file}.tmp`)!);
+      pdfs.delete(`${file}.tmp`);
+      for (const name of [...pdfs.keys()]) {
+        if (name.startsWith(`${slot}-`) && name.endsWith(".pdf") && name !== file && name !== keep) pdfs.delete(name);
+      }
+      return { file, picked: clock.now().toISOString() };
+    },
+    pdfRead: async (file: string): Promise<Uint8Array> => {
+      const bytes = pdfs.get(file);
+      if (!bytes || file.endsWith(".tmp")) throw new Error("PDF-MISSING: no such stored PDF");
+      return new Uint8Array(bytes);
+    },
   });
 
   return {
@@ -209,6 +294,17 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       audienceWindow = null;
       for (const l of [...closedListeners]) l();
       return true;
+    },
+    fetchCalls: () => [...fetches],
+    setPage: (url, page) => {
+      pageTable.set(url, page);
+    },
+    pdfFiles: () => Object.fromEntries([...pdfs].map(([k, v]) => [k, new Uint8Array(v)])),
+    killNextPdfCopy: () => {
+      killPdf = true;
+    },
+    removePdf: (file) => {
+      pdfs.delete(file);
     },
   };
 }

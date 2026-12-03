@@ -13,6 +13,9 @@
     "allow-log-open-folder",
     "allow-monitors-list",
     "allow-audience-apply",
-    "core:window:allow-set-min-size"
+    "core:window:allow-set-min-size",
+    "allow-page-fetch",
+    "allow-pdf-save",
+    "allow-pdf-read"
   ]
 }

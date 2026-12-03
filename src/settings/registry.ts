@@ -11,6 +11,7 @@
  */
 import type { ComponentType } from "react";
 import { AboutCard } from "./cards/about/AboutCard";
+import { PdfCard } from "./cards/pdf/PdfCard";
 import { DisplayCard } from "./cards/display/DisplayCard";
 import { ResourcesCard } from "./cards/resources/ResourcesCard";
 
@@ -25,6 +26,8 @@ export const settingsCards: SettingsCardDef[] = [
   { id: "display", order: 100, component: DisplayCard },
   { id: "resources", order: 200, component: ResourcesCard },
   { id: "about", order: 900, component: AboutCard },
+  // Session 5: slide PDF slots.
+  { id: "pdf", order: 300, component: PdfCard },
 ];
 
 export function orderedSettingsCards(): SettingsCardDef[] {

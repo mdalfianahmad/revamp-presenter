@@ -61,8 +61,9 @@ const PdfFixture = () => <FixtureView name="pdf" />;
 
 /** Register the fixture views once (tests only; the app registers its own views). */
 export function registerFixtureViews() {
-  if (!routes.some((r) => r.id === "view:page")) routes.push({ id: "view:page", component: PageFixture });
-  if (!routes.some((r) => r.id === "view:pdf")) routes.push({ id: "view:pdf", component: PdfFixture });
+  // Session 5: the app now registers its own `view:page` and `view:pdf`; the fixture views go first so they win.
+  if (!routes.some((r) => r.component === PageFixture)) routes.unshift({ id: "view:page", component: PageFixture });
+  if (!routes.some((r) => r.component === PdfFixture)) routes.unshift({ id: "view:pdf", component: PdfFixture });
 }
 
 export function resetFixtures() {

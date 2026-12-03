@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { AudienceBridge, AudienceWindowSpec, ConfigLoadResult, HostBridge, MonitorReport, PresentingSnapshot } from "./bridge";
+import type { AudienceBridge, AudienceWindowSpec, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot } from "./bridge";
 
 /** Must equal `PRESENTING_EVENT` in `src-tauri/src/lib.rs`. */
 export const PRESENTING_EVENT = "presenting://state";
@@ -34,5 +34,11 @@ export function createTauriHostBridge(): HostBridge {
     listMonitors: () => invoke<MonitorReport>("monitors_list"),
     audienceApply: (spec: AudienceWindowSpec) => invoke<void>("audience_apply", { spec }),
     onAudienceClosedByUser: (listener: () => void) => listen<null>(AUDIENCE_CLOSED_EVENT, () => listener()),
+    // Session 5: `src-tauri/src/fetch.rs` and `src-tauri/src/pdf_store.rs`, host window only.
+    fetchPage: (url: string) => invoke<PageResponse>("page_fetch", { url }),
+    // The PDF bytes travel as a raw IPC body (no JSON encoding); slot and kept file as headers.
+    pdfSave: (slot: string, bytes: Uint8Array, keep: string | null) =>
+      invoke<PdfSaved>("pdf_save", bytes, { headers: { "x-pdf-slot": slot, "x-pdf-keep": keep ?? "" } }),
+    pdfRead: async (file: string) => new Uint8Array(await invoke<ArrayBuffer>("pdf_read", { file })),
   });
 }

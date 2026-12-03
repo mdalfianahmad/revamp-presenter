@@ -4,6 +4,7 @@ import { viewAttrs } from "./attrs";
 import { findNode, programmeFor } from "./model";
 import { NAV_STRINGS } from "./strings";
 import { itemTag } from "./tags";
+import { useFoundKind } from "../pages/found";
 import { useNav } from "./NavProvider";
 import { unsupportedMessage, useUnsupportedReport } from "./Unsupported";
 import "./nav.css";
@@ -20,6 +21,7 @@ function UnsupportedRow({ node, number }: { node: ResourceNode; number: number }
 
 function Row({ node, number }: { node: ResourceNode; number: number }) {
   const nav = useNav();
+  const found = useFoundKind(node);
   if (!isKnownNode(node)) return <UnsupportedRow node={node} number={number} />;
   return (
     <button
@@ -32,7 +34,7 @@ function Row({ node, number }: { node: ResourceNode; number: number }) {
     >
       <span className="list-row__n" data-row-number>{number}</span>
       <span className="list-row__label">{node.label}</span>
-      <span className="list-row__tag" data-row-tag>{itemTag(node)}</span>
+      <span className="list-row__tag" data-row-tag>{itemTag(node, found)}</span>
     </button>
   );
 }

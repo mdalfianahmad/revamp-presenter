@@ -60,6 +60,11 @@ Steps (added by session 4). The app must be a real build with an external displa
 | US-016-AC5 | The OS file dialog opens filtered to `.pdf`. on macOS and Windows, Alfian. | |
 | US-017-AC6 | A real REMIND PDF shows every page with no missing text or images in the built macOS app and the installed Windows app. Alfian. | |
 
+Steps (added by session 5):
+
+- US-016-AC5 (macOS and Windows): 1. Start the built app. 2. Open Settings (rail). 3. In "Your slide PDFs", press "Choose…" on "REMIND slides". 4. Pass if the OS file dialog opens and shows only PDF files (macOS: other files greyed out; Windows: the file-type box reads a PDF filter, other files hidden). 5. Pick a PDF: pass if the row then shows its name and today's date. 6. Press "Choose…" again and cancel the dialog: pass if the row is unchanged and no message appears.
+- US-017-AC6 (macOS and Windows): 1. In Settings, choose this week's real REMIND PDF for "REMIND slides". 2. Home, REVAMP, REMIND. 3. Step through every page with Next. 4. Pass if every page shows all its text (including Arabic) and every image, with black bars only at the sides or top and bottom, never cropped. 5. Press "Send to screen" and step through again on the audience display: pass if each page matches the host. 6. Note the PDF's page count and file size in the Result column. If a page is blank or missing text, write its number (pdf.js may need font or image-decoder data this build does not bundle; NOTES "Decisions for Alfian").
+
 ## From session 7: Quran view, paging, bookmark and credits
 
 | ID | Check | Result |
