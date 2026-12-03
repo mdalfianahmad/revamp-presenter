@@ -85,3 +85,6 @@ NON-BLOCKING review findings the orchestrator accepted at merge. One line each. 
 - S1 · PR #1 · `tauri.conf.json` has `"csp": null` and NSIS options (PRD 8.6) not set yet. Owned by sessions 5 and 9.
 - S1 · PR #1 · Wrong path in comment `src-tauri/Cargo.toml:21` (`tests/repo/targets.test.ts` → `tests/repo/us-004-targets.test.ts`).
 - S1 · PR #1 · US-005-AC1/AC2 lack a `[manual]` tag in the PRD but the brief treats them as manual. PRD/brief disagreement for Alfian; steps are in docs/MANUAL-CHECKS.md.
+
+## Run history (orchestrator)
+- 3 December 2026 · Run stopped at session 2: the review of PR #2 after its one follow-up returned DO NOT MERGE (4 BLOCKING: US-002-AC2 save path untested, US-003-AC4 test asserts PDF text is logged, US-041-AC7 proxy, US-002-AC4/AC6 on-screen notice untested). Alfian decided: move US-041-AC7 to session 3 (prompts/S2, prompts/S3 and SESSIONS.md edited) and continue. One more fix session runs on PR #2 for the other three findings.

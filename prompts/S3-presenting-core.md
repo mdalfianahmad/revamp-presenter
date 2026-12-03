@@ -13,7 +13,7 @@ You are building one part of Revamp Presenter. CLAUDE.md is loaded automatically
 
 WORKFLOW
 1. PREFLIGHT: confirm `git log -1` on your branch base equals origin/main. Run `sha256sum -c data/SHA256SUMS`. Read NOTES.md and SPIKES.md.
-2. READ: in PRD.md, read "Story index", "Shared contracts", and only these areas of section 10: F. Presenting, plus US-049 from B. Navigation. Read PRD 5.4 (UI deltas) if you build any screen. Open design/Main.dc.html or design/Audience.dc.html only for the screens you build, and only the relevant parts. Do not read the whole PRD.
+2. READ: in PRD.md, read "Story index", "Shared contracts", and only these areas of section 10: F. Presenting, plus US-049 from B. Navigation, plus US-041-AC7 from I. Settings and offline. Read PRD 5.4 (UI deltas) if you build any screen. Open design/Main.dc.html or design/Audience.dc.html only for the screens you build, and only the relevant parts. Do not read the whole PRD.
 3. PLAN: write a short plan (stories in order, files to create, test list per story) at the top of your NOTES.md session block. Do not wait for approval. Start.
 4. CODE: strict TDD. For each criterion: write the test named with its ID, run it, see it fail, write the code, see it pass. One commit per story, message starting with the story ID. Targeted tests while iterating.
 5. SELF-REVIEW: re-read your full diff against the non-negotiables and every criterion in scope. Fix what you find.
@@ -23,9 +23,9 @@ WORKFLOW
 SCOPE
 Stories: US-028, US-029, US-030, US-031, US-032, US-033, US-049.
 Not yours, even though they belong to those stories (another session closes them): US-028-AC1, US-028-AC7, US-033-AC3.
-Also yours, from other stories: US-001-AC4, US-010-AC5.
-That is 40 criteria: 39 automated, 1 `[manual]`.
-Automated criteria you must close: US-028-AC2, US-028-AC3, US-028-AC4, US-028-AC5, US-028-AC6, US-028-AC8, US-029-AC1, US-029-AC2, US-029-AC3, US-029-AC4, US-029-AC5, US-029-AC6, US-030-AC1, US-030-AC2, US-030-AC3, US-030-AC4, US-030-AC5, US-030-AC6, US-030-AC7, US-031-AC1, US-031-AC2, US-031-AC3, US-031-AC4, US-031-AC5, US-032-AC1, US-032-AC2, US-032-AC3, US-032-AC4, US-033-AC1, US-033-AC2, US-033-AC4, US-033-AC5, US-033-AC6, US-049-AC1, US-049-AC2, US-049-AC3, US-049-AC4, US-001-AC4, US-010-AC5.
+Also yours, from other stories: US-001-AC4, US-010-AC5, US-041-AC7.
+That is 41 criteria: 40 automated, 1 `[manual]`.
+Automated criteria you must close: US-028-AC2, US-028-AC3, US-028-AC4, US-028-AC5, US-028-AC6, US-028-AC8, US-029-AC1, US-029-AC2, US-029-AC3, US-029-AC4, US-029-AC5, US-029-AC6, US-030-AC1, US-030-AC2, US-030-AC3, US-030-AC4, US-030-AC5, US-030-AC6, US-030-AC7, US-031-AC1, US-031-AC2, US-031-AC3, US-031-AC4, US-031-AC5, US-032-AC1, US-032-AC2, US-032-AC3, US-032-AC4, US-033-AC1, US-033-AC2, US-033-AC4, US-033-AC5, US-033-AC6, US-049-AC1, US-049-AC2, US-049-AC3, US-049-AC4, US-001-AC4, US-010-AC5, US-041-AC7.
 `[manual]` criteria (do not test, do not mark passed; build what they need and write their steps into docs/MANUAL-CHECKS.md if missing): US-033-AC7.
 Nothing else. Do not start work that belongs to another session, even if it looks quick.
 
@@ -84,7 +84,7 @@ If the sandbox cannot run a tool an item names (see NOTES.md "Sandbox facts"), r
 [ ] 1. Every story in scope implemented
        Evidence: each story ID and the files implementing it
 
-[ ] 2. Every automated criterion in scope has a test naming its ID (39 criteria)
+[ ] 2. Every automated criterion in scope has a test naming its ID (40 criteria)
        Evidence: criterion ID -> test name -> file:line, for every one
 
 [ ] 3. Coverage checksum run

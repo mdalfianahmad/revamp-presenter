@@ -22,9 +22,9 @@ WORKFLOW
 
 SCOPE
 Stories: US-002, US-003, US-007, US-008, US-009, US-010, US-041.
-Not yours, even though they belong to those stories (another session closes them): US-010-AC5, US-009-AC5.
-That is 38 criteria: 36 automated, 2 `[manual]`.
-Automated criteria you must close: US-002-AC1, US-002-AC2, US-002-AC3, US-002-AC4, US-002-AC5, US-002-AC6, US-002-AC7, US-003-AC1, US-003-AC2, US-003-AC3, US-003-AC4, US-007-AC1, US-007-AC2, US-007-AC3, US-007-AC4, US-008-AC1, US-008-AC2, US-008-AC3, US-008-AC4, US-008-AC5, US-009-AC1, US-009-AC2, US-009-AC3, US-009-AC4, US-010-AC1, US-010-AC2, US-010-AC3, US-010-AC4, US-041-AC1, US-041-AC2, US-041-AC3, US-041-AC4, US-041-AC5, US-041-AC6, US-041-AC7, US-041-AC8.
+Not yours, even though they belong to those stories (another session closes them): US-010-AC5, US-009-AC5, US-041-AC7.
+That is 37 criteria: 35 automated, 2 `[manual]`.
+Automated criteria you must close: US-002-AC1, US-002-AC2, US-002-AC3, US-002-AC4, US-002-AC5, US-002-AC6, US-002-AC7, US-003-AC1, US-003-AC2, US-003-AC3, US-003-AC4, US-007-AC1, US-007-AC2, US-007-AC3, US-007-AC4, US-008-AC1, US-008-AC2, US-008-AC3, US-008-AC4, US-008-AC5, US-009-AC1, US-009-AC2, US-009-AC3, US-009-AC4, US-010-AC1, US-010-AC2, US-010-AC3, US-010-AC4, US-041-AC1, US-041-AC2, US-041-AC3, US-041-AC4, US-041-AC5, US-041-AC6, US-041-AC8.
 `[manual]` criteria (do not test, do not mark passed; build what they need and write their steps into docs/MANUAL-CHECKS.md if missing): US-003-AC5, US-007-AC5.
 Nothing else. Do not start work that belongs to another session, even if it looks quick.
 
@@ -83,7 +83,7 @@ If the sandbox cannot run a tool an item names (see NOTES.md "Sandbox facts"), r
 [ ] 1. Every story in scope implemented
        Evidence: each story ID and the files implementing it
 
-[ ] 2. Every automated criterion in scope has a test naming its ID (36 criteria)
+[ ] 2. Every automated criterion in scope has a test naming its ID (35 criteria)
        Evidence: criterion ID -> test name -> file:line, for every one
 
 [ ] 3. Coverage checksum run

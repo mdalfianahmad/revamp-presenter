@@ -9,8 +9,8 @@ Read by: Alfian, and the orchestrating session. Build sessions do not read this 
 | # | Scope | Stories | Criteria (auto / manual) | Model | Prompt |
 |---|---|---|---|---|---|
 | 1 | Foundation, harness, CI and spikes | US-001, US-004, US-005, US-006 | 18 / 5 | Opus | `prompts/S1-foundation-spikes.md` |
-| 2 | Config store, logging, navigation and resource editor | US-002, US-003, US-007, US-008, US-009, US-010, US-041 | 36 / 2 | Sonnet | `prompts/S2-config-navigation.md` |
-| 3 | Presenting core: send, control bar, keyboard, audience renderer | US-028, US-029, US-030, US-031, US-032, US-033, US-049 | 39 / 1 | Opus | `prompts/S3-presenting-core.md` |
+| 2 | Config store, logging, navigation and resource editor | US-002, US-003, US-007, US-008, US-009, US-010, US-041 | 35 / 2 | Sonnet | `prompts/S2-config-navigation.md` |
+| 3 | Presenting core: send, control bar, keyboard, audience renderer | US-028, US-029, US-030, US-031, US-032, US-033, US-049 | 40 / 1 | Opus | `prompts/S3-presenting-core.md` |
 | 4 | Displays: detection, placement, fallback, display settings | US-034, US-035, US-036, US-040 | 19 / 4 | Sonnet | `prompts/S4-displays.md` |
 | 5 | Resource pages, sanitiser, slide viewer and PDFs | US-011, US-012, US-013, US-014, US-015, US-016, US-017, US-018 | 41 / 2 | Opus | `prompts/S5-pages-pdf.md` |
 | 6 | Offline cache and Prepare for offline | US-042, US-043 | 14 / 0 | Sonnet | `prompts/S6-offline-cache.md` |
@@ -40,6 +40,7 @@ A criterion is closed by the session that can actually observe it, which is not 
 |---|---|---|---|
 | US-001-AC4 | 1 | 3 | Needs presenting state to exist |
 | US-010-AC5 | 2 | 3 | Needs presenting state to exist |
+| US-041-AC7 | 2 | 3 | Needs presenting state and Send to exist (moved by Alfian, 3 December 2026, after the session 2 review) |
 | US-009-AC5 | 2 | 5 | Needs the page fetcher |
 | US-049 (all) | 2 | 3 | The control bar and Send button are the last shared controls |
 | US-041 (all) | Settings | 2 | Shares the resource tree with navigation |
