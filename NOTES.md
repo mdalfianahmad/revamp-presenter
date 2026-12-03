@@ -245,3 +245,14 @@ Branch `session/3-presenting-core` (PR #3), origin/main already contained in the
 - S3 · PR #3 · Host adopts bridge state on load (`restore` action): no criterion, disclosed, reversible.
 - S3 · PR #3 · Session 1's `us_001_real_window.rs` loads `http://localhost:1420/` where nothing is served in a debug test build; it passes on URL path only.
 - S3 · PR #3 · Session 3 needed one recovery (US-049-AC4 proxy → real-window test; `DISPLAY-NONE` scope → ruling A).
+
+### Session 4: Displays: detection, placement, fallback, display settings
+
+Branch `session-4-displays` (the prompt names no branch; `prompts/S4-displays.md` says `session/4-displays`), created from main a06a848 = origin/main at start (`git rev-parse HEAD origin/main`, equal). `sha256sum -c data/SHA256SUMS`: 7 OK.
+
+Plan (stories in order, files, tests):
+1. US-034 placement. `src/displays/{types,limits,strings,monitors,placement}.ts`: `monitorIds` (name, plus position when two monitors share a name), pure `place(input)`, `windowSpecFor(placement)` (borderless fullscreen spec or the 1280x720 fallback spec). Tests `tests/unit/us-034-placement.test.ts`: AC1 (pure, returns the three outcomes, no bridge touched), AC2 (2 monitors, 3 monitors), AC3 (named monitor, even primary; not connected = auto), AC4 (borderless; never fullscreen on the host monitor, property check over every combination of 1..4 monitors).
+2. Bridge + Rust. `src/platform/{bridge,memory,tauri}.ts` get `listMonitors`, `audienceApply`, `onAudienceClosedByUser`; the memory bridge models the audience window like the Rust side (one window; created, moved or destroyed). `src-tauri/src/windows.rs` (commands `monitors_list`, `audience_apply`), registered in `lib.rs`, `build.rs`, `capabilities/host.json`. Real-window test `src-tauri/tests/us_036_audience_window.rs` (ruling B): 20 applies leave one window; app destroy is not a user close.
+3. US-035 + US-036 controller. `src/displays/{controller,scheduler,runtime}.ts(x)`: poll every 2 s, re-run placement on a change, serialised applies, user close of the fallback window = Stop, nothing else touches presenting state. Tests `tests/unit/us-035-fallback.test.ts` (AC1..AC4), `tests/unit/us-036-changes.test.ts` (AC1..AC4).
+4. US-040 Display card. `src/settings/cards/display/{DisplayCard,strings}.tsx`, registry line. Tests `tests/unit/us-040-display-settings.test.tsx` (AC1..AC5, AC6 unit), `tests/browser/us-040-settings.spec.ts` (AC6 audience bundle, AC7 at 1024x600, Chromium and WebKit).
+5. Manual steps for US-034-AC5/AC6, US-036-AC5/AC6 into `docs/MANUAL-CHECKS.md`; `docs/PLATFORM.md` row for `windows.rs`; `docs/TARGETS.md` rows (monitor list, fullscreen on a monitor).
