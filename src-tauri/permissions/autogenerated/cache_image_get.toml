@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cache-image-get"
+description = "Enables the cache_image_get command without any pre-configured scope."
+commands.allow = ["cache_image_get"]
+
+[[permission]]
+identifier = "deny-cache-image-get"
+description = "Denies the cache_image_get command without any pre-configured scope."
+commands.deny = ["cache_image_get"]

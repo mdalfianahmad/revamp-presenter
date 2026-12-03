@@ -21,6 +21,7 @@
   font-weight: 700;
 }
 .page-view__source,
+.page-view__saved,
 .page-view__loading,
 .page-view__url {
   color: var(--color-text-muted);

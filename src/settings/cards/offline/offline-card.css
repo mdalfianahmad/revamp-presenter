@@ -1,0 +1,12 @@
+/* "Prepare for offline" (design/Main.dc.html Settings cards): rows of text and a summary list. */
+.offline-card__hint,
+.offline-card__note,
+.offline-card__last { margin: 0; font-size: 13px; color: var(--color-text-muted); }
+.offline-card__row { display: flex; gap: 10px; align-items: center; }
+.offline-card__progress { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.offline-card__summary { display: flex; flex-direction: column; gap: 10px; font-size: 14px; max-height: 260px; overflow: auto; }
+.offline-card__summary h3 { margin: 0; font-size: 14px; }
+.offline-card__group ul { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.offline-card__item { display: flex; flex-wrap: wrap; gap: 4px 10px; overflow-wrap: anywhere; }
+.offline-card__url { color: var(--color-text-muted); font-size: 12px; }
+.offline-card__code { color: var(--color-danger); font-size: 12px; font-weight: 600; }

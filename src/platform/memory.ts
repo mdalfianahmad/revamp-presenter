@@ -2,10 +2,19 @@
  * In-memory bridge. Every headless test uses it (CLAUDE.md). It records every state-changing
  * call in `mutations`, so a test can prove that something did NOT change state.
  */
-import type { AudienceBridge, AudienceWindowSpec, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot, Unsubscribe } from "./bridge";
+import type { AudienceBridge, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot, Unsubscribe } from "./bridge";
 
 /** Session 5: a page as the in-memory bridge serves it, or the failure it simulates. */
 export type MemoryPage = PageResponse | { error: "offline" | "timeout" };
+
+/**
+ * Session 6: an image as the in-memory bridge serves it to `cacheImageFetch`, or the failure it
+ * simulates. A URL not listed is answered as offline.
+ */
+export type MemoryImage = { contentType: string; bytes: Uint8Array } | { error: "offline" | "timeout" | "not-found" | "http" };
+
+/** Session 6: the same table as the browser tests write it before the page loads (bytes in base64). */
+export type MemoryImageSource = { contentType: string; base64: string } | { error: "offline" | "timeout" | "not-found" | "http" };
 
 export interface MemoryOptions {
   /** Files in the config folder at start, by name (for example `config.json`). */
@@ -26,6 +35,11 @@ export interface MemoryOptions {
    * (browser tests of the production bundle set it before the page loads).
    */
   pages?: Record<string, MemoryPage>;
+  /**
+   * Session 6: images `cacheImageFetch` serves, by exact URL. When this is not given, the table is
+   * read from `window.__REVAMP_MEMORY_IMAGES__` at call time (browser tests of the production bundle).
+   */
+  images?: Record<string, MemoryImage>;
   /** Session 5: stored PDFs at start, by file name. */
   pdfFiles?: Record<string, Uint8Array>;
   /** Session 5: the clock that dates a completed PDF copy (default: the system clock). */
@@ -74,6 +88,25 @@ export interface MemoryBridge {
   killNextPdfCopy(): void;
   /** Session 5 test control: delete a stored PDF (as if removed from disk). */
   removePdf(file: string): void;
+  /** Session 6: the cached page records by URL (JSON text, as stored). */
+  cachePages(): Record<string, string>;
+  /** Session 6: the cached images by key (the URL without its query string). */
+  cacheImages(): Record<string, CachedImage>;
+  /** Session 6: the "last prepared" record text, or null. */
+  cacheState(): string | null;
+  /** Session 6: leftover temporary cache files, by name (a killed write leaves one). */
+  cacheTemps(): string[];
+  /**
+   * Session 6 test control: the next cache write (of this kind, default any) is killed after half
+   * its temporary file is written.
+   */
+  killNextCacheWrite(kind?: "page" | "image" | "state" | "any"): void;
+  /** Session 6: every URL `cacheImageFetch` was asked for, in order. */
+  imageFetchCalls(): string[];
+  /** Session 6 test control: serve `image` for `url` from now on. */
+  setImage(url: string, image: MemoryImage): void;
+  /** Session 6 test control: put a page record in the cache as if an earlier run had stored it. */
+  seedCachePage(url: string, fetchedAt: string, body: string): void;
 }
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
@@ -89,6 +122,14 @@ function fetchable(url: string): boolean {
   const lower = url.slice(0, 8).toLowerCase();
   return lower.startsWith("https://") || lower.startsWith("http://");
 }
+
+/** Same rule as `without_query` in `presenter_core::cache`: the URL up to its first "?" or "#". */
+function withoutQuery(url: string): string {
+  const cut = url.search(/[?#]/);
+  return cut === -1 ? url : url.slice(0, cut);
+}
+
+const fromBase64 = (b64: string): Uint8Array => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 
 const copy = <T>(v: T): T => (v === null || v === undefined ? v : structuredClone(v));
 
@@ -138,6 +179,28 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
   const pdfs = new Map<string, Uint8Array>(Object.entries(options.pdfFiles ?? {}).map(([k, v]) => [k, new Uint8Array(v)]));
   let killPdf = false;
   const clock = options.clock ?? { now: () => new Date() };
+  const cachePageFiles = new Map<string, string>();
+  const cacheImageFiles = new Map<string, CachedImage>();
+  const cacheTempFiles = new Set<string>();
+  let cacheState: string | null = null;
+  const imageTable = new Map<string, MemoryImage>(Object.entries(options.images ?? {}));
+  const imageFetches: string[] = [];
+  let killCache: "page" | "image" | "state" | "any" | null = null;
+  /** Models `Cache::write_atomic`: a killed write leaves a temporary file and the old copy. */
+  const killCacheWrite = (kind: "page" | "image" | "state", name: string) => {
+    if (killCache === null || (killCache !== "any" && killCache !== kind)) return;
+    killCache = null;
+    cacheTempFiles.add(`${name}.tmp`);
+    throw new Error("CACHE-IO: write killed before the rename");
+  };
+  const imageFor = (url: string): MemoryImage | undefined => {
+    if (imageTable.has(url)) return imageTable.get(url);
+    if (options.images) return undefined;
+    const global = (globalThis as { __REVAMP_MEMORY_IMAGES__?: Record<string, MemoryImageSource> }).__REVAMP_MEMORY_IMAGES__;
+    if (!global || !Object.prototype.hasOwnProperty.call(global, url)) return undefined;
+    const source = global[url];
+    return "error" in source ? source : { contentType: source.contentType, bytes: fromBase64(source.base64) };
+  };
   const pageFor = (url: string): MemoryPage | undefined => {
     if (pageTable.has(url)) return pageTable.get(url);
     if (options.pages) return undefined;
@@ -263,6 +326,61 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       if (!bytes || file.endsWith(".tmp")) throw new Error("PDF-MISSING: no such stored PDF");
       return new Uint8Array(bytes);
     },
+    // Session 6: models `presenter_core::cache` and `src-tauri/src/cache.rs`.
+    cachePageGet: async (url: string): Promise<string | null> => cachePageFiles.get(url) ?? null,
+    cachePagePut: async (url: string, body: string): Promise<{ fetchedAt: string }> => {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(body);
+      } catch {
+        throw new Error("CACHE-RECORD: the body is not JSON");
+      }
+      mutations.push("cachePagePut");
+      killCacheWrite("page", `pages/${url}`);
+      const fetchedAt = clock.now().toISOString();
+      cachePageFiles.set(url, JSON.stringify({ url, fetchedAt, body: parsed }));
+      return { fetchedAt };
+    },
+    cacheImageGet: async (url: string): Promise<CachedImage | null> => {
+      const found = cacheImageFiles.get(withoutQuery(url));
+      return found ? { contentType: found.contentType, bytes: new Uint8Array(found.bytes) } : null;
+    },
+    cacheImageFetch: async (url: string) => {
+      imageFetches.push(url);
+      if (!fetchable(url)) throw new Error("PAGE-URL-SCHEME: only http and https links are fetched");
+      const image = imageFor(url);
+      if (!image || "error" in image) {
+        const error = image && "error" in image ? image.error : "offline";
+        if (error === "timeout") throw new Error("PAGE-FETCH-TIMEOUT: no complete answer within the time limit");
+        if (error === "not-found") throw new Error("PAGE-404: the image was not found");
+        if (error === "http") throw new Error("PAGE-HTTP: the image request answered 503");
+        throw new Error("PAGE-OFFLINE: no connection");
+      }
+      mutations.push("cacheImageFetch");
+      killCacheWrite("image", `images/${withoutQuery(url)}`);
+      cacheImageFiles.set(withoutQuery(url), { contentType: image.contentType, bytes: new Uint8Array(image.bytes) });
+      return { contentType: image.contentType, bytes: image.bytes.length };
+    },
+    cacheStats: async (): Promise<CacheStats> => {
+      let bytes = 0;
+      for (const text of cachePageFiles.values()) bytes += new TextEncoder().encode(text).length;
+      for (const image of cacheImageFiles.values()) bytes += image.bytes.length + image.contentType.length + 1;
+      return { pages: cachePageFiles.size, images: cacheImageFiles.size, bytes };
+    },
+    cacheStateGet: async () => cacheState,
+    cacheStatePut: async (body: string): Promise<{ preparedAt: string }> => {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(body);
+      } catch {
+        throw new Error("CACHE-RECORD: the body is not JSON");
+      }
+      mutations.push("cacheStatePut");
+      killCacheWrite("state", "state.json");
+      const preparedAt = clock.now().toISOString();
+      cacheState = JSON.stringify({ preparedAt, body: parsed });
+      return { preparedAt };
+    },
   });
 
   return {
@@ -305,6 +423,20 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
     },
     removePdf: (file) => {
       pdfs.delete(file);
+    },
+    cachePages: () => Object.fromEntries(cachePageFiles),
+    cacheImages: () => Object.fromEntries([...cacheImageFiles].map(([k, v]) => [k, { contentType: v.contentType, bytes: new Uint8Array(v.bytes) }])),
+    cacheState: () => cacheState,
+    cacheTemps: () => [...cacheTempFiles],
+    killNextCacheWrite: (kind = "any") => {
+      killCache = kind;
+    },
+    imageFetchCalls: () => [...imageFetches],
+    setImage: (url, image) => {
+      imageTable.set(url, image);
+    },
+    seedCachePage: (url, fetchedAt, body) => {
+      cachePageFiles.set(url, JSON.stringify({ url, fetchedAt, body: JSON.parse(body) }));
     },
   };
 }

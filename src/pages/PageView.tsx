@@ -2,21 +2,33 @@
  * The route `view:page`: a resource page as slides or as enlarged text (US-011..US-015). The
  * page is fetched through the bridge, extracted, and shown in the view the page's `render`
  * chooses. A failure shows its sentence and code and never touches presenting state (US-015).
+ *
+ * Cache first (US-043): a saved copy is shown at once and a fresh one is fetched in the
+ * background. A fresh copy that differs replaces the saved copy and the host view (AC2), never
+ * the live content; a failed fetch keeps the saved copy and says when it was saved (AC3). A page
+ * with no saved copy is fetched, shown and saved (AC4). Slide images in the cache are shown from
+ * it (AC5).
  */
 import { useEffect, useState } from "react";
 import { useHostBridge } from "../app/shell/bridge-context";
 import { useConfigState } from "../config/react";
 import type { PageNode } from "../config/schema";
+import { detailFromError } from "../log/errors";
 import { useLogger } from "../log/react";
 import type { ErrorCode } from "../log/errors";
+import { fillMessage } from "../slides/strings";
 import { viewAttrs } from "../nav/attrs";
+import type { FoundKind } from "../nav/tags";
 import { findNode } from "../nav/model";
 import { useNav } from "../nav/NavProvider";
 import { SendUnavailable } from "../slides/SendUnavailable";
 import { TextView } from "../text/TextView";
 import { chooseView } from "./decide";
 import type { ExtractedPage } from "./extract";
-import { loadPage } from "./load";
+import { formatStamp } from "../offline/format";
+import { cachedImageSources } from "../offline/images";
+import { samePage } from "../offline/record";
+import { fetchFresh } from "./load";
 import { SlidesPage } from "./SlidesPage";
 import { pageStoreFor } from "./store";
 import { PAGE_STRINGS as S } from "./strings";
@@ -24,7 +36,14 @@ import "./pages.css";
 
 type Shown =
   | { status: "loading" }
-  | { status: "ok"; page: ExtractedPage }
+  | {
+      status: "ok";
+      page: ExtractedPage;
+      /** Slide image addresses that come from the offline cache, by the address the page lists. */
+      sources: Record<string, string>;
+      /** The stored date of the saved copy being shown because a fresh one could not be fetched. */
+      savedAt: string | null;
+    }
   | { status: "error"; code: ErrorCode; message: string; url: string };
 
 function Failure({ shown, retry }: { shown: Extract<Shown, { status: "error" }>; retry: () => void }) {
@@ -64,11 +83,36 @@ export function PageView() {
 
   useEffect(() => {
     let live = true;
-    loadPage(bridge, pageStoreFor(bridge), url).then((loaded) => {
+    const store = pageStoreFor(bridge);
+    const show = async (page: ExtractedPage, savedAt: string | null) => {
+      const sources = await cachedImageSources(bridge, page.images);
+      if (live) setResult({ key, shown: { status: "ok", page, sources, savedAt } });
+    };
+    const remember = (fresh: { page: ExtractedPage; found: FoundKind }) =>
+      store.put(url, fresh.page, fresh.found).catch((e: unknown) => void logger.report("CACHE-WRITE", { ...detailFromError(e), url, node: node?.id }));
+    void (async () => {
+      const saved = await store.getEntry(url);
+      if (saved) {
+        if (!live) return;
+        await show(saved.page, null);
+        const latest = await fetchFresh(bridge, url);
+        if (latest.status === "ok") {
+          if (samePage(saved.page, latest.page)) return;
+          await remember(latest);
+          await show(latest.page, null);
+        } else if (live) {
+          logger.report(latest.code, { ...latest.detail, node: node?.id });
+          await show(saved.page, saved.fetchedAt);
+        }
+        return;
+      }
+      const fresh = await fetchFresh(bridge, url);
+      // A page fetched is kept even when the person has already moved on (the itinerary tag reads it).
+      if (fresh.status === "ok") await remember(fresh);
       if (!live) return;
-      if (loaded.status === "ok") setResult({ key, shown: { status: "ok", page: loaded.page } });
-      else setResult({ key, shown: { status: "error", code: loaded.code, message: logger.report(loaded.code, { ...loaded.detail, node: node?.id }), url } });
-    });
+      if (fresh.status === "ok") await show(fresh.page, null);
+      else setResult({ key, shown: { status: "error", code: fresh.code, message: logger.report(fresh.code, { ...fresh.detail, node: node?.id }), url } });
+    })();
     return () => {
       live = false;
     };
@@ -88,9 +132,14 @@ export function PageView() {
           </span>
         )}
       </div>
+      {shown.status === "ok" && shown.savedAt !== null && (
+        <p className="page-view__saved" data-saved-copy>
+          {fillMessage(S.savedCopy, { date: formatStamp(shown.savedAt) })}
+        </p>
+      )}
       {shown.status === "loading" && <p className="page-view__loading">{S.loading}</p>}
       {shown.status === "error" && <Failure shown={shown} retry={() => setAttempt((n) => n + 1)} />}
-      {shown.status === "ok" && kind === "slides" && <SlidesPage title={title} page={shown.page} />}
+      {shown.status === "ok" && kind === "slides" && <SlidesPage title={title} page={shown.page} sources={shown.sources} />}
       {shown.status === "ok" && kind === "text" && <TextView title={title} page={shown.page} />}
     </section>
   );

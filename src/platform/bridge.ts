@@ -59,6 +59,19 @@ export interface PdfSaved {
   picked: string;
 }
 
+/** Session 6: an image held by the offline cache: its content type and exact bytes. */
+export interface CachedImage {
+  contentType: string;
+  bytes: Uint8Array;
+}
+
+/** Session 6: what the offline cache holds now (completed files only). */
+export interface CacheStats {
+  pages: number;
+  images: number;
+  bytes: number;
+}
+
 /** What the host page may do: everything the audience may, plus publishing state. */
 export interface HostBridge extends AudienceBridge {
   publishPresenting(state: PresentingSnapshot): Promise<void>;
@@ -101,4 +114,31 @@ export interface HostBridge extends AudienceBridge {
   pdfSave(slot: string, bytes: Uint8Array, keep: string | null): Promise<PdfSaved>;
   /** Session 5: the bytes of a stored PDF. Rejects with `PDF-MISSING` when it is not there. */
   pdfRead(file: string): Promise<Uint8Array>;
+  /**
+   * Session 6: the offline cache (US-042, US-043). Pages are keyed by their whole URL, images by
+   * their URL without the query string. Every write goes through a temporary file and a rename,
+   * so a failed write leaves the previous copy intact (US-042-AC3).
+   *
+   * The stored record of a page, as JSON text `{url, fetchedAt, body}`, or null when there is no
+   * copy (or the file is damaged).
+   */
+  cachePageGet(url: string): Promise<string | null>;
+  /**
+   * Store `body` (JSON text) as the copy of the page at `url`. The native side stamps the record
+   * with the fetch date and answers it. Rejects with `CACHE-` and the reason when the write fails.
+   */
+  cachePagePut(url: string, body: string): Promise<{ fetchedAt: string }>;
+  /** The cached image for `url`, or null. */
+  cacheImageGet(url: string): Promise<CachedImage | null>;
+  /**
+   * Fetch the image at `url` natively and store it (the bytes never cross the bridge). Rejects with a
+   * message starting `PAGE-URL-SCHEME`, `PAGE-FETCH-TIMEOUT`, `PAGE-OFFLINE`, `PAGE-404` or
+   * `PAGE-HTTP` when it cannot be fetched, and `CACHE-` when it cannot be stored.
+   */
+  cacheImageFetch(url: string): Promise<{ contentType: string; bytes: number }>;
+  cacheStats(): Promise<CacheStats>;
+  /** The "last prepared" record as JSON text `{preparedAt, body}`, or null. */
+  cacheStateGet(): Promise<string | null>;
+  /** Store the "last prepared" `body` (JSON text), stamped with the date and time; answers the stamp. */
+  cacheStatePut(body: string): Promise<{ preparedAt: string }>;
 }

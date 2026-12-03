@@ -28,6 +28,8 @@ export const ERROR_SENTENCES = {
   "PDF-INVALID": "This file is not a PDF the app can open.",
   "PDF-SAVE": "The PDF could not be copied, so the slot was not changed.",
   "PDF-PAGE": "This page of the PDF could not be shown.",
+  // Session 6: the offline cache.
+  "CACHE-WRITE": "This could not be saved for offline.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SENTENCES;

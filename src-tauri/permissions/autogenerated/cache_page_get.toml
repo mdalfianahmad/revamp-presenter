@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cache-page-get"
+description = "Enables the cache_page_get command without any pre-configured scope."
+commands.allow = ["cache_page_get"]
+
+[[permission]]
+identifier = "deny-cache-page-get"
+description = "Denies the cache_page_get command without any pre-configured scope."
+commands.deny = ["cache_page_get"]
