@@ -1,5 +1,5 @@
 //! OS-specific: open a folder in the OS file manager. Listed in docs/PLATFORM.md.
-//! `[manual]` on macOS and Windows (US-003-AC5).
+//! `[manual]` on macOS and Windows (see docs/MANUAL-CHECKS.md).
 
 use std::io;
 use std::path::Path;

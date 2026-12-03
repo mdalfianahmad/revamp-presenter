@@ -5,7 +5,7 @@ import { useLogger } from "../../../log/react";
 import { ABOUT_STRINGS } from "./strings";
 
 /**
- * Settings card "About". Session 2 builds the "Open log folder" button only (US-003-AC5, which is
+ * Settings card "About". Session 2 builds the "Open log folder" button only (its criterion is
  * `[manual]`); the update controls and credits belong to later sessions.
  */
 export function AboutCard() {

@@ -5,7 +5,7 @@ import "./settings.css";
 
 /**
  * The Settings screen: the registered cards, in order, in a scrollable two-column grid.
- * Settings exists only in the host window; it has no "Send to screen" (US-040-AC6).
+ * Settings exists only in the host window; it has no "Send to screen".
  */
 export function SettingsScreen() {
   const nav = useNav();

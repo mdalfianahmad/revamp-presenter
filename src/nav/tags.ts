@@ -2,7 +2,7 @@
 import type { ResourceNode } from "../config/schema";
 import { NAV_STRINGS } from "./strings";
 
-/** What a `page` turned out to be once it has been fetched (US-009-AC5, owned by session 5/6). */
+/** What a `page` turned out to be once it has been fetched (owned by session 5 or 6). */
 export type FoundKind = "slides" | "text";
 
 /**

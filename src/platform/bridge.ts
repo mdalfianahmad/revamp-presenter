@@ -50,6 +50,6 @@ export interface HostBridge extends AudienceBridge {
   configSave(text: string, knownVersion: number): Promise<void>;
   /** Append one finished log line (US-003). */
   logAppend(line: string): Promise<void>;
-  /** Open the log folder in the OS file manager (US-003-AC5). */
+  /** Open the log folder in the OS file manager (the criterion is manual). */
   openLogFolder(): Promise<void>;
 }
