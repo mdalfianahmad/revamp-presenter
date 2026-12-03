@@ -18,7 +18,7 @@ export default mergeConfig(
     build: {
       outDir: resolve(here, "dist"),
       emptyOutDir: true,
-      rollupOptions: { input: { pdf: resolve(here, "pages/pdf.html"), "host-fixture": resolve(here, "pages/host-fixture.html"), sanitize: resolve(here, "pages/sanitize.html") } },
+      rollupOptions: { input: { pdf: resolve(here, "pages/pdf.html"), "host-fixture": resolve(here, "pages/host-fixture.html"), sanitize: resolve(here, "pages/sanitize.html"), screenshot: resolve(here, "pages/screenshot.html") } },
     },
     preview: { port: 4174, strictPort: true },
   }),

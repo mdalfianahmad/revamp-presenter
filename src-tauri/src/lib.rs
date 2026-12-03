@@ -12,6 +12,7 @@ pub mod pdf_store;
 pub mod cache;
 pub mod open_external;
 pub mod sunnah;
+pub mod screenshot;
 
 use presenter_core::windows::{startup_windows, AUDIENCE_LABEL, HOST_LABEL};
 use serde_json::Value;
@@ -56,6 +57,7 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         .manage(PresentingSnapshot::default())
         .manage(windows::AudienceGuard::default())
         .manage(sunnah::SunnahState::default())
+        .manage(screenshot::ClipboardState::default())
         .invoke_handler(tauri::generate_handler![
             presenting_get,
             presenting_publish,
@@ -80,7 +82,9 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             sunnah::sunnah_set_bounds,
             sunnah::sunnah_set_visible,
             sunnah::sunnah_set_script,
-            sunnah::sunnah_close
+            sunnah::sunnah_close,
+            screenshot::screenshot_capture,
+            screenshot::clipboard_write_png
         ])
         .setup(|app| {
             app_files::register(app)?;

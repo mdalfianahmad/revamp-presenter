@@ -38,6 +38,8 @@ export const ERROR_SENTENCES = {
   "SUNNAH-NAV": "This address is not allowed in hadith search.",
   "SUNNAH-OFFLINE": "Hadith search needs internet.",
   "SUNNAH-LOAD": "sunnah.com did not load.",
+  "SHOT-CAPTURE": "Could not capture the window. On Mac, allow Screen Recording for Revamp Presenter in System Settings.",
+  "SHOT-COPY": "Could not copy the selection.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SENTENCES;

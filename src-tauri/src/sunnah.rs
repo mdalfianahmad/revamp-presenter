@@ -69,6 +69,8 @@ struct Live {
     allowed_hosts: Vec<String>,
     bounds: Option<Bounds>,
     mechanism: Option<Mechanism>,
+    /// The surface is shown (the window capture includes it only then).
+    visible: bool,
     /// The host window's move and resize events are followed (fallback only, hooked once).
     following: bool,
 }
@@ -161,6 +163,7 @@ pub fn close_surface<R: Runtime>(app: &AppHandle<R>, state: &SunnahState) {
     if let Ok(mut live) = state.live.lock() {
         live.mechanism = None;
         live.bounds = None;
+        live.visible = false;
     }
 }
 
@@ -237,6 +240,7 @@ pub fn open_surface<R: Runtime>(host: &Window<R>, state: &SunnahState, spec: &Su
         live.script = spec.script.clone();
         live.allowed_hosts = spec.allowed_hosts.clone();
         live.bounds = Some(spec.bounds);
+        live.visible = spec.visible;
     }
     let child_error = if force_owned {
         "the child webview was not tried".to_string()
@@ -275,8 +279,11 @@ pub fn set_bounds<R: Runtime>(host: &Window<R>, state: &SunnahState, b: Bounds) 
 }
 
 /// Show or hide the surface (no reload).
-pub fn set_visible<R: Runtime>(host: &Window<R>, visible: bool) -> Result<(), String> {
+pub fn set_visible<R: Runtime>(host: &Window<R>, state: &SunnahState, visible: bool) -> Result<(), String> {
     host_only(host)?;
+    if let Ok(mut live) = state.live.lock() {
+        live.visible = visible;
+    }
     let app = host.app_handle();
     let err = |e: tauri::Error| e.to_string();
     if let Some(child) = app.get_webview(SUNNAH_LABEL) {
@@ -298,6 +305,15 @@ pub fn set_script<R: Runtime>(host: &Window<R>, state: &SunnahState, script: Str
 /// The mechanism holding the surface now, if any.
 pub fn mechanism(state: &SunnahState) -> Option<Mechanism> {
     state.live.lock().ok().and_then(|l| l.mechanism)
+}
+
+/// The surface's mechanism and area while it is shown, else None (the window capture composes it).
+pub fn shown(state: &SunnahState) -> Option<(Mechanism, Bounds)> {
+    let live = state.live.lock().ok()?;
+    if !live.visible {
+        return None;
+    }
+    Some((live.mechanism?, live.bounds?))
 }
 
 /// The calling page must be the host page itself: the surface lives in the host window, so the
@@ -340,8 +356,8 @@ pub async fn sunnah_set_bounds<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn sunnah_set_visible<R: Runtime>(webview: Webview<R>, visible: bool) -> Result<(), String> {
-    set_visible(&host_page(&webview)?, visible)
+pub async fn sunnah_set_visible<R: Runtime>(webview: Webview<R>, state: State<'_, SunnahState>, visible: bool) -> Result<(), String> {
+    set_visible(&host_page(&webview)?, &state, visible)
 }
 
 #[tauri::command]

@@ -1,0 +1,94 @@
+/* Screenshot selection (design/Main.dc.html, the `shot` overlay): the frozen capture, dimmed, with
+   the hint pill, a dashed selection and Present, Copy, Cancel beside it. Above everything. */
+.shot {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  cursor: crosshair;
+  user-select: none;
+  color: var(--color-text);
+}
+.shot__frozen {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+.shot__dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.shot__hint {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: 14px;
+  pointer-events: none;
+}
+.shot__selection {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed var(--color-text);
+  background: rgba(240, 232, 218, 0.08);
+  pointer-events: none;
+}
+.shot__actions {
+  position: absolute;
+  display: flex;
+  gap: 10px;
+  cursor: default;
+}
+.shot__button {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid var(--color-text-dim);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.shot__button--primary {
+  padding: 0 20px;
+  border: 0;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-weight: 700;
+}
+.shot-message {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: min(640px, calc(100vw - 48px));
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.shot-message__text {
+  margin: 0;
+  font-size: 15px;
+}
+.shot-message__close {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
