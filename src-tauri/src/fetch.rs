@@ -185,6 +185,40 @@ mod tests {
     }
 
     #[test]
+    fn us_011_ac1_the_audience_window_cannot_fetch_a_page() {
+        // US-011-AC1: pages are fetched for the host page only; the audience window is refused
+        // and no request reaches the server.
+        use crate::build_app;
+        use presenter_core::windows::AUDIENCE_LABEL;
+        use tauri::ipc::{CallbackFn, InvokeBody};
+        use tauri::test::{get_ipc_response, mock_builder, mock_context, noop_assets, INVOKE_KEY};
+        use tauri::webview::InvokeRequest;
+        use tauri::Manager;
+
+        let (addr, hits) = server(Some(OK_REPLY));
+        let mut app = build_app(mock_builder()).build(mock_context(noop_assets())).expect("app builds");
+        #[allow(deprecated)]
+        app.run_iteration(|_, _| {});
+        let audience = app.get_webview_window(AUDIENCE_LABEL).expect("audience window exists");
+        let refused = get_ipc_response(
+            &audience,
+            InvokeRequest {
+                cmd: "page_fetch".into(),
+                callback: CallbackFn(0),
+                error: CallbackFn(1),
+                url: "tauri://localhost".parse().unwrap(),
+                body: InvokeBody::Json(json!({ "url": format!("http://{addr}/doa?format=json") })),
+                headers: Default::default(),
+                invoke_key: INVOKE_KEY.to_string(),
+            },
+        );
+        let e = refused.expect_err("the audience window must be refused");
+        assert!(e.to_string().contains("DENIED"), "{e}");
+        thread::sleep(Duration::from_millis(200));
+        assert_eq!(hits.load(Ordering::SeqCst), 0, "no request was made");
+    }
+
+    #[test]
     fn us_015_ac1_no_server_is_reported_as_offline() {
         // US-015-AC1: nothing listens on the port, as when there is no network.
         let port = {
