@@ -77,7 +77,7 @@ export function PageView() {
   const kind = shown.status === "ok" ? chooseView(node?.render, shown.page) : null;
   const title = node?.label ?? "";
   return (
-    <section className="page-view" {...viewAttrs(nav.current)} data-page-state={kind ?? shown.status}>
+    <section className="page-view" {...viewAttrs(nav.current)} {...(url ? { "data-node-url": url } : {})} data-page-state={kind ?? shown.status}>
       <div className="page-view__head">
         <h1 className="page-view__title">{title}</h1>
         {url && (
