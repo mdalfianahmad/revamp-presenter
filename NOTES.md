@@ -147,3 +147,13 @@ Full run, once: Vitest 15 files, 107 tests passed; Playwright 44 passed (22 Chro
 
 ## Run history (orchestrator)
 - 3 December 2026 · Run stopped at session 2: the review of PR #2 after its one follow-up returned DO NOT MERGE (4 BLOCKING: US-002-AC2 save path untested, US-003-AC4 test asserts PDF text is logged, US-041-AC7 proxy, US-002-AC4/AC6 on-screen notice untested). Alfian decided: move US-041-AC7 to session 3 (prompts/S2, prompts/S3 and SESSIONS.md edited) and continue. One more fix session runs on PR #2 for the other three findings.
+
+### Session 2 fix 2: review findings on PR #2
+
+Branch `session/2-config-navigation` (PR #2). Merged origin/main 61f5473 first (NOTES.md conflict: both sides kept, in order). Fixed exactly the four BLOCKING review findings, plus non-blocking 4 (fsync) and the surah limit.
+- US-002-AC2: `ConfigStore::save` now writes `config.json.tmp` itself (`write_temp_then_rename`), syncs it (`sync_all`) and renames. `ConfigStore::with_step_hook` lets a test stop the save at `SaveStep::TempHalfWritten` or `SaveStep::TempWritten`, as a kill would. The three AC2 tests drive `save`, not a helper; the public `write_atomic*` helpers are gone. Red before the hook was wired: `the killed save reports an error` (x2) and `save went through both steps left: []`; the same three go red when `save` is changed to `fs::write(self.path(), ..)`.
+- US-003-AC4: metadata-only log API (see Decisions). Red against the old truncating code: `PDF text: "%PDF" in ... os=CONFIG-SAVE: cannot parse %PDF-1.7 Week 3: ...` and the HTML/Arabic/misuse/config-save tests failing on the expected metadata line (7 of 12).
+- US-002-AC4/AC6 on screen: `tests/unit/us-002-notice.test.tsx` renders the shell from a damaged file and from `newer.json` and asserts the exact alert text. With `<Notice />` removed: `expected null to be 'Settings file was damaged and has bee…'` and `expected null to be 'Settings were made by a newer version…'`.
+- US-041-AC7: its test deleted; moved to session 3 by Alfian's decision. Nothing in src/ or tests/ names it now.
+- Surah limit: `SURAH_MIN`, `SURAH_MAX`, `isSurahNumber` in `src/config/schema.ts`, imported by `validate.ts`, `migrate.ts`, `nav/model.ts`.
+- For later sessions: log with `useLogger().report(code, detail)` where `detail` is metadata (`url`, `status`, `os`, `bytes`, `kind`, `version`, `index`, `node`, `cause`); for a caught error pass `detailFromError(e)`. Never put a message or content into a log. New `kind` values go in `LOG_KINDS` (`src/log/errors.ts`).
