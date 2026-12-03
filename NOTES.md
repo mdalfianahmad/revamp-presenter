@@ -10,9 +10,23 @@ Forks a session decided without asking (PRD 9.5). One line each: session, decisi
 ## Sandbox facts
 What the cloud sandbox could and could not do (browsers, Rust build, network). Session 1 fills this in.
 
-(none yet)
+Checked by session 1 on 3 December 2026 (Linux x86_64, 4 CPUs, 15 GB RAM, Node 22.23, npm 10.9, Rust 1.97, Python 3.13, gh 2.89).
+
+- The environment setup script (`scripts/cloud-setup.sh`) had NOT run: no webkit2gtk, no Playwright browsers at start. Both installed fine by hand in about 3 minutes (same commands as the script). If a later session finds them missing, run the two install lines of `scripts/cloud-setup.sh`.
+- Playwright: Chromium and WebKit install and run headless. Browsers live in `/opt/pw-browsers` (`PLAYWRIGHT_BROWSERS_PATH` is preset). `npx playwright install --with-deps chromium webkit` works through the proxy.
+- Rust: `cargo test -p core` runs anywhere (no system libraries). The Tauri app crate builds and its tests run once `libwebkit2gtk-4.1-dev` and friends are installed; first build about 4 minutes. `xvfb-run` is present, so the real-runtime window test (`src-tauri/tests/us_001_real_window.rs`) runs here with `xvfb-run -a`.
+- Network: https://www.revamp.sg reachable (200 text/html). `https://www.revamp.sg/doa-before-studying?format=json` returns 200 `application/json;charset=utf-8`. https://sunnah.com returns 403 with a Cloudflare challenge page (`cf-mitigated: challenge`) to curl from the sandbox: the site is reachable but blocks non-browser clients; real sunnah.com behaviour is `[manual]`. npm registry, crates index, GitHub, v2.tauri.app reachable.
+- No display, no second monitor, no WebView2, no installed app: anything needing those is `[manual]`.
 
 ## Session log
 One block per session: what shipped, what was verified and how, what is deferred, anything the next session must know.
 
-(none yet)
+### Session 1: Foundation, harness, CI and spikes
+
+Branch `claude/hopeful-mendel-gs0pfp` (the branch this cloud session was given; base a97cb20 = origin/main at start).
+
+Plan (stories in order):
+1. US-001 app shell. Files: generator scaffold (create-tauri-app 4.7.5, react-ts), `src-tauri/core` (startup window spec), `src-tauri/src/lib.rs` (windows from the spec, read-only presenting channel), capabilities `host.json` / `audience.json`, `src/platform/{bridge,memory,tauri,index}.ts`, `src/host/main.tsx`, `src/audience/main.tsx`, `src/app/routes.ts`, `src/settings/registry.ts`, `src/styles/*`, configs. Tests: core `us_001_ac1_*`, Tauri mock-runtime and real-runtime (Xvfb) window tests, Playwright AC1/AC2/AC3 on the production bundle, jsdom AC2/AC3, repo guard AC3.
+2. US-004 target contract. Files: `docs/TARGETS.md`, `tests/contract/*` (bundle smoke, fonts, pdf.js, bridge), fonts via @fontsource, pdfjs-dist legacy, `tests/contract/vite.contract.config.ts`, `tests/fixtures/contract/*.pdf`. Tests: AC1 baseline vs PRD 8.5, AC2 pages + no console errors with network blocked, AC3 fonts loaded + no font CDN, AC4 pdf canvas non-blank, AC5 harness-can-fail tests + recorded red output, AC6 repo test deps vs TARGETS.md.
+3. US-006 CI. Files: `.github/workflows/{test,build-windows,build-macos}.yml`. Test: AC1-AC6 repo test parsing the YAML.
+4. US-005 spikes. Files: `SPIKES.md`, `spikes/**`, `tests/fixtures/revamp/*`, `docs/MANUAL-CHECKS.md` steps. Tests: AC3, AC4, AC5 repo tests over SPIKES.md and NOTES.md.

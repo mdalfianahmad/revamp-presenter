@@ -1,0 +1,30 @@
+/**
+ * Route registry for the host window. Extension point created by session 1.
+ *
+ * APPEND CONVENTION (every later session):
+ * - Add one entry per screen to `routes`, below the marker line. Never reorder, rename or
+ *   remove another session's entry.
+ * - `id` is stable and unique. The route outlet renders the component inside an element
+ *   carrying `data-route="<id>"`; tests select screens by that attribute.
+ * - The route with id `HOME_ROUTE_ID` is what the host window shows on start (US-001-AC1).
+ *   Session 2 registers the real Home here; until then the host shell shows a placeholder.
+ * - Labels shown to the user come from config or from the module that owns them, never a
+ *   literal in a component (CLAUDE.md).
+ */
+import type { ComponentType } from "react";
+
+export const HOME_ROUTE_ID = "home";
+
+export interface RouteDef {
+  /** Stable id, also the `data-route` attribute value. */
+  id: string;
+  component: ComponentType;
+}
+
+export const routes: RouteDef[] = [
+  // ---- append routes below this line ----
+];
+
+export function findRoute(id: string): RouteDef | undefined {
+  return routes.find((r) => r.id === id);
+}
