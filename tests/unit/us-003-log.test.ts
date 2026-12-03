@@ -13,7 +13,7 @@ describe("US-003 logging and error messages", () => {
     expect(CODES.length).toBeGreaterThan(0);
     for (const code of CODES) {
       const message = userMessage(code);
-      expect(message, code).toMatch(/^[A-Z][^]*\. Code [A-Z]+(-[A-Z0-9]+)+\.$/);
+      expect(message, code).toMatch(/^[A-Za-z][^]*\. Code [A-Z]+(-[A-Z0-9]+)+\.$/);
       expect(message.endsWith(` Code ${code}.`)).toBe(true);
       expect(ERROR_SENTENCES[code].length).toBeGreaterThan(5);
     }

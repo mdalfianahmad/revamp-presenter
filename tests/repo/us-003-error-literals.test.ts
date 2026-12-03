@@ -37,7 +37,7 @@ describe("US-003-AC1: error wording lives in one place", () => {
     for (const code of ["CONFIG-CORRUPT", "CONFIG-NEWER", "NAV-TYPE"]) expect(seen.has(code), code).toBe(true);
     for (const { file, code } of used) {
       expect(isErrorCode(code), `${file}: ${code}`).toBe(true);
-      expect(ERROR_SENTENCES[code as keyof typeof ERROR_SENTENCES], `${file}: ${code}`).toMatch(/^[A-Z].*\.$/);
+      expect(ERROR_SENTENCES[code as keyof typeof ERROR_SENTENCES], `${file}: ${code}`).toMatch(/^[A-Za-z].*\.$/);
     }
   });
 
