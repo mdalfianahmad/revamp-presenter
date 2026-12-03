@@ -16,6 +16,13 @@
     "core:window:allow-set-min-size",
     "allow-page-fetch",
     "allow-pdf-save",
-    "allow-pdf-read"
+    "allow-pdf-read",
+    "allow-cache-page-get",
+    "allow-cache-page-put",
+    "allow-cache-image-get",
+    "allow-cache-image-fetch",
+    "allow-cache-stats",
+    "allow-cache-state-get",
+    "allow-cache-state-put"
   ]
 }

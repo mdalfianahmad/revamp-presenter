@@ -14,6 +14,13 @@ fn main() {
             "page_fetch",
             "pdf_save",
             "pdf_read",
+            "cache_page_get",
+            "cache_page_put",
+            "cache_image_get",
+            "cache_image_fetch",
+            "cache_stats",
+            "cache_state_get",
+            "cache_state_put",
         ]),
     ))
     .expect("failed to run tauri-build");

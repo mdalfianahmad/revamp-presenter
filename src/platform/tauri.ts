@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { AudienceBridge, AudienceWindowSpec, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot } from "./bridge";
+import type { AudienceBridge, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot } from "./bridge";
 
 /** Must equal `PRESENTING_EVENT` in `src-tauri/src/lib.rs`. */
 export const PRESENTING_EVENT = "presenting://state";
@@ -40,5 +40,19 @@ export function createTauriHostBridge(): HostBridge {
     pdfSave: (slot: string, bytes: Uint8Array, keep: string | null) =>
       invoke<PdfSaved>("pdf_save", bytes, { headers: { "x-pdf-slot": slot, "x-pdf-keep": keep ?? "" } }),
     pdfRead: async (file: string) => new Uint8Array(await invoke<ArrayBuffer>("pdf_read", { file })),
+    // Session 6: `src-tauri/src/cache.rs`, host window only. An image comes back raw as
+    // `<content type>\n<bytes>`; an empty body means there is no copy.
+    cachePageGet: (url: string) => invoke<string | null>("cache_page_get", { url }),
+    cachePagePut: (url: string, body: string) => invoke<{ fetchedAt: string }>("cache_page_put", { url, body }),
+    cacheImageGet: async (url: string): Promise<CachedImage | null> => {
+      const raw = new Uint8Array(await invoke<ArrayBuffer>("cache_image_get", { url }));
+      const cut = raw.indexOf(0x0a);
+      if (raw.length === 0 || cut === -1) return null;
+      return { contentType: new TextDecoder().decode(raw.subarray(0, cut)), bytes: raw.subarray(cut + 1) };
+    },
+    cacheImageFetch: (url: string) => invoke<{ contentType: string; bytes: number }>("cache_image_fetch", { url }),
+    cacheStats: () => invoke<CacheStats>("cache_stats"),
+    cacheStateGet: () => invoke<string | null>("cache_state_get"),
+    cacheStatePut: (body: string) => invoke<{ preparedAt: string }>("cache_state_put", { body }),
   });
 }
