@@ -52,4 +52,6 @@ export interface HostBridge extends AudienceBridge {
   logAppend(line: string): Promise<void>;
   /** Open the log folder in the OS file manager (the criterion is manual). */
   openLogFolder(): Promise<void>;
+  /** Session 3: the smallest size the host window can be resized to, in logical pixels (US-049-AC4). */
+  setMinWindowSize(width: number, height: number): Promise<void>;
 }

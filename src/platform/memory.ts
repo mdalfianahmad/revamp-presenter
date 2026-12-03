@@ -29,6 +29,8 @@ export interface MemoryBridge {
   killNextWriteAfterTemp(): void;
   /** Test control: called after the temporary file is written and before the rename. */
   onBetweenTempAndRename(listener: () => void): void;
+  /** The host window's minimum size as last set, or null (session 3, US-049-AC4). */
+  minWindowSize(): { width: number; height: number } | null;
 }
 
 const copy = <T>(v: T): T => (v === null || v === undefined ? v : structuredClone(v));
@@ -58,6 +60,7 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
   let saves = 0;
   let killNext = false;
   const betweenListeners: (() => void)[] = [];
+  let minSize: { width: number; height: number } | null = null;
 
   const audience: AudienceBridge = Object.freeze({
     kind: "memory" as const,
@@ -115,6 +118,9 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       mutations.push("openLogFolder");
       logOpens++;
     },
+    setMinWindowSize: async (width: number, height: number) => {
+      minSize = { width, height };
+    },
   });
 
   return {
@@ -133,5 +139,6 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
     onBetweenTempAndRename: (listener) => {
       betweenListeners.push(listener);
     },
+    minWindowSize: () => (minSize ? { ...minSize } : null),
   };
 }

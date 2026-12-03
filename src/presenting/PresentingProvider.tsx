@@ -12,6 +12,7 @@ import { useConfigState } from "../config/react";
 import { useLogger } from "../log/react";
 import { INITIAL_PRESENTING, presentingReducer, type PresentingAction } from "./reducer";
 import { HostKeysContext, isTextField, routeKey, type HostKeyHandler, type HostKeyRegistry } from "./keys";
+import { HOST_MIN_WINDOW } from "./limits";
 import { measureLiveText } from "./metrics";
 import { audienceCanExist, useSecondDisplay } from "./screen";
 import type { AudienceView, LiveContent, PresentingState } from "./types";
@@ -55,6 +56,11 @@ export function PresentingProvider({ children }: { children: ReactNode }) {
     acted.current = true;
     rawDispatch(action);
   }, []);
+
+  // The host window can never be smaller than the layout needs (US-049-AC4).
+  useEffect(() => {
+    bridge.setMinWindowSize(HOST_MIN_WINDOW.width, HOST_MIN_WINDOW.height).catch(() => undefined);
+  }, [bridge]);
 
   // Read the bridge's state once, then start publishing.
   const [ready, setReady] = useState(false);

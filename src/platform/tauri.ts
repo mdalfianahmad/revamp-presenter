@@ -1,6 +1,8 @@
 /** Tauri implementation of the bridge. The only module that imports `@tauri-apps/*`. */
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { LogicalSize } from "@tauri-apps/api/dpi";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { AudienceBridge, ConfigLoadResult, HostBridge, PresentingSnapshot } from "./bridge";
 
 /** Must equal `PRESENTING_EVENT` in `src-tauri/src/lib.rs`. */
@@ -23,5 +25,7 @@ export function createTauriHostBridge(): HostBridge {
     configSave: (text: string, knownVersion: number) => invoke<void>("config_save", { text, knownVersion }),
     logAppend: (line: string) => invoke<void>("log_append", { line }),
     openLogFolder: () => invoke<void>("log_open_folder"),
+    // Session 3: permission `core:window:allow-set-min-size` (capabilities/host.json).
+    setMinWindowSize: (width: number, height: number) => getCurrentWindow().setMinSize(new LogicalSize(width, height)),
   });
 }
