@@ -11,6 +11,7 @@ import { useHostBridge } from "../app/shell/bridge-context";
 import { useConfigState } from "../config/react";
 import { useLogger } from "../log/react";
 import { INITIAL_PRESENTING, presentingReducer, type PresentingAction } from "./reducer";
+import { HostKeysContext, isTextField, routeKey, type HostKeyHandler, type HostKeyRegistry } from "./keys";
 import { measureLiveText } from "./metrics";
 import { audienceCanExist, useSecondDisplay } from "./screen";
 import type { AudienceView, LiveContent, PresentingState } from "./types";
@@ -112,11 +113,54 @@ export function PresentingProvider({ children }: { children: ReactNode }) {
     [dispatch],
   );
 
+  // The key router: one window listener, in the capture phase, ahead of every host listener.
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+  const hostHandlers = useRef<HostKeyHandler[]>([]);
+  const registry = useMemo<HostKeyRegistry>(
+    () => ({
+      register(handler) {
+        hostHandlers.current.push(handler);
+        return () => {
+          hostHandlers.current = hostHandlers.current.filter((h) => h !== handler);
+        };
+      },
+    }),
+    [],
+  );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const route = routeKey(stateRef.current, e.key, isTextField(e.target));
+      if (route.to === "input") return;
+      if (route.to === "live") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (route.action?.type === "page") dispatch(route.action);
+        if (route.action?.type === "scroll") dispatch({ ...route.action, metrics: measureLiveText() });
+        return;
+      }
+      for (const handler of [...hostHandlers.current].reverse()) {
+        if (handler(e) === true) {
+          e.preventDefault();
+          return;
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [dispatch]);
+
   const api = useMemo<PresentingApi>(
     () => ({ state, screenAvailable, send, canSend, registerSend, pressSend, ...controls }),
     [state, screenAvailable, send, canSend, registerSend, pressSend, controls],
   );
-  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={api}>
+      <HostKeysContext.Provider value={registry}>{children}</HostKeysContext.Provider>
+    </Ctx.Provider>
+  );
 }
 
 export function usePresenting(): PresentingApi {

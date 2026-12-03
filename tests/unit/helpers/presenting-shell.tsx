@@ -14,12 +14,16 @@ import { useNav } from "../../../src/nav/NavProvider";
 import { viewAttrs } from "../../../src/nav/attrs";
 import { createMemoryBridge, type MemoryBridge } from "../../../src/platform/memory";
 import { SendToScreen } from "../../../src/presenting/SendToScreen";
+import { useHostKeys } from "../../../src/presenting/keys";
 import type { LiveContent } from "../../../src/presenting/types";
 import { configText, FIXED_CLOCK } from "./render-shell";
 import { fixture, type FixtureKind } from "./presenting";
 
 /** What each fixture view offers to send, by view; tests set it. */
 export const fixtureContent: Record<string, FixtureKind> = { page: "slides", pdf: "pdf" };
+
+/** Keys the fixture views' own handlers received through the key router, in order. */
+export const hostKeys: string[] = [];
 
 /** The live objects the fixture views hold (tests mutate them to prove Send took a copy). */
 export const held: Record<string, LiveContent> = {};
@@ -29,6 +33,10 @@ function FixtureView({ name }: { name: string }) {
   const { config } = useConfigState();
   const node = nav.current.nodeId ? findNode(config.resources, nav.current.nodeId) : undefined;
   const [step, setStep] = useState(0);
+  useHostKeys((e) => {
+    hostKeys.push(e.key);
+    return true;
+  });
   const content = () => {
     const c = held[name] ?? (held[name] = fixture(fixtureContent[name]));
     c.title = node?.label ?? c.title;
@@ -41,6 +49,8 @@ function FixtureView({ name }: { name: string }) {
         host change
       </button>
       <input aria-label="fixture search" data-fixture-input />
+      <textarea aria-label="fixture notes" data-fixture-textarea />
+      <div contentEditable suppressContentEditableWarning aria-label="fixture editable" data-fixture-editable />
       <SendToScreen content={content} />
     </section>
   );
@@ -56,6 +66,7 @@ export function registerFixtureViews() {
 }
 
 export function resetFixtures() {
+  hostKeys.length = 0;
   for (const k of Object.keys(held)) delete held[k];
   fixtureContent.page = "slides";
   fixtureContent.pdf = "pdf";
