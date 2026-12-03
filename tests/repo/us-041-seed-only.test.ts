@@ -76,7 +76,7 @@ describe("US-041-AC8: resource labels and URLs live in the seed and nowhere else
     expect(labelsFound(body)).toEqual([]);
   });
 
-  test("US-041-AC8: the seed file and test fixtures may hold every label, in any form", () => {
+  test("US-041-AC8: the seed file may hold every label, in any form (tests/fixtures is outside src/ and not scanned)", () => {
     const dir = mkdtempSync(join(tmpdir(), "seedscan-"));
     mkdirSync(join(dir, "config"));
     writeFileSync(join(dir, "config", "seed.ts"), "export const a = `PRE-CLASS ZIKIR`;\nexport const B = () => <b>READ</b>;\n");
