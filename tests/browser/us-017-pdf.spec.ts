@@ -113,3 +113,26 @@ test("US-016-AC3: a file that is not a PDF is refused in the bundle and the slot
   await expect(page.locator('[data-card="pdf"] [role="alert"]')).toHaveText("This file is not a PDF the app can open. Code PDF-INVALID.", { timeout: 20_000 });
   await expect(page.locator('[data-pdf-slot="remind"] [data-pdf-slot-file]')).toHaveText("[choose .pdf]");
 });
+
+test("US-017-AC5: the fixture PDF renders through pdf.js in this engine from the production bundle", async ({ page, consoleErrors, blocked }) => {
+  await pickAndOpen(page, "hundred.pdf");
+  const s = await stageImage(page);
+  // pdf.js drew the page: its cream background and the dark red bar of page 1 (1/100 of the width).
+  expect(s.natural.w).toBeGreaterThan(1000);
+  const sample = await page.locator("[data-slide-stage] img").evaluate((i: HTMLImageElement) => {
+    const c = document.createElement("canvas");
+    c.width = i.naturalWidth;
+    c.height = i.naturalHeight;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(i, 0, 0);
+    const px = (x: number, y: number) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+    return { centre: px(c.width / 2, c.height / 2), bar: px(2, c.height - 4), barEnd: px(Math.floor(c.width / 50), c.height - 4) };
+  });
+  const near = (got: number[], want: number[]) => got.every((v, k) => Math.abs(v - want[k]) < 24);
+  expect(near(sample.centre, [240, 232, 217])).toBe(true);
+  expect(near(sample.bar, [153, 26, 31])).toBe(true);
+  expect(near(sample.barEnd, [240, 232, 217])).toBe(true);
+  // The bundled worker ran it: no request left the app.
+  expect(blocked).toEqual([]);
+  expect(consoleErrors).toEqual([]);
+});
