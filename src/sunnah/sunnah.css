@@ -41,3 +41,13 @@
   gap: 12px;
   justify-content: flex-end;
 }
+.sunnah-view__retry {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

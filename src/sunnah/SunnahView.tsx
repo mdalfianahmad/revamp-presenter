@@ -20,15 +20,23 @@ import { usePresenting } from "../presenting/PresentingProvider";
 import { PRESENTING_STRINGS } from "../presenting/strings";
 import { screenshotHub } from "../screenshot/hub";
 import { isAllowedUrl } from "./hosts";
+import { SUNNAH_LOAD_LIMIT_MS } from "./limits";
 import { SUNNAH_STRINGS as S } from "./strings";
 import { buildInjectScript } from "./stylesheet";
 import "./sunnah.css";
 
-export type SunnahPhase = "loading" | "ready" | "blocked";
+export type SunnahPhase = "loading" | "ready" | "offline" | "failed" | "blocked";
+type SunnahFailure = "SUNNAH-OFFLINE" | "SUNNAH-LOAD";
 
 function boundsOf(el: HTMLElement): SurfaceBounds {
   const r = el.getBoundingClientRect();
   return { x: r.x, y: r.y, width: r.width, height: r.height };
+}
+
+/** A failed check of sunnah.url: no connection at all, or anything else (US-038-AC1, AC2). */
+function failureOf(error: unknown): SunnahFailure {
+  const text = error instanceof Error ? error.message : String(error);
+  return text.startsWith("PAGE-OFFLINE") ? "SUNNAH-OFFLINE" : "SUNNAH-LOAD";
 }
 
 export function SunnahView() {
@@ -42,7 +50,9 @@ export function SunnahView() {
   // A sunnah.url on a host that is not allowed is never opened (US-037-AC4).
   const [refused] = useState(() => !isAllowedUrl(url, allowedHosts));
   const [phase, setPhase] = useState<SunnahPhase>(refused ? "blocked" : "loading");
-  const [message] = useState<string | null>(refused ? userMessage("SUNNAH-NAV") : null);
+  const [failure, setFailure] = useState<SunnahFailure | null>(null);
+  /** Each Retry is a new attempt: the surface is closed, sunnah.url checked again and reopened. */
+  const [attempt, setAttempt] = useState(0);
   /** While the screenshot flow holds the surface hidden, a finished load must not show it. */
   const suspended = useRef(false);
   const ready = useRef(false);
@@ -51,44 +61,84 @@ export function SunnahView() {
     latestScript.current = script;
   }, [script]);
 
-  // Open the surface once per mount (URL and hosts as they are when the view opens).
+  // Per attempt: check that the site answers, then open the surface hidden; show it when its
+  // page has loaded. A load not finished within the limit fails the attempt (US-038).
   useEffect(() => {
-    let live = true;
-    let unlisten: (() => void) | undefined;
-    ready.current = false;
     if (refused) {
-      logger.report("SUNNAH-NAV", { url });
+      if (attempt === 0) logger.report("SUNNAH-NAV", { url });
       return;
     }
+    let live = true;
+    let unlisten: (() => void) | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    ready.current = false;
+    const stopTimer = () => {
+      if (timer !== undefined) clearTimeout(timer);
+      timer = undefined;
+    };
+    // A failure only touches this view: the surface goes, the message shows (US-038-AC4).
+    const fail = (code: SunnahFailure, at: string) => {
+      if (!live) return;
+      live = false;
+      stopTimer();
+      unlisten?.();
+      unlisten = undefined;
+      bridge.sunnahClose().catch(() => undefined);
+      logger.report(code, { url: at });
+      setFailure(code);
+      setPhase(code === "SUNNAH-OFFLINE" ? "offline" : "failed");
+    };
+    const startTimer = (at: string) => {
+      stopTimer();
+      timer = setTimeout(() => fail("SUNNAH-LOAD", at), SUNNAH_LOAD_LIMIT_MS);
+    };
     const onEvent = (event: SunnahEvent) => {
       if (!live) return;
       if (event.type === "blocked") {
         logger.report("SUNNAH-NAV", { url: event.url });
         return;
       }
-      if (event.phase === "finished") {
-        ready.current = true;
-        setPhase("ready");
-        if (!suspended.current) bridge.sunnahSetVisible(true).catch(() => undefined);
+      if (event.phase === "started") {
+        startTimer(event.url);
+        return;
       }
+      stopTimer();
+      ready.current = true;
+      setPhase("ready");
+      if (!suspended.current) bridge.sunnahSetVisible(true).catch(() => undefined);
     };
-    bridge
-      .onSunnahEvent(onEvent)
-      .then((off) => {
-        if (!live) return off();
-        unlisten = off;
-        const bounds = area.current ? boundsOf(area.current) : { x: 0, y: 0, width: 0, height: 0 };
-        return bridge.sunnahOpen({ url, bounds, script: latestScript.current, allowedHosts: [...allowedHosts], visible: false });
-      })
-      .catch(() => undefined);
+    const open = async () => {
+      try {
+        await bridge.fetchPage(url);
+      } catch (e) {
+        fail(failureOf(e), url);
+        return;
+      }
+      if (!live) return;
+      const off = await bridge.onSunnahEvent(onEvent);
+      if (!live) return off();
+      unlisten = off;
+      startTimer(url);
+      const bounds = area.current ? boundsOf(area.current) : { x: 0, y: 0, width: 0, height: 0 };
+      await bridge.sunnahOpen({ url, bounds, script: latestScript.current, allowedHosts: [...allowedHosts], visible: false });
+    };
+    open().catch(() => fail("SUNNAH-LOAD", url));
     return () => {
       live = false;
+      stopTimer();
       unlisten?.();
       bridge.sunnahClose().catch(() => undefined);
     };
-    // Opened once per visit; a config change reaches the surface below without a reopen.
+    // Opened once per attempt; a config change reaches the surface below without a reopen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bridge]);
+  }, [bridge, attempt]);
+
+  const retry = useCallback(() => {
+    setFailure(null);
+    setPhase("loading");
+    setAttempt((n) => n + 1);
+  }, []);
+  const message = refused ? userMessage("SUNNAH-NAV") : failure ? userMessage(failure) : null;
 
   // A new stylesheet applies from the next page load (US-037-AC3).
   const firstScript = useRef(true);
@@ -145,6 +195,11 @@ export function SunnahView() {
             <p role="alert" className="sunnah-view__message" data-sunnah-message>
               {message}
             </p>
+            {failure && (
+              <button type="button" className="sunnah-view__retry" data-sunnah-retry onClick={retry}>
+                {S.retry}
+              </button>
+            )}
           </div>
         )}
       </div>

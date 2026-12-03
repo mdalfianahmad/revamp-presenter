@@ -36,6 +36,8 @@ export const ERROR_SENTENCES = {
   "OPEN-URL": "The link could not be opened in the browser.",
   // Session 8: the Sunnah surface (US-037-AC4).
   "SUNNAH-NAV": "This address is not allowed in hadith search.",
+  "SUNNAH-OFFLINE": "Hadith search needs internet.",
+  "SUNNAH-LOAD": "sunnah.com did not load.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SENTENCES;
