@@ -1,0 +1,106 @@
+import { describe, expect, test } from "vitest";
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import {
+  cancelsOlderRunOnSameBranch, parseWorkflow, runnerOs, SKIP_CI_MARKER, triggers, type GitEvent, type Workflow,
+} from "../harness/workflows";
+
+const DIR = ".github/workflows";
+const files = existsSync(DIR) ? readdirSync(DIR).filter((f) => /\.ya?ml$/.test(f)) : [];
+const workflows: Record<string, Workflow> = Object.fromEntries(
+  files.map((f) => [f, parseWorkflow(readFileSync(join(DIR, f), "utf8"))]),
+);
+const started = (event: GitEvent) => Object.keys(workflows).filter((f) => triggers(workflows[f], event)).sort();
+
+const DOCS_ONLY_CHANGES = [
+  ["README.md"], ["NOTES.md", "SPIKES.md"], ["docs/TARGETS.md"], ["docs/sub/x.png"], ["design/Main.dc.html"],
+  ["prompts/S2-config-navigation.md"], ["src/presenting/README.md"], ["README.md", "docs/a.md", "design/b.html", "prompts/c.md"],
+];
+const CODE_CHANGES = [["src/host/main.tsx"], ["package.json"], ["src-tauri/src/lib.rs"], ["README.md", "tests/x.test.ts"], [".github/workflows/test.yml"]];
+
+describe("CI workflows", () => {
+  test("US-006-AC6: the three workflow files exist and each parses with on: and concurrency", () => {
+    expect(files.sort()).toEqual(["build-macos.yml", "build-windows.yml", "test.yml"]);
+    for (const wf of Object.values(workflows)) {
+      expect(Object.keys(wf.on).length).toBeGreaterThan(0);
+      expect(wf.concurrency).toBeDefined();
+    }
+  });
+
+  test("US-006-AC1: a push changing only *.md, docs/**, design/** or prompts/** starts no workflow", () => {
+    for (const changed of DOCS_ONLY_CHANGES) {
+      for (const branch of ["main", "session/2-config", "claude/x"]) {
+        expect(started({ kind: "push", branch, files: changed }), `${branch}: ${changed}`).toEqual([]);
+      }
+      expect(started({ kind: "pull_request", files: changed }), `PR: ${changed}`).toEqual([]);
+    }
+  });
+
+  test("US-006-AC1: a push to main that changes code does start the test workflow (the filter is not too wide)", () => {
+    for (const changed of CODE_CHANGES) expect(started({ kind: "push", branch: "main", files: changed })).toEqual(["test.yml"]);
+  });
+
+  test("US-006-AC2: a pull request runs the Linux test job only", () => {
+    for (const changed of CODE_CHANGES) expect(started({ kind: "pull_request", files: changed })).toEqual(["test.yml"]);
+    expect(runnerOs(workflows["test.yml"]).every((os) => /^ubuntu-/.test(os))).toBe(true);
+    for (const [f, wf] of Object.entries(workflows)) {
+      if (f !== "test.yml") expect(Object.keys(wf.on).filter((e) => e.startsWith("pull_request")), f).toEqual([]);
+    }
+  });
+
+  test("US-006-AC3: the Windows build runs only on a v*.*.* tag or a manual run, and uploads the installer", () => {
+    const win = workflows["build-windows.yml"];
+    expect(Object.keys(win.on).sort()).toEqual(["push", "workflow_dispatch"]);
+    expect(runnerOs(win).every((os) => /^windows-/.test(os))).toBe(true);
+    for (const tag of ["v0.1.0", "v1.2.3", "v10.20.30"]) expect(started({ kind: "push", tag, files: ["README.md"] })).toContain("build-windows.yml");
+    for (const tag of ["0.1.0", "release-1", "vnext"]) expect(started({ kind: "push", tag, files: ["src/a.ts"] })).not.toContain("build-windows.yml");
+    for (const branch of ["main", "v1.2.3"]) expect(started({ kind: "push", branch, files: ["src/a.ts"] })).not.toContain("build-windows.yml");
+    expect(started({ kind: "pull_request", files: ["src/a.ts"] })).not.toContain("build-windows.yml");
+    const steps = Object.values(win.jobs).flatMap((j) => j.steps ?? []);
+    const upload = steps.find((s) => s.uses?.startsWith("actions/upload-artifact@"));
+    expect(upload, "an upload-artifact step").toBeDefined();
+    expect(String(upload!.with?.path)).toMatch(/bundle\/nsis\/\*\.exe/);
+    expect(upload!.with?.["if-no-files-found"]).toBe("error");
+  });
+
+  test("US-006-AC3: the macOS build is manual only (off by default)", () => {
+    expect(Object.keys(workflows["build-macos.yml"].on)).toEqual(["workflow_dispatch"]);
+  });
+
+  test("US-006-AC4: a second push to the same branch cancels the first run", () => {
+    for (const [f, wf] of Object.entries(workflows)) expect(cancelsOlderRunOnSameBranch(wf), f).toBe(true);
+  });
+
+  test("US-006-AC5: no workflow file and no documented commit convention uses a skip-CI marker", () => {
+    const walk = (d: string): string[] =>
+      readdirSync(d).flatMap((n) => {
+        const p = join(d, n);
+        if (["node_modules", ".git", "dist", "dist-contract", "target"].includes(n)) return [];
+        return statSync(p).isDirectory() ? walk(p) : [p];
+      });
+    const docs = [...walk(".github"), ...walk(".").filter((p) => p.endsWith(".md"))];
+    expect(docs.filter((p) => SKIP_CI_MARKER.test(readFileSync(p, "utf8")))).toEqual([]);
+    const messages = execFileSync("git", ["log", "--format=%H %B%x00"], { encoding: "utf8" }).split("\0");
+    expect(messages.filter((m) => SKIP_CI_MARKER.test(m)).map((m) => m.trim().slice(0, 50))).toEqual([]);
+  });
+
+  test("US-006-AC6: the checks go red for workflows that break AC1 to AC4", () => {
+    const bad = parseWorkflow(`
+on:
+  push:
+  pull_request:
+concurrency:
+  group: \${{ github.workflow }}
+jobs:
+  t: { runs-on: windows-latest }
+`);
+    expect(triggers(bad, { kind: "push", branch: "main", files: ["README.md"] })).toBe(true);
+    expect(triggers(bad, { kind: "pull_request", files: ["docs/a.md"] })).toBe(true);
+    expect(runnerOs(bad)).toEqual(["windows-latest"]);
+    expect(cancelsOlderRunOnSameBranch(bad)).toBe(false);
+    const looseTag = parseWorkflow("on:\n  push:\n    tags: ['v*']\nconcurrency: { group: x, cancel-in-progress: true }\njobs: {}\n");
+    expect(triggers(looseTag, { kind: "push", tag: "vnext", files: [] })).toBe(true);
+    expect(SKIP_CI_MARKER.test("fix: thing " + "[" + "skip ci" + "]")).toBe(true);
+  });
+});

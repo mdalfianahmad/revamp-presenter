@@ -5,7 +5,11 @@ Read this file at the start of a session. Append at the end. Names of variables 
 ## Decisions for Alfian
 Forks a session decided without asking (PRD 9.5). One line each: session, decision, why, how to reverse.
 
-(none yet)
+- S1 · Branch: worked on `claude/hopeful-mendel-gs0pfp`, the branch this cloud session was created on, not `session/1-foundation-spikes` named in `prompts/S1-foundation-spikes.md` (the pasted prompt names no branch). Base equals main a97cb20. Reverse: rename the branch before merge.
+- S1 · CI trigger shape: `test.yml` runs on pushes to `main` and on pull requests (both with the docs-only `paths-ignore`), not on pushes to every branch, so a PR push starts one run, not two (PRD 8.7, "about 8 minutes" per PR). Reverse: add `branches: ["**"]` under `push`.
+- S1 · Tag pushes: GitHub never evaluates path filters for tag pushes, so a `v*.*.*` tag on a docs-only commit still builds Windows. US-006-AC1 is read as applying to branch pushes; a release tag always builds (US-006-AC3). Reverse: none needed unless Alfian wants docs-only tags skipped (would need a job-level check).
+- S1 · Contract fixture pages (pdf.js) are built from `tests/contract/pages` with the app's own Vite config into `dist-contract/`, not added as a page of the app bundle, so no test page ships in the installer. US-004-AC2 and AC3 run on the real `dist/`. Reverse: add the page as a Vite input.
+- S1 · The production bundle, opened outside Tauri (only Playwright does this), falls back to the in-memory bridge and exposes a read-only probe `window.__REVAMP_MEMORY__` (snapshot, mutation count). It cannot change state. Reverse: gate on a build flag.
 
 ## Sandbox facts
 What the cloud sandbox could and could not do (browsers, Rust build, network). Session 1 fills this in.
