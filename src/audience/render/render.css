@@ -1,0 +1,69 @@
+/*
+ * Audience surface (US-033): black in every state, nothing interactive, no cursor, no focus
+ * ring, no scrollbar. Used by the audience page and by the host preview.
+ */
+.audience-screen,
+.audience-screen * {
+  cursor: none;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.audience-screen {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--color-audience-bg);
+  color: var(--color-audience-text);
+  font-family: var(--font-ui);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.audience-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.audience-plate {
+  box-sizing: border-box;
+  width: 34%;
+  aspect-ratio: 1 / 1;
+  padding: 4%;
+  border-radius: 12%;
+  background: var(--color-paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.audience-plate img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.audience-text {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  scrollbar-width: none;
+}
+.audience-text::-webkit-scrollbar {
+  display: none;
+}
+.audience-text__column {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  padding: 1em 0;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.audience-text__column [lang="ar"] {
+  font-family: var(--font-arabic);
+}

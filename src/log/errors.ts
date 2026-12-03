@@ -13,6 +13,7 @@ export const ERROR_SENTENCES = {
   "CONFIG-READ": "Settings could not be read, so the default settings are in use.",
   "NAV-TYPE": "Unsupported item.",
   "LOG-OPEN": "The log folder could not be opened.",
+  "DISPLAY-NONE": "No screen to send to. Connect a display or turn on the big-window option.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SENTENCES;

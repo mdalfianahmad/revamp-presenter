@@ -1,0 +1,179 @@
+/**
+ * The host window's presenting state: owns the reducer, publishes every change to the audience
+ * through the bridge, and offers Send and the live controls to the host UI.
+ *
+ * On load it first reads the state the bridge holds (a reloaded host page keeps presenting),
+ * then publishes. It publishes only when presenting state or the idle screen changes, never
+ * because the host navigated (US-010-AC5).
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { useHostBridge } from "../app/shell/bridge-context";
+import { useConfigState } from "../config/react";
+import { useLogger } from "../log/react";
+import { INITIAL_PRESENTING, presentingReducer, type PresentingAction } from "./reducer";
+import { HostKeysContext, isTextField, routeKey, type HostKeyHandler, type HostKeyRegistry } from "./keys";
+import { HOST_MIN_WINDOW } from "./limits";
+import { measureLiveText } from "./metrics";
+import { audienceCanExist, useSecondDisplay } from "./screen";
+import type { AudienceView, LiveContent, PresentingState } from "./types";
+
+export interface PresentingApi {
+  state: PresentingState;
+  /** What the audience is shown: the state plus the idle screen (the preview draws this). */
+  view: AudienceView;
+  /** An audience window can exist (second display or big-window option). */
+  screenAvailable: boolean;
+  /** Send content; returns the message to show when nothing could be sent, else null. */
+  send(content: LiveContent): string | null;
+  /** True while the current view offers "Send to screen". */
+  canSend: boolean;
+  /** A view's "Send to screen" registers its press handler; returns the unregister function. */
+  registerSend(press: () => void): () => void;
+  /** Press the current view's "Send to screen" (the rail Present button). */
+  pressSend(): void;
+  /** Live controls (control bar, rail, presenting keyboard). */
+  page(delta: 1 | -1): void;
+  scroll(viewports: number): void;
+  zoom(delta: 1 | -1): void;
+  black(): void;
+  stop(): void;
+  toggleKeyboard(): void;
+}
+
+const Ctx = createContext<PresentingApi | null>(null);
+
+export function PresentingProvider({ children }: { children: ReactNode }) {
+  const bridge = useHostBridge();
+  const logger = useLogger();
+  const { config } = useConfigState();
+  const secondDisplay = useSecondDisplay();
+  const screenAvailable = audienceCanExist(secondDisplay, config.display.fallbackWindow);
+  const idleScreen = config.idle.screen;
+
+  const [state, rawDispatch] = useReducer(presentingReducer, INITIAL_PRESENTING);
+  const acted = useRef(false);
+  const dispatch = useCallback((action: PresentingAction) => {
+    acted.current = true;
+    rawDispatch(action);
+  }, []);
+
+  // The host window can never be smaller than the layout needs (US-049-AC4).
+  useEffect(() => {
+    bridge.setMinWindowSize(HOST_MIN_WINDOW.width, HOST_MIN_WINDOW.height).catch(() => undefined);
+  }, [bridge]);
+
+  // Read the bridge's state once, then start publishing.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    bridge
+      .requestPresenting()
+      .then((current) => {
+        if (live && !acted.current) rawDispatch({ type: "restore", state: current });
+      })
+      .catch(() => undefined)
+      .finally(() => live && setReady(true));
+    return () => {
+      live = false;
+    };
+  }, [bridge]);
+
+  const last = useRef<{ state: PresentingState; idleScreen: string } | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    if (last.current && last.current.state === state && last.current.idleScreen === idleScreen) return;
+    last.current = { state, idleScreen };
+    const published: AudienceView = { ...state, idleScreen };
+    bridge.publishPresenting(published).catch(() => undefined);
+  }, [ready, state, idleScreen, bridge]);
+
+  const send = useCallback(
+    (content: LiveContent): string | null => {
+      if (!screenAvailable) return logger.report("DISPLAY-NONE");
+      dispatch({ type: "send", content, screenAvailable });
+      return null;
+    },
+    [screenAvailable, logger, dispatch],
+  );
+
+  // The "Send to screen" buttons on screen, most recent last.
+  const senders = useRef<(() => void)[]>([]);
+  const [canSend, setCanSend] = useState(false);
+  const registerSend = useCallback((press: () => void) => {
+    senders.current.push(press);
+    setCanSend(true);
+    return () => {
+      senders.current = senders.current.filter((p) => p !== press);
+      setCanSend(senders.current.length > 0);
+    };
+  }, []);
+  const pressSend = useCallback(() => senders.current[senders.current.length - 1]?.(), []);
+
+  const controls = useMemo(
+    () => ({
+      page: (delta: 1 | -1) => dispatch({ type: "page", delta }),
+      scroll: (viewports: number) => dispatch({ type: "scroll", viewports, metrics: measureLiveText() }),
+      zoom: (delta: 1 | -1) => dispatch({ type: "zoom", delta }),
+      black: () => dispatch({ type: "black" }),
+      stop: () => dispatch({ type: "stop" }),
+      toggleKeyboard: () => dispatch({ type: "toggleKeyboard" }),
+    }),
+    [dispatch],
+  );
+
+  // The key router: one window listener, in the capture phase, ahead of every host listener.
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+  const hostHandlers = useRef<HostKeyHandler[]>([]);
+  const registry = useMemo<HostKeyRegistry>(
+    () => ({
+      register(handler) {
+        hostHandlers.current.push(handler);
+        return () => {
+          hostHandlers.current = hostHandlers.current.filter((h) => h !== handler);
+        };
+      },
+    }),
+    [],
+  );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const route = routeKey(stateRef.current, e.key, isTextField(e.target));
+      if (route.to === "input") return;
+      if (route.to === "live") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (route.action?.type === "page") dispatch(route.action);
+        if (route.action?.type === "scroll") dispatch({ ...route.action, metrics: measureLiveText() });
+        return;
+      }
+      for (const handler of [...hostHandlers.current].reverse()) {
+        if (handler(e) === true) {
+          e.preventDefault();
+          return;
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [dispatch]);
+
+  const view = useMemo<AudienceView>(() => ({ ...state, idleScreen }), [state, idleScreen]);
+  const api = useMemo<PresentingApi>(
+    () => ({ state, view, screenAvailable, send, canSend, registerSend, pressSend, ...controls }),
+    [state, view, screenAvailable, send, canSend, registerSend, pressSend, controls],
+  );
+  return (
+    <Ctx.Provider value={api}>
+      <HostKeysContext.Provider value={registry}>{children}</HostKeysContext.Provider>
+    </Ctx.Provider>
+  );
+}
+
+export function usePresenting(): PresentingApi {
+  const api = useContext(Ctx);
+  if (!api) throw new Error("usePresenting needs a PresentingProvider");
+  return api;
+}

@@ -37,3 +37,7 @@ tauri = { version = "2", features = ["test"] }
 [[test]]
 name = "us_001_real_window"
 harness = false
+
+[[test]]
+name = "us_049_min_window_size"
+harness = false

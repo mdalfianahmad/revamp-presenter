@@ -10,6 +10,7 @@
     "allow-config-load",
     "allow-config-save",
     "allow-log-append",
-    "allow-log-open-folder"
+    "allow-log-open-folder",
+    "core:window:allow-set-min-size"
   ]
 }

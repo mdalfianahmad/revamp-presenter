@@ -35,6 +35,8 @@ Steps (added by session 1):
 |---|---|---|
 | US-033-AC7 | The idle logo looks right on a real second display for each of the three logos. Alfian, on macOS. | |
 
+- US-033-AC7 (macOS, steps added by session 3): 1. Connect a second display as an extended desktop. 2. Start the app (`docs/DEV-MAC.md` once session 9 lands; until then `npx tauri dev`). 3. Move the audience window to the second display (session 4 places it there automatically once merged). 4. In Settings, set the idle screen to Revamp (session 4's Display card; until then edit `idle.screen` in `config.json` and restart). 5. Pass if the second display is black with the Revamp logo centred on a cream plate, the logo sharp, not cropped and not stretched, with no cursor, scrollbar or other element visible. 6. Repeat steps 4 and 5 for Relite and BTB. 7. Set the idle screen to None: pass if the display is solid black.
+
 ## From session 4: Displays: detection, placement, fallback, display settings
 
 | ID | Check | Result |

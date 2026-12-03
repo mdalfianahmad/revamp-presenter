@@ -6,11 +6,23 @@ import { createLogger } from "../../log/report";
 import type { Clock } from "../../log/clock";
 import { NavProvider } from "../../nav/NavProvider";
 import type { HostBridge } from "../../platform/bridge";
+import { PresentingProvider } from "../../presenting/PresentingProvider";
+import { ControlBar } from "../../host/controlbar/ControlBar";
+import { RailBlack, RailPresent } from "../../host/controlbar/RailButtons";
+import { Preview } from "../../host/preview/Preview";
+import { StatusDot } from "../../host/preview/StatusDot";
+import { registerSlot } from "./slots";
 import { BridgeProvider } from "./bridge-context";
 import { Outlet } from "./Outlet";
 import { Rail } from "./Rail";
 import { TopBar } from "./TopBar";
 import "./shell.css";
+
+// Session 3: the rail's Present/Stop and Black buttons, the live status and the audience preview.
+registerSlot("railPresent", RailPresent);
+registerSlot("railBlack", RailBlack);
+registerSlot("status", StatusDot);
+registerSlot("preview", Preview);
 
 function Notice() {
   const { noticeMessage, notice } = useConfigState();
@@ -27,6 +39,7 @@ function Layout() {
     <div className="shell">
       <Rail />
       <div className="shell__main">
+        <ControlBar />
         <TopBar />
         <Notice />
         <Outlet />
@@ -78,9 +91,11 @@ export function ShellApp({ bridge, clock, onReady }: ShellAppProps) {
     <BridgeProvider bridge={bridge}>
       <ConfigProvider store={store}>
         <LoggerProvider logger={logger}>
-          <NavProvider>
-            <Layout />
-          </NavProvider>
+          <PresentingProvider>
+            <NavProvider>
+              <Layout />
+            </NavProvider>
+          </PresentingProvider>
         </LoggerProvider>
       </ConfigProvider>
     </BridgeProvider>
