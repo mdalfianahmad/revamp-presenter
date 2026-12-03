@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { createMemoryBridge } from "../../src/platform/memory";
 import { createLogger } from "../../src/log/report";
 import { ERROR_SENTENCES, isErrorCode, userMessage, type ErrorCode } from "../../src/log/errors";
-import { formatLogLine, LOG_FIELD_LIMIT, OMITTED } from "../../src/log/format";
+import { formatLogLine, LOG_FIELD_LIMIT, LOG_URL_LIMIT, OMITTED } from "../../src/log/format";
 
 const FIXED = { now: () => new Date("2026-12-03T10:00:00.000Z") };
 const CODES = Object.keys(ERROR_SENTENCES) as ErrorCode[];
@@ -51,15 +51,19 @@ describe("US-003 logging and error messages", () => {
   });
 
   test("US-003-AC2: a log line is one line even when the detail has line breaks", () => {
-    const line = formatLogLine(FIXED.now(), "CONFIG-SAVE", { osError: "first\nsecond\r\nthird" });
-    expect(line.split(/\r?\n/)).toHaveLength(1);
+    const line = formatLogLine(FIXED.now(), "CONFIG-SAVE", { osError: "first\nsecond\r\nthird\tfourth" });
+    expect(line).toBe("2026-12-03T10:00:00.000Z CONFIG-SAVE os=first second  third fourth");
+    expect(line).not.toMatch(/[\r\n\t]/);
   });
 
   test("US-003-AC2: a failing log write never throws into the caller or hides the message", async () => {
     const failing = { logAppend: () => Promise.reject(new Error("disk full")) };
     const logger = createLogger(failing, FIXED);
-    expect(logger.report("NAV-TYPE")).toBe("Unsupported item. Code NAV-TYPE.");
-    await Promise.resolve();
+    let message = "";
+    expect(() => (message = logger.report("NAV-TYPE"))).not.toThrow();
+    expect(message).toBe("Unsupported item. Code NAV-TYPE.");
+    // The rejected write is handled: no unhandled rejection reaches the caller.
+    await new Promise((r) => setTimeout(r, 0));
   });
 
   test("US-003-AC4: page HTML in the detail is never written to the log", async () => {
@@ -68,11 +72,12 @@ describe("US-003 logging and error messages", () => {
     const html = "<html><body><h1>Doa before class</h1><p>secret page text</p></body></html>";
     logger.report("CONFIG-SAVE", { note: html, osError: html, url: "https://example.test/x" });
     await Promise.resolve();
+    expect(mem.logLines()).toEqual([
+      "2026-12-03T10:00:00.000Z CONFIG-SAVE url=https://example.test/x os=[content omitted] note=[content omitted]",
+    ]);
     const text = mem.logLines().join("\n");
     expect(text).not.toContain("<html>");
     expect(text).not.toContain("secret page text");
-    expect(text).toContain(OMITTED);
-    expect(text).toContain("https://example.test/x");
   });
 
   test("US-003-AC4: Arabic verse text in the detail is never written to the log", async () => {
@@ -81,14 +86,23 @@ describe("US-003 logging and error messages", () => {
     const verse = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
     logger.report("CONFIG-SAVE", { note: `failed near ${verse}` });
     await Promise.resolve();
-    const text = mem.logLines().join("\n");
-    expect(text).not.toContain("بِسْمِ");
-    expect(text).toContain(OMITTED);
+    // One line is still written for the error, with the detail replaced, not dropped.
+    expect(mem.logLines()).toEqual([`2026-12-03T10:00:00.000Z CONFIG-SAVE note=${OMITTED}`]);
+    expect(OMITTED).toBe("[content omitted]");
+    expect(mem.logLines()[0]).not.toContain("بِسْمِ");
   });
 
   test("US-003-AC4: a long detail (for example PDF bytes read as text) is cut to a short bound", () => {
-    const line = formatLogLine(FIXED.now(), "CONFIG-SAVE", { note: "%PDF-1.7 ".repeat(5000) });
-    expect(line.length).toBeLessThan(LOG_FIELD_LIMIT + 120);
+    const pdf = "%PDF-1.7 ".repeat(5000);
+    const line = formatLogLine(FIXED.now(), "CONFIG-SAVE", { note: pdf, url: `https://example.test/${"a".repeat(5000)}` });
+    expect(LOG_FIELD_LIMIT).toBe(200);
+    expect(LOG_URL_LIMIT).toBe(300);
+    const note = line.slice(line.indexOf(" note=") + " note=".length);
+    expect(note).toBe(`${pdf.slice(0, LOG_FIELD_LIMIT)}...`);
+    const url = line.slice(line.indexOf(" url=") + " url=".length, line.indexOf(" note="));
+    expect(url).toHaveLength(LOG_URL_LIMIT + 3);
+    expect(line.startsWith("2026-12-03T10:00:00.000Z CONFIG-SAVE url=https://example.test/")).toBe(true);
+    expect(line.length).toBeLessThan(LOG_FIELD_LIMIT + LOG_URL_LIMIT + 60);
   });
 
   test("US-003-AC4: plain technical detail with a less-than sign that is not markup is kept", () => {

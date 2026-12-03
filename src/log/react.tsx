@@ -1,11 +1,15 @@
-// STUB (US-003 test-first rewrite): same exports, no behaviour.
-import type { ReactNode } from "react";
+/** React access to the logger, so a component can show an error and log it in one call. */
+import { createContext, useContext, type ReactNode } from "react";
 import type { Logger } from "./report";
 
-export function LoggerProvider({ children }: { logger: Logger; children: ReactNode }) {
-  return <>{children}</>;
+const LoggerContext = createContext<Logger | null>(null);
+
+export function LoggerProvider({ logger, children }: { logger: Logger; children: ReactNode }) {
+  return <LoggerContext.Provider value={logger}>{children}</LoggerContext.Provider>;
 }
 
 export function useLogger(): Logger {
-  return { report: () => "" };
+  const logger = useContext(LoggerContext);
+  if (!logger) throw new Error("useLogger needs a LoggerProvider");
+  return logger;
 }

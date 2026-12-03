@@ -5,6 +5,7 @@ import { ShellApp } from "../../../src/app/shell/ShellApp";
 import { seedConfig } from "../../../src/config/seed";
 import type { AppConfig, MenuNode, ResourceNode } from "../../../src/config/schema";
 import type { ConfigStore } from "../../../src/config/store";
+import type { HostBridge } from "../../../src/platform/bridge";
 
 export const FIXED_CLOCK = { now: () => new Date("2026-12-03T10:00:00.000Z") };
 
@@ -15,12 +16,20 @@ export function configText(edit: (c: AppConfig) => void = () => undefined): stri
   return `${JSON.stringify(c, null, 2)}\n`;
 }
 
-export async function renderShell(options: { edit?: (c: AppConfig) => void; files?: Record<string, string> } = {}) {
+export async function renderShell(
+  options: {
+    edit?: (c: AppConfig) => void;
+    files?: Record<string, string>;
+    /** Replace some host bridge methods (for example to make one fail). */
+    override?: (host: HostBridge) => Partial<HostBridge>;
+  } = {},
+) {
   const mem: MemoryBridge = createMemoryBridge(null, {
     files: options.files ?? (options.edit ? { "config.json": configText(options.edit) } : {}),
   });
+  const bridge: HostBridge = options.override ? { ...mem.host, ...options.override(mem.host) } : mem.host;
   let store: ConfigStore | undefined;
-  const utils = render(<ShellApp bridge={mem.host} clock={FIXED_CLOCK} onReady={(s) => (store = s)} />);
+  const utils = render(<ShellApp bridge={bridge} clock={FIXED_CLOCK} onReady={(s) => (store = s)} />);
   await waitFor(() => expect(document.querySelector("[data-view]")).not.toBeNull());
   return { mem, store: () => store!, ...utils };
 }

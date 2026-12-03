@@ -1,6 +1,9 @@
-// STUB (US-003 test-first rewrite): same exports, no behaviour.
+/**
+ * Injectable clock (CLAUDE.md: no `Date.now()` in logic). The host passes `systemClock`;
+ * tests pass a fixed one.
+ */
 export interface Clock {
   now(): Date;
 }
 
-export const systemClock: Clock = { now: () => new Date(0) };
+export const systemClock: Clock = { now: () => new Date() };
