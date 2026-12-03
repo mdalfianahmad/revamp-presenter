@@ -10,10 +10,10 @@ use presenter_core::pdf_store::{iso_utc, PdfStore, PDF_DIR};
 use presenter_core::windows::HOST_LABEL;
 use serde_json::{json, Value};
 use tauri::ipc::{InvokeBody, Request, Response};
-use tauri::{Manager, Runtime, State, WebviewWindow};
+use tauri::{Manager, Runtime, State, Webview};
 
-fn host_only<R: Runtime>(window: &WebviewWindow<R>) -> Result<(), String> {
-    if window.label() == HOST_LABEL {
+fn host_only<R: Runtime>(webview: &Webview<R>) -> Result<(), String> {
+    if webview.label() == HOST_LABEL && webview.window().label() == HOST_LABEL {
         Ok(())
     } else {
         Err("DENIED: only the host window may use this command".into())
@@ -31,8 +31,8 @@ fn header<'a>(request: &'a Request<'_>, name: &str) -> &'a str {
 }
 
 #[tauri::command]
-pub fn pdf_save<R: Runtime>(window: WebviewWindow<R>, store: State<'_, PdfStore>, request: Request<'_>) -> Result<Value, String> {
-    host_only(&window)?;
+pub fn pdf_save<R: Runtime>(webview: Webview<R>, store: State<'_, PdfStore>, request: Request<'_>) -> Result<Value, String> {
+    host_only(&webview)?;
     let InvokeBody::Raw(bytes) = request.body() else {
         return Err("PDF-SAVE: the file must be sent as raw bytes".into());
     };
@@ -45,8 +45,8 @@ pub fn pdf_save<R: Runtime>(window: WebviewWindow<R>, store: State<'_, PdfStore>
 }
 
 #[tauri::command]
-pub fn pdf_read<R: Runtime>(window: WebviewWindow<R>, store: State<'_, PdfStore>, file: String) -> Result<Response, String> {
-    host_only(&window)?;
+pub fn pdf_read<R: Runtime>(webview: Webview<R>, store: State<'_, PdfStore>, file: String) -> Result<Response, String> {
+    host_only(&webview)?;
     store.read(&file).map(Response::new).map_err(|e| e.to_string())
 }
 

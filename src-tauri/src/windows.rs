@@ -15,7 +15,7 @@ use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::{
-    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Position, Runtime, State, WebviewUrl, WebviewWindow,
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Position, Runtime, State, Webview, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, WindowEvent,
 };
 
@@ -73,10 +73,11 @@ fn geometry(m: &tauri::Monitor) -> Geometry {
 
 /// The connected monitors and which one holds the host window. Host window only.
 #[tauri::command]
-pub async fn monitors_list<R: Runtime>(window: WebviewWindow<R>) -> Result<Value, String> {
-    if window.label() != HOST_LABEL {
+pub async fn monitors_list<R: Runtime>(webview: Webview<R>) -> Result<Value, String> {
+    if webview.label() != HOST_LABEL || webview.window().label() != HOST_LABEL {
         return Err("DISPLAY-DENIED: only the host window may list monitors".into());
     }
+    let window = webview.window();
     let monitors = window.available_monitors().map_err(|e| e.to_string())?;
     let primary = window.primary_monitor().map_err(|e| e.to_string())?.map(|m| geometry(&m));
     let host = window.current_monitor().map_err(|e| e.to_string())?.map(|m| geometry(&m));
@@ -196,15 +197,15 @@ pub fn apply_audience<R: Runtime>(app: &AppHandle<R>, guard: &AudienceGuard, spe
 /// Apply a placement. Host window only (the audience window may not move itself).
 #[tauri::command]
 pub async fn audience_apply<R: Runtime>(
-    window: WebviewWindow<R>,
+    webview: Webview<R>,
     guard: State<'_, AudienceGuard>,
     spec: Value,
 ) -> Result<(), String> {
-    if window.label() != HOST_LABEL {
+    if webview.label() != HOST_LABEL || webview.window().label() != HOST_LABEL {
         return Err("DISPLAY-DENIED: only the host window may place the audience window".into());
     }
     let spec = parse_spec(&spec)?;
-    apply_audience(window.app_handle(), &guard, &spec)
+    apply_audience(webview.app_handle(), &guard, &spec)
 }
 
 #[cfg(test)]

@@ -48,7 +48,7 @@ fn apply(app: &mut App<Wry>, spec: &AudienceSpec) {
 // US-034-AC2
 fn us_034_ac2_real_monitor_list_has_a_primary_and_names_the_monitor_holding_the_host_window(app: &mut App<Wry>) {
     let host = app.get_webview_window(HOST_LABEL).expect("host window");
-    let report = tauri::async_runtime::block_on(monitors_list(host.clone())).expect("the host may list monitors");
+    let report = tauri::async_runtime::block_on(monitors_list(host.as_ref().clone())).expect("the host may list monitors");
     let monitors = report["monitors"].as_array().expect("a monitor list");
     assert!(!monitors.is_empty(), "at least one monitor is listed");
     for m in monitors {
@@ -61,7 +61,7 @@ fn us_034_ac2_real_monitor_list_has_a_primary_and_names_the_monitor_holding_the_
     assert!(at < monitors.len());
     // The audience window may not list monitors (host only, defence in depth).
     let audience = app.get_webview_window(AUDIENCE_LABEL).expect("audience window");
-    assert!(tauri::async_runtime::block_on(monitors_list(audience)).is_err(), "only the host window may list monitors");
+    assert!(tauri::async_runtime::block_on(monitors_list(audience.as_ref().clone())).is_err(), "only the host window may list monitors");
 }
 
 // US-036-AC4

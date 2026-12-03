@@ -17,7 +17,7 @@ pub mod screenshot;
 use presenter_core::windows::{startup_windows, AUDIENCE_LABEL, HOST_LABEL};
 use serde_json::Value;
 use std::sync::Mutex;
-use tauri::{Builder, Emitter, Manager, Runtime, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{Builder, Emitter, Manager, Runtime, State, Webview, WebviewUrl, WebviewWindowBuilder};
 
 /// Event carrying presenting state to the audience window.
 /// Must equal `PRESENTING_EVENT` in `src/platform/tauri.ts`.
@@ -37,15 +37,15 @@ fn presenting_get(snapshot: State<'_, PresentingSnapshot>) -> Option<Value> {
 /// also refused here for any other window, as defence in depth (US-001-AC3).
 #[tauri::command]
 fn presenting_publish<R: Runtime>(
-    window: WebviewWindow<R>,
+    webview: Webview<R>,
     snapshot: State<'_, PresentingSnapshot>,
     state: Value,
 ) -> Result<(), String> {
-    if window.label() != HOST_LABEL {
+    if webview.label() != HOST_LABEL || webview.window().label() != HOST_LABEL {
         return Err("PRESENTING-DENIED: only the host window may change presenting state".into());
     }
     *snapshot.0.lock().map_err(|e| e.to_string())? = Some(state.clone());
-    window
+    webview
         .app_handle()
         .emit_to(AUDIENCE_LABEL, PRESENTING_EVENT, state)
         .map_err(|e| e.to_string())

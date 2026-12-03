@@ -6,10 +6,10 @@ use presenter_core::config_store::{ConfigStore, LoadOutcome, SaveError};
 use presenter_core::log::Logger;
 use presenter_core::windows::HOST_LABEL;
 use serde_json::{json, Value};
-use tauri::{Manager, Runtime, State, WebviewWindow};
+use tauri::{Manager, Runtime, State, Webview};
 
-fn host_only<R: Runtime>(window: &WebviewWindow<R>) -> Result<(), String> {
-    if window.label() == HOST_LABEL {
+fn host_only<R: Runtime>(webview: &Webview<R>) -> Result<(), String> {
+    if webview.label() == HOST_LABEL && webview.window().label() == HOST_LABEL {
         Ok(())
     } else {
         Err("DENIED: only the host window may use this command".into())
@@ -26,8 +26,8 @@ pub fn register<R: Runtime>(app: &tauri::App<R>) -> Result<(), Box<dyn std::erro
 }
 
 #[tauri::command]
-pub fn config_load<R: Runtime>(window: WebviewWindow<R>, store: State<'_, ConfigStore>) -> Result<Value, String> {
-    host_only(&window)?;
+pub fn config_load<R: Runtime>(webview: Webview<R>, store: State<'_, ConfigStore>) -> Result<Value, String> {
+    host_only(&webview)?;
     match store.load().map_err(|e| format!("CONFIG-IO: {e}"))? {
         LoadOutcome::Missing => Ok(json!({ "status": "missing" })),
         LoadOutcome::Text(text) => Ok(json!({ "status": "text", "text": text })),
@@ -39,12 +39,12 @@ pub fn config_load<R: Runtime>(window: WebviewWindow<R>, store: State<'_, Config
 /// is never overwritten (US-002-AC6).
 #[tauri::command]
 pub fn config_save<R: Runtime>(
-    window: WebviewWindow<R>,
+    webview: Webview<R>,
     store: State<'_, ConfigStore>,
     text: String,
     known_version: i64,
 ) -> Result<(), String> {
-    host_only(&window)?;
+    host_only(&webview)?;
     store.save(&text, known_version).map_err(|e| match e {
         SaveError::Newer { .. } => format!("CONFIG-NEWER: {e}"),
         other => format!("CONFIG-SAVE: {other}"),
@@ -52,14 +52,14 @@ pub fn config_save<R: Runtime>(
 }
 
 #[tauri::command]
-pub fn log_append<R: Runtime>(window: WebviewWindow<R>, logger: State<'_, Logger>, line: String) -> Result<(), String> {
-    host_only(&window)?;
+pub fn log_append<R: Runtime>(webview: Webview<R>, logger: State<'_, Logger>, line: String) -> Result<(), String> {
+    host_only(&webview)?;
     logger.append(&line).map_err(|e| format!("LOG-WRITE: {e}"))
 }
 
 #[tauri::command]
-pub fn log_open_folder<R: Runtime>(window: WebviewWindow<R>, logger: State<'_, Logger>) -> Result<(), String> {
-    host_only(&window)?;
+pub fn log_open_folder<R: Runtime>(webview: Webview<R>, logger: State<'_, Logger>) -> Result<(), String> {
+    host_only(&webview)?;
     std::fs::create_dir_all(logger.dir()).map_err(|e| format!("LOG-OPEN: {e}"))?;
     crate::open_folder::open_in_file_manager(logger.dir()).map_err(|e| format!("LOG-OPEN: {e}"))
 }
