@@ -13,6 +13,7 @@
  */
 import type { ComponentType } from "react";
 import { HostShell } from "./shell/HostShell";
+import { PageView } from "../pages/PageView";
 
 export const HOME_ROUTE_ID = "home";
 
@@ -26,6 +27,8 @@ export const routes: RouteDef[] = [
   // ---- append routes below this line ----
   // Session 2: the host shell (rail, top bar, outlet). Content views register as `view:<name>`.
   { id: HOME_ROUTE_ID, component: HostShell },
+  // Session 5: resource pages (slides or text) and PDF slides.
+  { id: "view:page", component: PageView },
 ];
 
 export function findRoute(id: string): RouteDef | undefined {

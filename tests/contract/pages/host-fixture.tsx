@@ -29,7 +29,8 @@ function FixturePageView() {
   );
 }
 
-routes.push({ id: "view:page", component: FixturePageView });
+// Session 5: the app now registers its own `view:page`; the fixture view goes first so it wins.
+routes.unshift({ id: "view:page", component: FixturePageView });
 
 const seed = (window as unknown as { __REVAMP_MEMORY_SEED__?: unknown }).__REVAMP_MEMORY_SEED__ ?? null;
 const mem = createMemoryBridge(seed);
