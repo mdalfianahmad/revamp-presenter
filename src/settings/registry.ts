@@ -10,6 +10,8 @@
  * - The card component owns its own labels (from config or its own module).
  */
 import type { ComponentType } from "react";
+import { AboutCard } from "./cards/about/AboutCard";
+import { ResourcesCard } from "./cards/resources/ResourcesCard";
 
 export interface SettingsCardDef {
   id: string;
@@ -19,6 +21,8 @@ export interface SettingsCardDef {
 
 export const settingsCards: SettingsCardDef[] = [
   // ---- append settings cards below this line ----
+  { id: "resources", order: 200, component: ResourcesCard },
+  { id: "about", order: 900, component: AboutCard },
 ];
 
 export function orderedSettingsCards(): SettingsCardDef[] {

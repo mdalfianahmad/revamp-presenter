@@ -77,6 +77,8 @@ export interface AppConfig {
     textMode: "ar" | "ar+tr";
     lastJuz: number;
     bookmark: VerseRef | null;
+    /** Last surah opened in the Quran view; written by the Quran session. Absent means 1. */
+    lastSurah?: number;
     [k: string]: unknown;
   };
   pdf: { slots: Partial<Record<PdfSlot, PdfSlotRecord>>; [k: string]: unknown };

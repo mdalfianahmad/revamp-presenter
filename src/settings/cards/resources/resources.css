@@ -1,0 +1,6 @@
+.res-list { max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 6px; }
+.res-row { display: grid; grid-template-columns: minmax(180px, 280px) minmax(0, 1fr); gap: 12px; align-items: start; }
+.res-row > .field:only-child { grid-column: 1; }
+.field { display: flex; flex-direction: column; min-width: 0; }
+.res-actions { display: flex; }
+.res-confirm { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
