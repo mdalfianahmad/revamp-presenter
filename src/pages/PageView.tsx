@@ -18,6 +18,7 @@ import { useLogger } from "../log/react";
 import type { ErrorCode } from "../log/errors";
 import { fillMessage } from "../slides/strings";
 import { viewAttrs } from "../nav/attrs";
+import type { FoundKind } from "../nav/tags";
 import { findNode } from "../nav/model";
 import { useNav } from "../nav/NavProvider";
 import { SendUnavailable } from "../slides/SendUnavailable";
@@ -87,7 +88,7 @@ export function PageView() {
       const sources = await cachedImageSources(bridge, page.images);
       if (live) setResult({ key, shown: { status: "ok", page, sources, savedAt } });
     };
-    const remember = (fresh: { page: ExtractedPage; found: Parameters<typeof store.put>[2] }) =>
+    const remember = (fresh: { page: ExtractedPage; found: FoundKind }) =>
       store.put(url, fresh.page, fresh.found).catch((e: unknown) => void logger.report("CACHE-WRITE", { ...detailFromError(e), url, node: node?.id }));
     void (async () => {
       const saved = await store.getEntry(url);
