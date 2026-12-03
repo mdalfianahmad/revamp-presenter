@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { act, fireEvent, press, renderShell, screen, viewName } from "./helpers/render-shell";
 import { flattenTree } from "../../src/nav/model";
 import { seedConfig, seedResources } from "../../src/config/seed";
-import { isMenu, type AppConfig } from "../../src/config/schema";
+import type { AppConfig } from "../../src/config/schema";
 
 const URL_MESSAGE = "Enter a full link starting with https://";
 
@@ -11,11 +11,20 @@ async function openEditor(options: Parameters<typeof renderShell>[0] = {}) {
   const shell = await renderShell(options);
   press(document.querySelector('[data-rail="settings"]'));
   expect(viewName()).toBe("settings");
+  expect(document.querySelector("[data-resource-list]"), "the resource list on the Settings screen").not.toBeNull();
   return shell;
 }
 
-const row = (id: string) => document.querySelector(`[data-resource-list] [data-node-id="${id}"]`) as HTMLElement;
-const input = (id: string, field: string) => row(id).querySelector(`input[data-field="${field}"]`) as HTMLInputElement;
+function row(id: string): HTMLElement {
+  const el = document.querySelector(`[data-resource-list] [data-node-id="${id}"]`);
+  expect(el, `row for node ${id} in the resource list`).not.toBeNull();
+  return el as HTMLElement;
+}
+function input(id: string, field: string): HTMLInputElement {
+  const el = row(id).querySelector(`input[data-field="${field}"]`);
+  expect(el, `${field} field of node ${id}`).not.toBeNull();
+  return el as HTMLInputElement;
+}
 const savedConfig = (shell: Awaited<ReturnType<typeof openEditor>>) => JSON.parse(shell.mem.files()["config.json"]) as AppConfig;
 const saves = (shell: Awaited<ReturnType<typeof openEditor>>) => shell.mem.mutations.filter((m) => m === "configSave").length;
 const find = (c: AppConfig, id: string) => flattenTree(c.resources).find((x) => x.node.id === id)!.node as Record<string, unknown>;
@@ -253,14 +262,28 @@ describe("US-041 resource list editor", () => {
     expect(shell.mem.mutations.filter((m) => m === "publishPresenting")).toHaveLength(publishes);
   });
 
-  test("US-041-AC1: with a newer-version config the editor is shown read-only (edits are refused)", async () => {
+  test("US-041-AC1: with a newer-version config the list is shown read-only: notice shown, every field and Restore disabled, nothing saved", async () => {
     const files = { "config.json": JSON.stringify({ ...seedConfig(), configVersion: 9999 }) };
     const shell = await openEditor({ files });
+    const card = document.querySelector('[data-card="resources"]') as HTMLElement;
+    expect(card.textContent).toContain("These settings are read-only because they were made by a newer version.");
+    const inputs = Array.from(card.querySelectorAll("input")) as HTMLInputElement[];
+    expect(inputs.length).toBe(document.querySelectorAll("[data-resource-list] [data-node-id]").length + flattenTree(seedResources()).filter((x) => x.node.type === "page" || (x.node.type === "quran" && (x.node as { mode: string }).mode === "surah")).length);
+    for (const el of inputs) expect(el.readOnly, el.getAttribute("aria-label") ?? "").toBe(true);
+    expect((screen.getByRole("button", { name: "Restore default list" }) as HTMLButtonElement).disabled).toBe(true);
     const el = input("recharge", "label");
     type(el, "Blocked");
     enter(el);
-    await act(async () => undefined);
+    await settle();
     expect(shell.mem.files()["config.json"]).toBe(files["config.json"]);
-    expect(isMenu(seedResources())).toBe(true);
+    expect(saves(shell)).toBe(0);
+  });
+
+  test("US-041-AC1: a config this version can write is not read-only", async () => {
+    await openEditor();
+    const card = document.querySelector('[data-card="resources"]') as HTMLElement;
+    expect(card.textContent).not.toContain("read-only");
+    expect(input("recharge", "label").readOnly).toBe(false);
+    expect((screen.getByRole("button", { name: "Restore default list" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });

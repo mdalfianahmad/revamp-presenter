@@ -5,7 +5,8 @@ async function openSettings(page: Page) {
   await page.goto("/");
   await page.locator('[data-view="home"]').waitFor();
   await page.locator('[data-rail="settings"]').click();
-  await page.locator('[data-resource-list]').waitFor();
+  await expect(page.locator('[data-view="settings"]')).toBeVisible();
+  await expect(page.locator("[data-resource-list]")).toBeVisible();
 }
 
 test("US-041-AC1: in the built app the resource list is one scrollable list showing every node, the last one reachable", async ({ page, consoleErrors }) => {
