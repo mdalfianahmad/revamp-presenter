@@ -7,6 +7,7 @@ import type { Clock } from "../../log/clock";
 import { NavProvider } from "../../nav/NavProvider";
 import type { HostBridge } from "../../platform/bridge";
 import { PresentingProvider } from "../../presenting/PresentingProvider";
+import { ControlBar } from "../../host/controlbar/ControlBar";
 import { BridgeProvider } from "./bridge-context";
 import { Outlet } from "./Outlet";
 import { Rail } from "./Rail";
@@ -28,6 +29,7 @@ function Layout() {
     <div className="shell">
       <Rail />
       <div className="shell__main">
+        <ControlBar />
         <TopBar />
         <Notice />
         <Outlet />

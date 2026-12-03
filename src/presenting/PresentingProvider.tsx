@@ -11,6 +11,7 @@ import { useHostBridge } from "../app/shell/bridge-context";
 import { useConfigState } from "../config/react";
 import { useLogger } from "../log/react";
 import { INITIAL_PRESENTING, presentingReducer, type PresentingAction } from "./reducer";
+import { measureLiveText } from "./metrics";
 import { audienceCanExist, useSecondDisplay } from "./screen";
 import type { AudienceView, LiveContent, PresentingState } from "./types";
 
@@ -26,6 +27,13 @@ export interface PresentingApi {
   registerSend(press: () => void): () => void;
   /** Press the current view's "Send to screen" (the rail Present button). */
   pressSend(): void;
+  /** Live controls (control bar, rail, presenting keyboard). */
+  page(delta: 1 | -1): void;
+  scroll(viewports: number): void;
+  zoom(delta: 1 | -1): void;
+  black(): void;
+  stop(): void;
+  toggleKeyboard(): void;
 }
 
 const Ctx = createContext<PresentingApi | null>(null);
@@ -92,9 +100,21 @@ export function PresentingProvider({ children }: { children: ReactNode }) {
   }, []);
   const pressSend = useCallback(() => senders.current[senders.current.length - 1]?.(), []);
 
+  const controls = useMemo(
+    () => ({
+      page: (delta: 1 | -1) => dispatch({ type: "page", delta }),
+      scroll: (viewports: number) => dispatch({ type: "scroll", viewports, metrics: measureLiveText() }),
+      zoom: (delta: 1 | -1) => dispatch({ type: "zoom", delta }),
+      black: () => dispatch({ type: "black" }),
+      stop: () => dispatch({ type: "stop" }),
+      toggleKeyboard: () => dispatch({ type: "toggleKeyboard" }),
+    }),
+    [dispatch],
+  );
+
   const api = useMemo<PresentingApi>(
-    () => ({ state, screenAvailable, send, canSend, registerSend, pressSend }),
-    [state, screenAvailable, send, canSend, registerSend, pressSend],
+    () => ({ state, screenAvailable, send, canSend, registerSend, pressSend, ...controls }),
+    [state, screenAvailable, send, canSend, registerSend, pressSend, controls],
   );
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

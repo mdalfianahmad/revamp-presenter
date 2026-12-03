@@ -5,8 +5,13 @@
  * Send copies the content: the live payload is a snapshot, so later changes in a host view
  * cannot reach the audience. Anything that is not one of the five content kinds is refused.
  */
-import type { PresentingState } from "./types";
+import { PAGE_STEP_VIEWPORTS, QURAN_SCALE, SCROLL_FRACTION, SCROLL_STEP_VIEWPORTS, TEXT_ZOOM } from "./limits";
+import type { TextMetrics } from "./metrics";
+import type { LiveContent, PresentingState } from "./types";
 import { isLiveContent, isPresentingState } from "./validate";
+
+/** The scroll steps in viewport heights an action may use. */
+export const SCROLL_STEPS = [SCROLL_STEP_VIEWPORTS, -SCROLL_STEP_VIEWPORTS, PAGE_STEP_VIEWPORTS, -PAGE_STEP_VIEWPORTS] as const;
 
 export const INITIAL_PRESENTING: PresentingState = Object.freeze({ audience: "idle", live: null, keyboard: "on" }) as PresentingState;
 
@@ -14,7 +19,68 @@ export type PresentingAction =
   /** `screenAvailable`: an audience window can exist (US-028-AC8). */
   | { type: "send"; content: unknown; screenAvailable: boolean }
   /** Adopt a state read back from the bridge when the host page loads. */
-  | { type: "restore"; state: unknown };
+  | { type: "restore"; state: unknown }
+  /** Previous (-1) or next (+1) slide, PDF page or Quran page. */
+  | { type: "page"; delta: 1 | -1 }
+  /** Scroll live text by a share of the audience viewport height (negative is up). */
+  | { type: "scroll"; viewports: number; metrics: TextMetrics | null }
+  /** Zoom live text or Quran out (-1) or in (+1) by one step. */
+  | { type: "zoom"; delta: 1 | -1 }
+  /** Black on or off (live and black only). */
+  | { type: "black" }
+  /** End presenting: idle, no live content. */
+  | { type: "stop" }
+  /** Presenting keyboard on or off (live and black only). */
+  | { type: "toggleKeyboard" };
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+/** The live content after a page step, or the same object when it does not apply. */
+function paged(live: LiveContent, delta: number): LiveContent {
+  switch (live.kind) {
+    case "slides": {
+      const index = clamp(live.payload.index + delta, 0, live.payload.images.length - 1);
+      return index === live.payload.index ? live : { ...live, payload: { ...live.payload, index } };
+    }
+    case "pdf": {
+      const page = clamp(live.payload.page + delta, 1, live.payload.pageCount);
+      return page === live.payload.page ? live : { ...live, payload: { ...live.payload, page } };
+    }
+    case "quran": {
+      const page = clamp(live.payload.page + delta, 0, live.payload.pageCount - 1);
+      return page === live.payload.page ? live : { ...live, payload: { ...live.payload, page } };
+    }
+    default:
+      return live;
+  }
+}
+
+function scrolled(live: LiveContent, viewports: number, metrics: TextMetrics | null): LiveContent {
+  if (live.kind !== "text" || !metrics) return live;
+  const range = metrics.content - metrics.viewport;
+  if (!(range > 0) || !(metrics.viewport > 0)) return live;
+  const scroll = clamp(live.payload.scroll + (viewports * metrics.viewport) / range, SCROLL_FRACTION.min, SCROLL_FRACTION.max);
+  return scroll === live.payload.scroll ? live : { ...live, payload: { ...live.payload, scroll } };
+}
+
+function zoomed(live: LiveContent, delta: number): LiveContent {
+  if (live.kind === "text") {
+    const zoom = clamp(live.payload.zoom + delta * TEXT_ZOOM.step, TEXT_ZOOM.min, TEXT_ZOOM.max);
+    return zoom === live.payload.zoom ? live : { ...live, payload: { ...live.payload, zoom } };
+  }
+  if (live.kind === "quran") {
+    const scale = clamp(live.payload.scale + delta * QURAN_SCALE.step, QURAN_SCALE.min, QURAN_SCALE.max);
+    return scale === live.payload.scale ? live : { ...live, payload: { ...live.payload, scale } };
+  }
+  return live;
+}
+
+/** Apply a change to the live content while live or black; anything else is unchanged. */
+function onLive(state: PresentingState, change: (live: LiveContent) => LiveContent): PresentingState {
+  if (state.audience === "idle" || !state.live) return state;
+  const live = change(state.live);
+  return live === state.live ? state : { ...state, live };
+}
 
 export function presentingReducer(state: PresentingState, action: PresentingAction): PresentingState {
   switch (action.type) {
@@ -24,6 +90,13 @@ export function presentingReducer(state: PresentingState, action: PresentingActi
     case "restore":
       if (!isPresentingState(action.state)) return state;
       return { audience: action.state.audience, live: action.state.live ? structuredClone(action.state.live) : null, keyboard: action.state.keyboard };
+    case "page":
+      return onLive(state, (live) => paged(live, action.delta));
+    case "scroll":
+      if (!(SCROLL_STEPS as readonly number[]).includes(action.viewports)) return state;
+      return onLive(state, (live) => scrolled(live, action.viewports, action.metrics));
+    case "zoom":
+      return onLive(state, (live) => zoomed(live, action.delta));
     default:
       return state;
   }

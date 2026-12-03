@@ -1,0 +1,11 @@
+/* Live control bar (UI-D3): a strip above the top bar while live or black. Targets are 44 px (US-029-AC6). */
+.control-bar { flex-shrink: 0; box-sizing: border-box; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 6px 16px 6px 28px; background: var(--color-surface); border-bottom: 1px solid var(--color-border); overflow-x: auto; }
+.control-bar__live { flex-shrink: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-danger); }
+.control-bar__title { flex: 1; min-width: 80px; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.control-bar__buttons { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.control-bar__button { box-sizing: border-box; min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: 10px; background: transparent; color: var(--color-text); font: inherit; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
+.control-bar__button:hover:not(:disabled) { background: var(--color-surface-hover); }
+.control-bar__button:focus-visible { outline: 3px solid var(--color-text); outline-offset: 2px; }
+.control-bar__button:disabled { color: var(--color-text-dim); border-color: var(--color-border); cursor: default; }
+.control-bar__button[aria-pressed="true"][data-black-control] { background: var(--color-text); color: var(--color-bg); }
+.control-bar__button--stop { background: var(--color-brand-strong); border-color: var(--color-brand-strong); font-weight: 700; }
