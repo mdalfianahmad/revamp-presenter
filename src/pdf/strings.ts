@@ -1,0 +1,21 @@
+/** PDF wording: the one module that owns these labels (CLAUDE.md). */
+export const PDF_STRINGS = {
+  cardTitle: "Your slide PDFs",
+  choose: "Choose…",
+  /** Shown for a slot with no PDF (design/Main.dc.html). */
+  empty: "[choose .pdf]",
+  /** A slot's file: `{name}` the original file name, `{date}` the day it was picked. */
+  file: "{name} · {date}",
+  openSettings: "Open Settings",
+  loading: "Opening the PDF…",
+  /** Drawn into the audience image of a page that could not be shown (its code is logged). */
+  pageFailed: "This page of the PDF could not be shown.",
+  months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  date: "{d} {month} {y}",
+  /**
+   * Slot names (US-016-AC1, US-018-AC1), built from the resource tree so a renamed item renames
+   * its slot: `{label}` the item's label, `{lower}` the same in lower case, `{parent}` the label
+   * of the menu holding it.
+   */
+  slotLabel: { remind: "{label} slides", "btb-zikir": "{parent} {lower}", "btb-dua": "{parent} {lower}" },
+} as const;

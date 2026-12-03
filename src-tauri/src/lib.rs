@@ -8,6 +8,7 @@ mod app_files;
 mod open_folder;
 pub mod windows;
 pub mod fetch;
+pub mod pdf_store;
 
 use presenter_core::windows::{startup_windows, AUDIENCE_LABEL, HOST_LABEL};
 use serde_json::Value;
@@ -60,10 +61,13 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             app_files::log_open_folder,
             windows::monitors_list,
             windows::audience_apply,
-            fetch::page_fetch
+            fetch::page_fetch,
+            pdf_store::pdf_save,
+            pdf_store::pdf_read
         ])
         .setup(|app| {
             app_files::register(app)?;
+            pdf_store::register(app)?;
             for spec in startup_windows() {
                 WebviewWindowBuilder::new(app, spec.label, WebviewUrl::App(spec.url.into()))
                     .title(spec.title)
