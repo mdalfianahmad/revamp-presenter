@@ -1,0 +1,70 @@
+/**
+ * Shape checks for presenting state crossing a boundary (bridge, Send). They check types only
+ * and never change a string (PRD "Text rule"). Anything that is not one of the five content
+ * kinds with a well-formed payload is refused, so no other screen can become live.
+ */
+import type { IdleScreen } from "../config/schema";
+import { CONTENT_KINDS, type AudienceView, type LiveContent, type PresentingState } from "./types";
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+const isStr = (v: unknown): v is string => typeof v === "string";
+const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const isStrList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isStr);
+
+const PDF_SLOTS = ["remind", "btb-zikir", "btb-dua"];
+const IDLE_SCREENS: IdleScreen[] = ["none", "revamp", "relite", "btb"];
+
+function validPayload(kind: unknown, p: unknown): boolean {
+  if (!isObj(p)) return false;
+  switch (kind) {
+    case "slides":
+      return isStrList(p.images) && p.images.length > 0 && isInt(p.index) && p.index >= 0 && p.index < p.images.length;
+    case "pdf":
+      return (
+        isStr(p.slot) && PDF_SLOTS.includes(p.slot) && isInt(p.pageCount) && p.pageCount > 0 && isInt(p.page) &&
+        p.page >= 1 && p.page <= p.pageCount && isStrList(p.pages) && p.pages.length === p.pageCount
+      );
+    case "text":
+      return isStr(p.html) && isNum(p.zoom) && isNum(p.scroll) && p.scroll >= 0 && p.scroll <= 1;
+    case "quran":
+      return (
+        Array.isArray(p.verses) &&
+        p.verses.every((v) => isObj(v) && isInt(v.surah) && isInt(v.ayah) && isStr(v.arabic) && (v.translation === undefined || isStr(v.translation))) &&
+        (p.textMode === "ar" || p.textMode === "ar+tr") && isNum(p.scale) && isInt(p.pageCount) && p.pageCount > 0 &&
+        isInt(p.page) && p.page >= 0 && p.page < p.pageCount
+      );
+    case "image":
+      return isStr(p.png) && p.png.startsWith("data:image/png");
+    default:
+      return false;
+  }
+}
+
+/** True only for one of the five content kinds with a well-formed payload and a title. */
+export function isLiveContent(v: unknown): v is LiveContent {
+  return (
+    isObj(v) && isStr(v.kind) && (CONTENT_KINDS as readonly string[]).includes(v.kind) && isStr(v.title) &&
+    validPayload(v.kind, v.payload)
+  );
+}
+
+export function isPresentingState(v: unknown): v is PresentingState {
+  if (!isObj(v)) return false;
+  if (v.keyboard !== "on" && v.keyboard !== "off") return false;
+  if (v.audience === "idle") return v.live === null;
+  if (v.audience === "live" || v.audience === "black") return isLiveContent(v.live);
+  return false;
+}
+
+/**
+ * The audience view in a published value, or null when it is not one. An older value without
+ * `idleScreen` gets `fallbackIdle`.
+ */
+export function parseAudienceView(v: unknown, fallbackIdle: IdleScreen): AudienceView | null {
+  if (!isPresentingState(v)) return null;
+  const idle = (v as unknown as Obj).idleScreen;
+  const idleScreen = IDLE_SCREENS.includes(idle as IdleScreen) ? (idle as IdleScreen) : fallbackIdle;
+  return { audience: v.audience, live: v.live, keyboard: v.keyboard, idleScreen };
+}

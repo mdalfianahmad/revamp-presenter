@@ -177,3 +177,16 @@ Branch `session/2-config-navigation` (PR #2). Merged origin/main 88f0cf5 first (
 - S2 · PR #2 · US-041-AC3/AC4/AC5 inline validation messages have no error code (PRD wording) while US-003-AC1 says every user-visible error has one. PRD question for Alfian.
 - S2 · PR #2 · Surah limit, URL check: `src/config/validate.ts:22` startsWith is case-sensitive (`HTTPS://` rejected). Minor.
 - S2 · PR #2 · Session 2 needed the original run, one recovery and two Alfian-authorized fixes (review findings: US-002-AC2 save path, US-003-AC4 content in logs, US-002-AC4/AC6 on-screen notice, US-003-AC2 notice log line, US-041-AC8 JSX label scan). All closed before merge.
+
+### Session 3: Presenting core: send, control bar, keyboard, audience renderer
+
+Branch `session/3-presenting-core` (base b8bf516 = origin/main at start; checked with `git rev-parse`).
+
+Plan (stories in order, files, tests):
+1. US-033 + US-001-AC4 audience renderer. `src/presenting/{types,validate,limits,strings}.ts`, `src/audience/render/{AudienceRenderer,SafeHtml,useAudienceView}`, `src/audience/main.tsx` (mount, one state request). Tests: `tests/unit/us-033-audience-render.test.tsx` (AC1, AC2, AC4, AC5, AC6, US-001-AC4), `tests/browser/us-033-audience.spec.ts` (pixels, computed styles, reload), contract `tests/contract/us-033-domparser.spec.ts`.
+2. US-028 Send. `src/presenting/{reducer,PresentingProvider,SendToScreen,screen}.tsx`, shell mount. Tests: `tests/unit/us-028-send.test.tsx` (AC2..AC6, AC8, US-041-AC7, US-010-AC5), reducer tests.
+3. US-029 control bar. `src/host/controlbar/ControlBar.tsx`. Tests: `tests/unit/us-029-controlbar.test.tsx`.
+4. US-030 key router. `src/presenting/keys.ts`. Tests: `tests/unit/us-030-keyboard.test.tsx`.
+5. US-031 Black, Stop, rail Present. `src/host/controlbar/RailButtons.tsx`. Tests: `tests/unit/us-031-black-stop.test.tsx`.
+6. US-032 status and preview. `src/host/preview/{Preview,StatusDot}.tsx`. Tests: `tests/unit/us-032-status-preview.test.tsx`.
+7. US-049 host layout. Fixture host page `tests/contract/pages/host-fixture.*` (real shell + fixture view with the real Send to screen), bridge `setMinWindowSize`. Tests: `tests/browser/us-049-layout.spec.ts`, `tests/unit/us-049-min-size.test.tsx`.

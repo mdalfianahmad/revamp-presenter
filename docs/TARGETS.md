@@ -50,3 +50,4 @@ Engine versions used by the headless stand-ins are pinned by `@playwright/test` 
 | `structuredClone` | In-memory bridge (`src/platform/memory.ts`) | `tests/browser/us-001-shell.spec.ts` |
 | Tauri IPC (`invoke`, `listen`), window creation | `src/platform/tauri.ts`, `src-tauri/src/lib.rs` | `src-tauri/tests/us_001_presenting_channel.rs`, `src-tauri/tests/us_001_real_window.rs` |
 | OS file manager (`open`, `explorer`, `xdg-open` started as a child process) | `src-tauri/src/open_folder.rs`, "Open log folder"; starting it is `[manual]` on macOS and Windows (`docs/MANUAL-CHECKS.md`); contract test in its `mod tests` | `src-tauri/src/open_folder.rs` |
+| `DOMParser` (`text/html`, inert document) | Audience text renderer, `src/audience/render/SafeHtml.tsx` (session 3) | `tests/contract/us-033-domparser.spec.ts` |
