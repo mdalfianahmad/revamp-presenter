@@ -5,5 +5,5 @@
  */
 export const PDF_IMAGE = { box: { width: 1280, height: 720 }, type: "image/jpeg", quality: 0.85 } as const;
 
-/** The file picker's filter (US-016-AC5). */
+/** The file picker's filter; the OS dialog honouring it is a manual check (docs/MANUAL-CHECKS.md). */
 export const PDF_ACCEPT = ".pdf,application/pdf";

@@ -82,3 +82,21 @@ test("US-011-AC1: opening a page makes no request from the page to the site", as
   expect(blocked.filter((u) => new URL(u).hostname === site)).toEqual([]);
   expect(blocked.filter((u) => new URL(u).hostname !== CONTENT_IMAGE_HOST && !/fonts\.g/.test(u))).toEqual([]);
 });
+
+test("US-014-AC2: the hostile page sent to the audience runs no script there either", async ({ page, context }) => {
+  await serveContentImages(page);
+  await openText(page, HOSTILE);
+  await page.getByRole("button", { name: "Send to screen" }).click();
+  const snap = await page.evaluate(() => (window as unknown as { __REVAMP_MEMORY__: { snapshot(): unknown } }).__REVAMP_MEMORY__.snapshot());
+  const audience = await context.newPage();
+  await audience.addInitScript((s) => {
+    (window as unknown as { __REVAMP_MEMORY_SEED__: unknown }).__REVAMP_MEMORY_SEED__ = { ...(s as object), idleScreen: "revamp" };
+  }, snap);
+  await audience.goto("/audience.html");
+  await expect(audience.locator('[data-audience-screen="live"]')).toBeVisible();
+  await expect(audience.locator("body")).toContainText("Tap this link");
+  await audience.locator("body").click();
+  await audience.waitForTimeout(300);
+  expect(await audience.evaluate(() => (window as unknown as { __revampSentinel?: unknown }).__revampSentinel)).toBeUndefined();
+  expect(await audience.locator("script:not([src]), iframe, object, svg, form, a").count()).toBe(0);
+});
