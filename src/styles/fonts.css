@@ -1,0 +1,13 @@
+/*
+ * Bundled fonts (PRD 8.5). Files come from @fontsource packages and are emitted into the
+ * bundle by Vite. Never link fonts.googleapis.com or fonts.gstatic.com (US-004-AC3).
+ * Weights follow design/Main.dc.html and design/Audience.dc.html.
+ */
+@import "@fontsource/scheherazade-new/400.css";
+@import "@fontsource/scheherazade-new/700.css";
+@import "@fontsource/dm-sans/400.css";
+@import "@fontsource/dm-sans/500.css";
+@import "@fontsource/dm-sans/700.css";
+@import "@fontsource/cormorant-garamond/500.css";
+@import "@fontsource/cormorant-garamond/600.css";
+@import "@fontsource/cormorant-garamond/500-italic.css";

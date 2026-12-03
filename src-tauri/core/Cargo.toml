@@ -1,0 +1,14 @@
+[package]
+# Pure logic. No `tauri` dependency, so `cargo test -p core` runs anywhere (CLAUDE.md).
+name = "core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+# The package is `core` (so `cargo test -p core` works); the library is renamed so it
+# never shadows Rust's built-in `core` crate.
+name = "presenter_core"
+path = "src/lib.rs"
+
+[dependencies]

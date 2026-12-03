@@ -1,0 +1,66 @@
+//! Thin Tauri shell. Pure logic lives in `core` (package `core`, lib `presenter_core`).
+//!
+//! Extension point: later sessions add one `mod` per concern (e.g. `windows.rs`, `fetch.rs`),
+//! register its commands in `build_app`, add the command names to `build.rs`, and grant them
+//! per window in `capabilities/`. Do not restructure.
+
+use presenter_core::windows::{startup_windows, AUDIENCE_LABEL, HOST_LABEL};
+use serde_json::Value;
+use std::sync::Mutex;
+use tauri::{Builder, Emitter, Manager, Runtime, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+
+/// Event carrying presenting state to the audience window.
+/// Must equal `PRESENTING_EVENT` in `src/platform/tauri.ts`.
+pub const PRESENTING_EVENT: &str = "presenting://state";
+
+/// Last published presenting state, opaque JSON. Typed by area F (`src/presenting/`).
+#[derive(Default)]
+struct PresentingSnapshot(Mutex<Option<Value>>);
+
+/// Read the last published presenting state. Granted to host and audience.
+#[tauri::command]
+fn presenting_get(snapshot: State<'_, PresentingSnapshot>) -> Option<Value> {
+    snapshot.0.lock().map(|s| s.clone()).unwrap_or(None)
+}
+
+/// Publish presenting state. Granted to the host window only (capabilities/host.json);
+/// also refused here for any other window, as defence in depth (US-001-AC3).
+#[tauri::command]
+fn presenting_publish<R: Runtime>(
+    window: WebviewWindow<R>,
+    snapshot: State<'_, PresentingSnapshot>,
+    state: Value,
+) -> Result<(), String> {
+    if window.label() != HOST_LABEL {
+        return Err("PRESENTING-DENIED: only the host window may change presenting state".into());
+    }
+    *snapshot.0.lock().map_err(|e| e.to_string())? = Some(state.clone());
+    window
+        .app_handle()
+        .emit_to(AUDIENCE_LABEL, PRESENTING_EVENT, state)
+        .map_err(|e| e.to_string())
+}
+
+/// Configure the app: state, commands, and the startup windows from `core::windows`.
+pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
+    builder
+        .manage(PresentingSnapshot::default())
+        .invoke_handler(tauri::generate_handler![presenting_get, presenting_publish])
+        .setup(|app| {
+            for spec in startup_windows() {
+                WebviewWindowBuilder::new(app, spec.label, WebviewUrl::App(spec.url.into()))
+                    .title(spec.title)
+                    .inner_size(spec.width, spec.height)
+                    .visible(spec.visible)
+                    .build()?;
+            }
+            Ok(())
+        })
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    build_app(tauri::Builder::default())
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

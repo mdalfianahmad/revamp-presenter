@@ -1,0 +1,43 @@
+# macOS build: manual run only, off by default. macOS is normally built on Alfian's Mac
+# (PRD 8.7). Never runs on a push or a pull request. Checked by
+# tests/repo/us-006-workflows.test.ts.
+name: build-macos
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: macOS app
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Build the app and disk image (unsigned)
+        run: npx tauri build --bundles app,dmg
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v7
+        with:
+          name: revamp-presenter-macos
+          path: src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error

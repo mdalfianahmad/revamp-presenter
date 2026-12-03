@@ -1,0 +1,6 @@
+//! Pure logic for Revamp Presenter. No `tauri` dependency.
+//!
+//! Later sessions append one module per concern (for example `config_store`, `log`,
+//! `pdf_store`, `cache`). Append a `pub mod` line; do not restructure existing modules.
+
+pub mod windows;

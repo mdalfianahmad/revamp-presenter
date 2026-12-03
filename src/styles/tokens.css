@@ -1,0 +1,47 @@
+/*
+ * Design tokens taken from design/Main.dc.html and design/Audience.dc.html.
+ * Components use these variables, never raw hex values.
+ */
+:root {
+  /* Surfaces (host) */
+  --color-bg: #16110f;
+  --color-rail: #100c0a;
+  --color-surface: #211b18;
+  --color-surface-hover: #2a221e;
+  --color-border: #2e2622;
+  --color-border-strong: #3a302b;
+
+  /* Text */
+  --color-text: #f0e8da;
+  --color-text-muted: #b9ada3;
+  --color-text-soft: #d9cfc5;
+  --color-text-faint: #8a7d73;
+  --color-text-dim: #6e625a;
+  --color-paper: #fbf8f3;
+
+  /* Brand and states */
+  --color-brand: #7a1416;
+  --color-brand-strong: #9e1b1f;
+  --color-danger: #e0524a;
+  --color-live: #37543c;
+  --color-teal: #1c353d;
+  --color-teal-strong: #36555c;
+  --color-teal-soft: #78949a;
+  --color-highlight: #f6f0d5;
+
+  /* Audience */
+  --color-audience-bg: #000000;
+  --color-audience-text: #f0e8da;
+  --color-audience-caption: #b9ada3;
+  --color-audience-verse-ref: #9a9a9a;
+  --color-audience-translation: #e6e6e6;
+
+  /* Type */
+  --font-ui: "DM Sans", sans-serif;
+  --font-display: "Cormorant Garamond", serif;
+  --font-arabic: "Scheherazade New", serif;
+
+  /* Shapes */
+  --radius-rail-button: 10px;
+  --radius-card: 12px;
+}

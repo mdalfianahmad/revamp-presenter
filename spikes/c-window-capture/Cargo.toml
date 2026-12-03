@@ -1,0 +1,15 @@
+# THROWAWAY spike (US-005 spike c). Not part of the app or its workspace; never imported by src/**.
+[package]
+name = "spike-c-window-capture"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+tauri = { version = "=2.13.0", features = ["unstable"] }
+xcap = "=0.9.11"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }

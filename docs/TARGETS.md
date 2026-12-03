@@ -1,0 +1,50 @@
+# Target environments and contracts
+
+Owned by session 1, appended to by later sessions. Read with PRD section 8.5.
+
+Rule (US-004-AC6): a session that adds a third-party runtime dependency, or starts using a browser or OS API, first adds a contract test for it that runs in both engines (WebKit and Chromium; Rust crates: `cargo test`), sees it fail, then adds a row here. `tests/repo/us-004-targets.test.ts` fails if any runtime dependency in `package.json` or a `Cargo.toml` `[dependencies]` section is missing from the table below, or if its contract test file does not exist or never names it.
+
+## Baseline
+
+Copied from PRD 8.5; `tests/repo/us-004-targets.test.ts` keeps the two equal (US-004-AC1).
+
+| Target | Role | Minimum | Web runtime | Stand-in for headless tests |
+|---|---|---|---|---|
+| Windows | Release target | Windows 10 version 1809, 64-bit. Event laptop versions are unknown; Alfian records each one `[manual]` | WebView2 (Chromium), evergreen | Playwright Chromium |
+| macOS | Development and first-pass test | Version on Alfian's Mac, recorded in the setup guide `[manual]` | WKWebView (WebKit) | Playwright WebKit |
+| Linux | CI and build sessions only | Ubuntu runner | none shown to users | n/a |
+
+Engine versions used by the headless stand-ins are pinned by `@playwright/test` in `package-lock.json` (Playwright 1.65.2 at session 1: Chromium 159.0.8154.6 and WebKit 27.2). Production build target: `es2021`, `chrome105`, `safari15` (`vite.config.ts`).
+
+## How the contract suite runs
+
+- `npm run build` builds the app bundle (`dist/`); `npm run build:contract` builds the fixture pages in `tests/contract/pages` with the app's own Vite config (`tests/contract/dist/`).
+- `npx playwright test --reporter=dot` serves both with `vite preview` and runs `tests/contract/**` and `tests/browser/**` in the `chromium` and `webkit` projects.
+- `tests/harness/fixtures.ts` blocks every request that is not to 127.0.0.1 and records console errors; tests assert both lists are empty.
+- Each contract test was shown failing once by removing what it depends on (US-004-AC5). The red output is in `NOTES.md`, session 1. `tests/contract/us-004-can-fail.spec.ts` keeps that property tested.
+
+## Runtime dependencies
+
+| Dependency | Manifest | Why | Contract test |
+|---|---|---|---|
+| `react` | `package.json` | UI | `tests/contract/us-004-bundle.spec.ts` |
+| `react-dom` | `package.json` | UI | `tests/contract/us-004-bundle.spec.ts` |
+| `@tauri-apps/api` | `package.json` | Bridge to Tauri, imported only in `src/platform/` | `tests/contract/us-004-bundle.spec.ts` |
+| `pdfjs-dist` | `package.json` | PDF slides (legacy build, PRD 8.5) | `tests/contract/us-004-pdf.spec.ts` |
+| `@fontsource/scheherazade-new` | `package.json` | Bundled Arabic font | `tests/contract/us-004-fonts.spec.ts` |
+| `@fontsource/dm-sans` | `package.json` | Bundled UI font | `tests/contract/us-004-fonts.spec.ts` |
+| `@fontsource/cormorant-garamond` | `package.json` | Bundled display font | `tests/contract/us-004-fonts.spec.ts` |
+| `tauri` | `src-tauri/Cargo.toml` | App shell, windows, IPC | `src-tauri/tests/us_001_real_window.rs`, `src-tauri/tests/us_001_presenting_channel.rs` |
+| `serde_json` | `src-tauri/Cargo.toml` | IPC payloads | `src-tauri/tests/us_001_presenting_channel.rs` |
+| `core` | `src-tauri/Cargo.toml` | Our own pure crate (path dependency, not third-party) | `src-tauri/tests/us_001_windows.rs` |
+
+`src-tauri/core/Cargo.toml` has no dependencies.
+
+## Browser and OS APIs
+
+| API | Used by | Contract test |
+|---|---|---|
+| `FontFaceSet` (`document.fonts`), `@font-face` with woff2 | Bundled fonts | `tests/contract/us-004-fonts.spec.ts` |
+| Canvas 2D, module Web Worker | pdf.js | `tests/contract/us-004-pdf.spec.ts` |
+| `structuredClone` | In-memory bridge (`src/platform/memory.ts`) | `tests/browser/us-001-shell.spec.ts` |
+| Tauri IPC (`invoke`, `listen`), window creation | `src/platform/tauri.ts`, `src-tauri/src/lib.rs` | `src-tauri/tests/us_001_presenting_channel.rs`, `src-tauri/tests/us_001_real_window.rs` |

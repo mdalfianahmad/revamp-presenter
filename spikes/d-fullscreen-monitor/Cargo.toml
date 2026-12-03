@@ -1,0 +1,14 @@
+# THROWAWAY spike (US-005 spike d). Not part of the app or its workspace; never imported by src/**.
+[package]
+name = "spike-d-fullscreen-monitor"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+tauri = { version = "=2.13.0", features = [] }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
