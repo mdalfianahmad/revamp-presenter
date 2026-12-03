@@ -145,3 +145,5 @@ Also: the About card comment named US-003-AC5, which made the coverage script co
 
 Full run, once: Vitest 15 files, 107 tests passed; Playwright 44 passed (22 Chromium, 22 WebKit, 7 spec files); `xvfb-run -a cargo test --workspace`: core 16, app lib 3, us_001 tests 2+1+1, all passed; build, typecheck, lint, cargo check clean; `sha256sum -c data/SHA256SUMS` all OK.
 
+## Run history (orchestrator)
+- 3 December 2026 · Run stopped at session 2: the review of PR #2 after its one follow-up returned DO NOT MERGE (4 BLOCKING: US-002-AC2 save path untested, US-003-AC4 test asserts PDF text is logged, US-041-AC7 proxy, US-002-AC4/AC6 on-screen notice untested). Alfian decided: move US-041-AC7 to session 3 (prompts/S2, prompts/S3 and SESSIONS.md edited) and continue. One more fix session runs on PR #2 for the other three findings.
