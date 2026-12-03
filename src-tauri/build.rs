@@ -9,6 +9,8 @@ fn main() {
             "config_save",
             "log_append",
             "log_open_folder",
+            "monitors_list",
+            "audience_apply",
         ]),
     ))
     .expect("failed to run tauri-build");

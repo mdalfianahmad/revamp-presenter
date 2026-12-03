@@ -3,10 +3,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { AudienceBridge, ConfigLoadResult, HostBridge, PresentingSnapshot } from "./bridge";
+import type { AudienceBridge, AudienceWindowSpec, ConfigLoadResult, HostBridge, MonitorReport, PresentingSnapshot } from "./bridge";
 
 /** Must equal `PRESENTING_EVENT` in `src-tauri/src/lib.rs`. */
 export const PRESENTING_EVENT = "presenting://state";
+
+/** Must equal `AUDIENCE_CLOSED_EVENT` in `src-tauri/src/windows.rs`. */
+export const AUDIENCE_CLOSED_EVENT = "audience://closed-by-user";
 
 export function createTauriAudienceBridge(): AudienceBridge {
   return Object.freeze({
@@ -27,5 +30,9 @@ export function createTauriHostBridge(): HostBridge {
     openLogFolder: () => invoke<void>("log_open_folder"),
     // Session 3: permission `core:window:allow-set-min-size` (capabilities/host.json).
     setMinWindowSize: (width: number, height: number) => getCurrentWindow().setMinSize(new LogicalSize(width, height)),
+    // Session 4: commands in `src-tauri/src/windows.rs`, permissions `allow-monitors-list` and `allow-audience-apply`.
+    listMonitors: () => invoke<MonitorReport>("monitors_list"),
+    audienceApply: (spec: AudienceWindowSpec) => invoke<void>("audience_apply", { spec }),
+    onAudienceClosedByUser: (listener: () => void) => listen<null>(AUDIENCE_CLOSED_EVENT, () => listener()),
   });
 }

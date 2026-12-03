@@ -6,6 +6,7 @@
 
 mod app_files;
 mod open_folder;
+pub mod windows;
 
 use presenter_core::windows::{startup_windows, AUDIENCE_LABEL, HOST_LABEL};
 use serde_json::Value;
@@ -48,13 +49,16 @@ fn presenting_publish<R: Runtime>(
 pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder
         .manage(PresentingSnapshot::default())
+        .manage(windows::AudienceGuard::default())
         .invoke_handler(tauri::generate_handler![
             presenting_get,
             presenting_publish,
             app_files::config_load,
             app_files::config_save,
             app_files::log_append,
-            app_files::log_open_folder
+            app_files::log_open_folder,
+            windows::monitors_list,
+            windows::audience_apply
         ])
         .setup(|app| {
             app_files::register(app)?;
