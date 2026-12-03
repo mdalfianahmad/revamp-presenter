@@ -10,6 +10,7 @@ CLAUDE.md: OS-specific code (anything under `#[cfg(target_os = ...)]`, `#[cfg(wi
 | `src-tauri/src/sunnah.rs` | all | Child webview for sunnah.com, `tauri/unstable` (SPIKES.md (b)) | Session 8 (planned) |
 | `src-tauri/src/screenshot.rs` | macOS, Windows | Own-window capture with `xcap`; macOS Screen Recording permission (SPIKES.md (c)) | Session 8 (planned) |
 | `src-tauri/src/open_folder.rs` | macOS, Windows, Linux | Opens the log folder in the OS file manager: `open` (macOS), `explorer` (Windows), `xdg-open` (Linux), chosen with `#[cfg(target_os)]` | Session 2 |
+| `src-tauri/src/open_external.rs` | macOS, Windows, Linux | Opens an https link in the system browser: `open` (macOS), `explorer` (Windows), `xdg-open` (Linux), chosen with `#[cfg(target_os)]` | Session 7 |
 
 Pure logic stays in `src-tauri/core/` and has no OS-specific code.
 

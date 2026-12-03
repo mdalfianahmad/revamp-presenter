@@ -23,6 +23,7 @@
     "allow-cache-image-fetch",
     "allow-cache-stats",
     "allow-cache-state-get",
-    "allow-cache-state-put"
+    "allow-cache-state-put",
+    "allow-open-external"
   ]
 }

@@ -3,6 +3,7 @@ import { useHostBridge } from "../../../app/shell/bridge-context";
 import { detailFromError } from "../../../log/errors";
 import { useLogger } from "../../../log/react";
 import { ABOUT_STRINGS } from "./strings";
+import { TanzilCredits } from "./Credits";
 
 /**
  * Settings card "About". Session 2 builds "Open log folder" only; the update controls and
@@ -31,6 +32,7 @@ export function AboutCard() {
           {problem}
         </span>
       )}
+      <TanzilCredits />
     </div>
   );
 }
