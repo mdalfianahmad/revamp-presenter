@@ -69,3 +69,19 @@ For the next sessions:
 - Placeholder Home: `src/host/main.tsx` shows a heading until session 2 registers route id `home` in `src/app/routes.ts`. The audience page shows the Revamp idle screen until session 3 mounts the renderer.
 
 Pull request: https://github.com/mdalfianahmad/revamp-presenter/pull/1 (CI evidence and the completion gate report are in its description).
+
+## Accepted review findings (orchestrator)
+NON-BLOCKING review findings the orchestrator accepted at merge. One line each. Later sessions: fix any that fall in your scope.
+
+- S1 · PR #1 · Labels as literals in `src/audience/main.tsx:18` (idle alt "Revamp", caption "REVAMP.SG") and `src/host/main.tsx:11` ("Home"). Session 2/3 should move them to config or the owning module.
+- S1 · PR #1 · US-001-AC1 test (`tests/browser/us-001-shell.spec.ts:39`) checks `[data-route="home"]`, which is always present. Tighten to assert real Home content once session 2 registers Home.
+- S1 · PR #1 · US-004-AC6 checker (`tests/harness/targets.ts:323`) passes if the dependency name appears anywhere in the contract file, including a comment. Weak but matches the brief.
+- S1 · PR #1 · Gate item 11: root `.gitignore` was edited then restored (b6eae63); net diff clean. Disclosed in the PR.
+- S1 · PR #1 · 11 commits instead of one per story. Merged with a merge commit as RUN-ALL requires.
+- S1 · PR #1 · Branch `claude/hopeful-mendel-gs0pfp` instead of `session/1-foundation-spikes` (sandbox push restriction). Recorded under Decisions.
+- S1 · PR #1 · `test.yml` path filter `**/*.md` is wider than PRD 8.7 `*.md` (root only). Not recorded as a decision by the session.
+- S1 · PR #1 · Repo tests read Markdown files (PRD.md, docs/TARGETS.md, SPIKES.md, NOTES.md) whose docs-only pushes skip CI, so `main` can go red unseen until the next code push.
+- S1 · PR #1 · Presenting channel (`presenting_get`/`presenting_publish`, bridge `requestPresenting`/`onPresenting`/`publishPresenting`) built ahead of session 3; names now fixed for area F.
+- S1 · PR #1 · `tauri.conf.json` has `"csp": null` and NSIS options (PRD 8.6) not set yet. Owned by sessions 5 and 9.
+- S1 · PR #1 · Wrong path in comment `src-tauri/Cargo.toml:21` (`tests/repo/targets.test.ts` → `tests/repo/us-004-targets.test.ts`).
+- S1 · PR #1 · US-005-AC1/AC2 lack a `[manual]` tag in the PRD but the brief treats them as manual. PRD/brief disagreement for Alfian; steps are in docs/MANUAL-CHECKS.md.
