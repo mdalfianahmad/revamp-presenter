@@ -1,0 +1,83 @@
+# Manual checks
+
+Every check only a person can do. Alfian runs these at the build point (PRD 9.5), on his Mac first, then on a Windows laptop. Sessions append exact steps under each item as they build the feature. A session never marks one of these passed.
+
+Result column: write Pass or Fail and the date.
+
+## From session 1: Foundation, harness, CI and spikes
+
+| ID | Check | Result |
+|---|---|---|
+| US-001-AC5 | On macOS, launching the built app shows both windows. Alfian, after session 1. | |
+| US-001-AC6 | On Windows, launching the installed app shows both windows. Alfian, after the first Windows build. | |
+| US-005-AC1 | `SPIKES.md` has one entry per spike (a) to (f) with: what was tried, the result, the decision, and what remains `[manual]`. | |
+| US-005-AC2 | Spike (a) records the HTTP status and content type of `https://www.revamp.sg/doa-before-studying?format=json` as fetched from the session, and saves one HTML and (if available) one JSON response as test fixtures; if the session's network cannot reach the site, the entry says so and names the step for Alfian to capture the fixtures. | |
+| US-005-AC6 | Alfian runs the scripts for (b), (c), (d) on his Mac at the build point and records pass or fail per step. | |
+
+## From session 2: Config store, logging, navigation and resource editor
+
+| ID | Check | Result |
+|---|---|---|
+| US-003-AC5 | "Open log folder" in the About card opens the log folder in the OS file manager. on macOS and Windows, Alfian. | |
+| US-007-AC5 | The three logos are legible and not cropped at 1280×800. Alfian, by eye, on macOS. | |
+
+## From session 3: Presenting core: send, control bar, keyboard, audience renderer
+
+| ID | Check | Result |
+|---|---|---|
+| US-033-AC7 | The idle logo looks right on a real second display for each of the three logos. Alfian, on macOS. | |
+
+## From session 4: Displays: detection, placement, fallback, display settings
+
+| ID | Check | Result |
+|---|---|---|
+| US-034-AC5 | On macOS with an external display, the audience window fills that display with no title bar, menu bar or dock. Alfian. | |
+| US-034-AC6 | On Windows with an external display in Extend mode, the audience window fills that display with no title bar or taskbar. Alfian. | |
+| US-036-AC5 | Unplug and replug the display while a slide is live on macOS and on Windows: content returns without pressing Send. Alfian. | |
+| US-036-AC6 | Close the laptop lid for 1 minute while live with an external display, reopen: the app is responsive and the audience window is on the external display. Alfian, macOS and Windows. | |
+
+## From session 5: Resource pages, sanitiser, slide viewer and PDFs
+
+| ID | Check | Result |
+|---|---|---|
+| US-016-AC5 | The OS file dialog opens filtered to `.pdf`. on macOS and Windows, Alfian. | |
+| US-017-AC6 | A real REMIND PDF shows every page with no missing text or images in the built macOS app and the installed Windows app. Alfian. | |
+
+## From session 7: Quran view, paging, bookmark and credits
+
+| ID | Check | Result |
+|---|---|---|
+| US-025-AC8 | On a real projector, Arabic and English are readable from the back of the room at default scale. Alfian, at the venue. | |
+
+## From session 8: Embedded sunnah.com and screenshot
+
+| ID | Check | Result |
+|---|---|---|
+| US-037-AC7 | With the seeded selectors, only the search bar and results or hadith are visible, on macOS and Windows. Alfian. The selectors are recorded with the date checked. | |
+| US-039-AC8 | On macOS and on Windows: select a hadith in the Sunnah view, Present, and the audience display shows that area sharp and uncut; then Copy and paste into another app. Alfian. | |
+
+## From session 9: Installer, update check, quit handling and release
+
+| ID | Check | Result |
+|---|---|---|
+| US-044-AC4 | On a Windows 10 or 11 laptop, the installer runs after "More info" then "Run anyway" on the SmartScreen prompt, installs without administrator rights, and adds a Start menu entry. Alfian. | |
+| US-044-AC5 | First launch on Windows opens Home with seed settings; the Quran view shows 1:1. Alfian. | |
+| US-044-AC6 | Alfian records the Windows version (`winver`) of each event laptop in the setup guide before first use. | |
+| US-046-AC5 | On Windows, updating from a test version 0.0.1 to 0.0.2 through the banner restarts into 0.0.2 with settings, chosen PDFs, cache, last juz and bookmark unchanged. Alfian, before first release. | |
+| US-046-AC6 | On Windows, running a newer installer by hand over an older install keeps the same data. Alfian. | |
+| US-047-AC3 | Starting the app while it is already running focuses the existing host window and creates no second process or audience window. on macOS and Windows, Alfian. | |
+| US-047-AC5 | Uninstalling from Windows "Installed apps" removes the program and Start menu entry; reinstalling afterwards starts with the previous settings unless app data was deleted. Alfian. | |
+| US-048-AC3 | The local macOS build opens, shows Home, and sends the fixture slides to a second display. Alfian, after the presenting session. | |
+
+## From the PRD's success metrics (section 7)
+
+| Check | Result |
+|---|---|
+| Full READ run-through: the audience display never shows a menu, Settings, the host's private view or site chrome | |
+| A new volunteer runs a full READ itinerary after a 10-minute walkthrough | |
+| Cached page or Quran content appears within 1 second of the click | |
+| "Send to screen" is visible on the audience display within 500 ms for cached content | |
+
+## Step-by-step scripts
+
+Sessions add numbered steps here, grouped by criterion ID.

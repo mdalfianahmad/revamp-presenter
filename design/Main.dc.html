@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Revamp Presenter host window</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=DM+Sans:wght@400;500;700&amp;family=Scheherazade+New:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+.tile:hover{filter:brightness(1.15)}
+.rb:hover{background:#2A221E}
+.row:hover{background:#2A221E}
+input{font-family:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;display:flex;background:#16110F;color:#F0E8DA;font-family:'DM Sans',sans-serif;position:relative;overflow:hidden">
+
+<nav aria-label="Toolbar" style="width:92px;flex-shrink:0;background:#100C0A;border-right:1px solid #2E2622;display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:4px">
+  <div style="width:48px;height:48px;border-radius:50%;background:#7A1416;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600;margin-bottom:12px">re</div>
+  <button class="rb" onClick="{{home}}" style="width:76px;height:64px;border:0;border-radius:10px;background:transparent;color:#F0E8DA;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>Home</button>
+  <div style="width:56px;height:1px;background:#2E2622;margin:6px 0"></div>
+  <button class="rb" onClick="{{togglePresent}}" style="width:76px;height:64px;border:0;border-radius:10px;background:{{presentBg}};color:#F0E8DA;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px;font-weight:700">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"></rect><path d="M8 20h8M12 16v4"></path></svg>{{presentLabel}}</button>
+  <button class="rb" onClick="{{toggleBlack}}" style="width:76px;height:64px;border:0;border-radius:10px;background:{{blackBg}};color:{{blackColor}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="5" width="16" height="12" rx="1.5" fill="currentColor"></rect></svg>Black</button>
+  <button class="rb" onClick="{{openShot}}" style="width:76px;height:64px;border:0;border-radius:10px;background:transparent;color:#F0E8DA;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 2v16h16M2 6h16v16"></path></svg>Screenshot</button>
+  <div style="width:56px;height:1px;background:#2E2622;margin:6px 0"></div>
+  <button class="rb" onClick="{{openQuran}}" style="width:76px;height:64px;border:0;border-radius:10px;background:transparent;color:#F0E8DA;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"></path></svg>Quran.com</button>
+  <button class="rb" onClick="{{openSunnah}}" style="width:76px;height:64px;border:0;border-radius:10px;background:transparent;color:#F0E8DA;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M9 8h6M9 12h6M9 16h4"></path></svg>Sunnah.com</button>
+  <div style="flex:1"></div>
+  <button class="rb" onClick="{{openSettings}}" style="width:76px;height:64px;border:0;border-radius:10px;background:transparent;color:#F0E8DA;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Settings</button>
+</nav>
+
+<main style="flex:1;display:flex;flex-direction:column;min-width:0">
+  <header style="height:72px;flex-shrink:0;display:flex;align-items:center;gap:16px;padding:0 28px;border-bottom:1px solid #2E2622">
+    <sc-if value="{{canBack}}" hint-placeholder-val="{{false}}">
+      <button onClick="{{back}}" aria-label="Back" style="width:40px;height:40px;border-radius:50%;border:1px solid #3A302B;background:transparent;color:#F0E8DA;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+    </sc-if>
+    <div style="font-size:14px;color:#B9ADA3;letter-spacing:.04em">{{crumbs}}</div>
+    <div style="flex:1"></div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="text-align:right">
+        <div style="display:flex;align-items:center;gap:8px;justify-content:flex-end;font-size:13px;font-weight:700"><span style="width:8px;height:8px;border-radius:50%;background:{{dot}}"></span>{{statusText}}</div>
+        <div style="font-size:12px;color:#B9ADA3">Audience preview</div>
+      </div>
+      <div style="width:112px;height:63px;border-radius:6px;border:1px solid #3A302B;background:{{previewBg}};display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;color:#D9CFC5;padding:4px;box-sizing:border-box">{{previewText}}</div>
+    </div>
+  </header>
+
+  <sc-if value="{{isHome}}" hint-placeholder-val="{{true}}">
+  <section style="flex:1;padding:36px 40px 40px;display:flex;flex-direction:column;gap:26px;min-height:0">
+    <div>
+      <div style="font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#B9ADA3">Choose programme</div>
+      <h1 style="margin:6px 0 0;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:50px;line-height:1.05">What are we running <em>tonight?</em></h1>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;flex:1;min-height:0">
+      <button class="tile" onClick="{{goRevamp}}" style="border:0;border-radius:18px;background:#7A1416;color:#FBF8F3;text-align:left;padding:28px;display:flex;flex-direction:column;justify-content:space-between">
+        <span style="font-size:14px;letter-spacing:.14em;opacity:.85">01</span>
+        <span><span style="display:block;font-size:52px;font-weight:700;letter-spacing:.04em">REVAMP</span><span style="display:block;font-size:17px;margin-top:8px;opacity:.9">Read · Remind · Class</span></span>
+      </button>
+      <button class="tile" onClick="{{goRelite}}" style="border:1px solid #36555C;border-radius:18px;background:#1C353D;color:#F0E8DA;text-align:left;padding:28px;display:flex;flex-direction:column;justify-content:space-between">
+        <span style="font-size:14px;letter-spacing:.14em;opacity:.85">02</span>
+        <span><span style="display:block;font-family:'Cormorant Garamond',serif;font-size:60px;font-weight:600;letter-spacing:.06em">RELITE</span><span style="display:block;font-size:17px;margin-top:4px;opacity:.9">Nor · Recharge</span></span>
+      </button>
+      <button class="tile" onClick="{{goBtb}}" style="border:0;border-radius:18px;background:#37543C;color:#F6F0D5;text-align:left;padding:28px;display:flex;flex-direction:column;justify-content:space-between">
+        <span style="font-size:14px;letter-spacing:.14em;opacity:.85">03</span>
+        <span><span style="display:block;font-size:52px;font-weight:700;letter-spacing:.04em">BTB</span><span style="display:block;font-size:17px;margin-top:8px;opacity:.9">Pre-class zikir · Post-class dua</span></span>
+      </button>
+    </div>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{isHub}}" hint-placeholder-val="{{false}}">
+  <section style="flex:1;padding:36px 40px 40px;display:flex;flex-direction:column;gap:26px;min-height:0">
+    <h1 style="margin:0;font-size:44px;font-weight:700;letter-spacing:.04em">{{hubTitle}}</h1>
+    <div style="display:grid;grid-template-columns:{{hubCols}};gap:20px;flex:1;min-height:0">
+      <sc-for list="{{hubItems}}" as="it" hint-placeholder-count="3">
+        <button class="tile" onClick="{{it.go}}" style="border:0;border-radius:18px;background:{{hubAccent}};color:#FBF8F3;text-align:left;padding:28px;display:flex;flex-direction:column;justify-content:space-between">
+          <span style="display:flex;justify-content:space-between;width:100%;font-size:14px"><span style="letter-spacing:.14em;opacity:.85">{{it.n}}</span><span style="border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:4px 12px">{{it.kind}}</span></span>
+          <span><span style="display:block;font-size:40px;font-weight:700;letter-spacing:.03em;line-height:1.05">{{it.label}}</span><span style="display:block;font-size:16px;margin-top:10px;opacity:.9">{{it.desc}}</span></span>
+        </button>
+      </sc-for>
+    </div>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{isList}}" hint-placeholder-val="{{false}}">
+  <section style="flex:1;padding:28px 40px;display:flex;flex-direction:column;gap:18px;min-height:0;overflow:auto">
+    <div style="display:flex;align-items:baseline;gap:16px"><h1 style="margin:0;font-size:36px;font-weight:700;letter-spacing:.03em">{{top.t}}</h1><span style="color:#B9ADA3;font-size:15px">Itinerary · tap an item to open it</span></div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+      <sc-for list="{{listItems}}" as="li" hint-placeholder-count="11">
+        <button class="row" onClick="{{li.open}}" style="display:flex;align-items:center;gap:16px;padding:14px 18px;border-radius:14px;border:1px solid #2E2622;background:#211B18;color:#F0E8DA;text-align:left;min-height:64px">
+          <span style="width:34px;height:34px;flex-shrink:0;border-radius:50%;background:#2E2622;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700">{{li.n}}</span>
+          <span style="flex:1;font-size:17px;font-weight:500">{{li.label}}</span>
+          <span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:{{li.tagBg}};color:#F0E8DA">{{li.tag}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{isSlides}}" hint-placeholder-val="{{false}}">
+  <section style="flex:1;padding:22px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;min-height:0">
+    <div style="width:100%;display:flex;align-items:baseline;gap:14px"><h1 style="margin:0;font-size:26px;font-weight:700">{{top.t}}</h1><span style="color:#B9ADA3;font-size:14px">Source: {{top.src}}</span></div>
+    <div style="width:832px;height:468px;border-radius:10px;background:#211B18;border:1px solid #3A302B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px">
+      <div lang="ar" dir="rtl" style="font-family:'Scheherazade New',serif;font-size:46px">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+      <div style="font-size:15px;color:#B9ADA3">[Slide {{slide}} image from source]</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:18px">
+      <button onClick="{{prev}}" aria-label="Previous slide" style="width:48px;height:48px;border-radius:50%;border:1px solid #3A302B;background:transparent;color:#F0E8DA;font-size:20px">←</button>
+      <span style="font-size:16px;font-weight:700;min-width:64px;text-align:center">{{slideLabel}}</span>
+      <button onClick="{{next}}" aria-label="Next slide" style="width:48px;height:48px;border-radius:50%;border:1px solid #3A302B;background:transparent;color:#F0E8DA;font-size:20px">→</button>
+      <span style="font-size:13px;color:#B9ADA3;margin-left:8px">Arrow keys also work · Present sends slides only</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <sc-for list="{{thumbs}}" as="th" hint-placeholder-count="9">
+        <button onClick="{{th.pick}}" aria-label="Slide {{th.n}}" style="width:80px;height:45px;border-radius:5px;background:#211B18;border:2px solid {{th.border}};color:#B9ADA3;font-size:12px">{{th.n}}</button>
+      </sc-for>
+    </div>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{isDoc}}" hint-placeholder-val="{{false}}">
+  <section style="flex:1;display:flex;flex-direction:column;min-height:0">
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 40px;border-bottom:1px solid #2E2622">
+      <span style="font-size:14px;color:#B9ADA3">Page · no slides found, showing enlarged text</span><div style="flex:1"></div>
+      <button onClick="{{zoomOut}}" aria-label="Smaller text" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid #3A302B;background:transparent;color:#F0E8DA">A−</button>
+      <span style="font-size:14px;width:52px;text-align:center">{{zoomLabel}}</span>
+      <button onClick="{{zoomIn}}" aria-label="Larger text" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid #3A302B;background:transparent;color:#F0E8DA">A+</button>
+    </div>
+    <article style="flex:1;overflow:auto;padding:36px 0">
+      <div style="max-width:780px;margin:0 auto;font-size:{{docSize}};line-height:1.6">
+        <h1 style="margin:0 0 6px;font-family:'Cormorant Garamond',serif;font-weight:600;font-size:1.9em;line-height:1.15">{{top.t}}</h1>
+        <div lang="ar" dir="rtl" style="font-family:'Scheherazade New',serif;font-size:1.6em;margin:24px 0;text-align:center">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+        <p style="margin:0 0 18px;color:#D9CFC5">[Page text pulled from revamp.sg, header, menus and footer stripped]</p>
+        <p style="margin:0;color:#D9CFC5">[Scrolls with mouse wheel or Page Up / Page Down]</p>
+      </div>
+    </article>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{isQuran}}" hint-placeholder-val="{{false}}">
+  <section style="flex:1;padding:22px 40px;display:flex;flex-direction:column;gap:14px;min-height:0">
+    <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+      <div role="group" aria-label="Show" style="display:flex;border:1px solid #36555C;border-radius:10px;overflow:hidden">
+        <sc-for list="{{modes}}" as="m" hint-placeholder-count="3">
+          <button onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="height:40px;padding:0 16px;border:0;background:{{m.bg}};color:#F0E8DA;font-size:14px;font-weight:700">{{m.label}}</button>
+        </sc-for>
+      </div>
+      <div role="group" aria-label="Text" style="display:flex;border:1px solid #36555C;border-radius:10px;overflow:hidden">
+        <sc-for list="{{texts}}" as="t" hint-placeholder-count="2">
+          <button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="height:40px;padding:0 16px;border:0;background:{{t.bg}};color:#F0E8DA;font-size:14px;font-weight:700">{{t.label}}</button>
+        </sc-for>
+      </div>
+      <sc-if value="{{showTr}}" hint-placeholder-val="{{true}}">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#B9ADA3">Translation<select style="height:40px;border-radius:10px;background:#211B18;color:#F0E8DA;border:1px solid #3A302B;padding:0 10px;font-size:14px"><option>English, Sahih International</option><option>English, The Clear Quran</option></select></label>
+      </sc-if>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <label for="qs" style="font-size:14px;color:#B9ADA3">{{qLabel}}</label>
+      <input id="qs" value="{{qValue}}" placeholder="{{qHint}}" style="flex:0 0 240px;height:42px;border-radius:10px;border:1px solid #3A302B;background:#211B18;color:#F0E8DA;padding:0 14px;font-size:16px">
+      <sc-if value="{{showChips}}" hint-placeholder-val="{{true}}">
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+          <button onClick="{{c.pick}}" style="height:42px;padding:0 16px;border-radius:999px;border:1px solid #36555C;background:{{c.bg}};color:#F0E8DA;font-size:14px">{{c.label}}</button>
+        </sc-for>
+      </sc-if>
+    </div>
+    <div style="flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px">
+      <sc-for list="{{verses}}" as="v" hint-placeholder-count="4">
+        <button onClick="{{v.toggle}}" aria-pressed="{{v.selected}}" style="display:flex;gap:18px;align-items:flex-start;text-align:left;padding:16px 20px;border-radius:14px;border:2px solid {{v.border}};background:#211B18;color:#F0E8DA">
+          <sc-if value="{{pickMode}}" hint-placeholder-val="{{false}}"><span style="width:26px;height:26px;flex-shrink:0;border-radius:6px;border:2px solid {{v.border}};background:{{v.box}};color:#16110F;font-weight:700;display:flex;align-items:center;justify-content:center">{{v.mark}}</span></sc-if>
+          <span style="flex:1"><span style="display:block;font-size:13px;color:#B9ADA3;font-weight:700">{{v.ref}}</span><span style="display:block;font-size:20px;margin-top:6px;text-align:right">[Arabic text {{v.ref}}, from quran.com]</span><sc-if value="{{showTr}}" hint-placeholder-val="{{true}}"><span style="display:block;font-size:15px;color:#D9CFC5;margin-top:6px">[Sahih International {{v.ref}}, from quran.com]</span></sc-if></span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;background:#1C353D">
+      <span style="font-size:15px;font-weight:700">{{selLabel}}</span><span style="font-size:13px;color:#D9CFC5">{{selSub}}</span><div style="flex:1"></div>
+      <button onClick="{{presentNow}}" style="height:44px;padding:0 22px;border-radius:10px;border:0;background:#F0E8DA;color:#1C353D;font-size:15px;font-weight:700">{{qPresent}}</button>
+    </div>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{isSunnah}}" hint-placeholder-val="{{false}}">
+  <section style="flex:1;padding:22px 40px;display:flex;flex-direction:column;gap:16px;min-height:0">
+    <div style="display:flex;gap:10px;align-items:center">
+      <label for="hs" style="font-size:14px;color:#B9ADA3">Hadith</label>
+      <input id="hs" placeholder="Search or paste a reference, e.g. Bukhari 1" style="flex:0 0 420px;height:42px;border-radius:10px;border:1px solid #3A302B;background:#211B18;color:#F0E8DA;padding:0 14px;font-size:16px">
+      <span style="font-size:13px;color:#B9ADA3">Bukhari · Muslim · Riyad as-Salihin · 40 Nawawi</span>
+    </div>
+    <div style="flex:1;border-radius:16px;border:1px solid #3A302B;background:#211B18;padding:28px 32px;display:flex;flex-direction:column;gap:14px;overflow:auto">
+      <div style="font-size:13px;font-weight:700;color:#B9ADA3;letter-spacing:.08em">[COLLECTION · BOOK · HADITH NO.]</div>
+      <div style="font-size:24px;text-align:right">[Arabic text, from sunnah.com]</div>
+      <div style="font-size:18px;line-height:1.6;color:#D9CFC5">[English text, from sunnah.com, site chrome stripped]</div>
+      <div style="font-size:13px;color:#B9ADA3">[Grade · reference]</div>
+    </div>
+    <div style="display:flex;gap:12px;justify-content:flex-end">
+      <button onClick="{{openShot}}" style="height:44px;padding:0 20px;border-radius:10px;border:1px solid #3A302B;background:transparent;color:#F0E8DA;font-size:15px">Screenshot part</button>
+      <button onClick="{{presentNow}}" style="height:44px;padding:0 22px;border-radius:10px;border:0;background:#F0E8DA;color:#16110F;font-size:15px;font-weight:700">Present this hadith</button>
+    </div>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{isSettings}}" hint-placeholder-val="{{false}}">
+  <section style="flex:1;padding:26px 40px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;overflow:auto;align-content:start">
+    <div style="display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:16px;background:#211B18">
+      <h2 style="margin:0;font-size:18px">Display</h2>
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#B9ADA3">Present to<select style="height:40px;border-radius:8px;background:#16110F;color:#F0E8DA;border:1px solid #3A302B;padding:0 10px;font-size:15px"><option>Display 2 (auto-detected)</option><option>Display 1</option></select></label>
+      <label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" checked="">No second display: open big window instead</label>
+      <label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" checked="">Show logo on audience screen when idle</label>
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#B9ADA3">Default page text size<input value="160%" style="height:40px;border-radius:8px;background:#16110F;color:#F0E8DA;border:1px solid #3A302B;padding:0 10px;font-size:15px"></label>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:16px;background:#211B18">
+      <h2 style="margin:0;font-size:18px">Your slide PDFs</h2>
+      <sc-for list="{{folders}}" as="f" hint-placeholder-count="3">
+        <div style="display:flex;align-items:center;gap:10px"><span style="flex:1;font-size:15px">{{f.label}}<span style="display:block;font-size:12px;color:#B9ADA3">{{f.path}}</span></span><button style="height:36px;padding:0 14px;border-radius:8px;border:1px solid #3A302B;background:transparent;color:#F0E8DA">Choose…</button></div>
+      </sc-for>
+    </div>
+    <div style="grid-column:1 / -1;display:flex;flex-direction:column;gap:10px;padding:22px;border-radius:16px;background:#211B18">
+      <h2 style="margin:0;font-size:18px">Resource links <span style="font-size:13px;color:#B9ADA3;font-weight:400">edit if revamp.sg moves a page</span></h2>
+      <sc-for list="{{links}}" as="l" hint-placeholder-count="5">
+        <label style="display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px;align-items:center;font-size:14px">{{l.label}}<input value="{{l.url}}" style="height:36px;border-radius:8px;background:#16110F;color:#F0E8DA;border:1px solid #3A302B;padding:0 10px;font-size:14px"></label>
+      </sc-for>
+    </div>
+  </section>
+  </sc-if>
+</main>
+
+<sc-if value="{{shot}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;inset:0;background:rgba(0,0,0,.6)">
+  <div style="position:absolute;top:24px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:999px;background:#211B18;font-size:14px">Drag to select · Esc to cancel</div>
+  <div style="position:absolute;left:300px;top:250px;width:640px;height:260px;border:2px dashed #F0E8DA;background:rgba(240,232,218,.08)"></div>
+  <div style="position:absolute;left:300px;top:526px;display:flex;gap:10px">
+    <button onClick="{{presentShot}}" style="height:44px;padding:0 20px;border-radius:10px;border:0;background:#F0E8DA;color:#16110F;font-size:15px;font-weight:700">Present selection</button>
+    <button style="height:44px;padding:0 18px;border-radius:10px;border:1px solid #6E625A;background:#211B18;color:#F0E8DA;font-size:15px">Copy</button>
+    <button onClick="{{closeShot}}" style="height:44px;padding:0 18px;border-radius:10px;border:1px solid #6E625A;background:#211B18;color:#F0E8DA;font-size:15px">Cancel</button>
+  </div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stack: [{ s: 'home' }], presenting: false, black: false, shot: false, slide: 1, zoom: 160, sel: { 1: true, 2: true }, qtext: 'artr' };
+  }
+  renderVals() {
+    const st = this.state, top = st.stack[st.stack.length - 1], s = top.s;
+    const push = (n) => () => this.setState({ stack: [...st.stack, n], shot: false, slide: 1 });
+    const jump = (n) => () => this.setState({ stack: [{ s: 'home' }, n], shot: false, slide: 1 });
+    const slides = (t, src) => push({ s: 'slides', t, src });
+    const doc = (t) => push({ s: 'doc', t });
+    const hubs = {
+      revamp: { t: 'REVAMP', a: '#7A1416', items: [
+        { n: '01', label: 'READ', desc: 'Weekly Tadārus, itinerary & links', kind: 'Itinerary', go: push({ s: 'list', t: 'READ', list: 'read' }) },
+        { n: '02', label: 'REMIND', desc: 'Session slides', kind: 'Your slides', go: slides('REMIND', 'REMIND PDF') },
+        { n: '03', label: 'CLASS', desc: 'Doa before & after class', kind: '2 doa', go: push({ s: 'hub', h: 'class', t: 'CLASS' }) }] },
+      relite: { t: 'RELITE', a: '#1C353D', items: [
+        { n: '01', label: 'NOR', desc: 'Itinerary & links', kind: 'Itinerary', go: push({ s: 'list', t: 'NOR', list: 'nor' }) },
+        { n: '02', label: 'RECHARGE', desc: 'Mawlid Ad-Ḍiyā‘ul-Lāmi‘', kind: 'Page', go: doc('Mawlid Ad-Ḍiyā‘ul-Lāmi‘') }] },
+      btb: { t: 'BTB', a: '#37543C', items: [
+        { n: '01', label: 'PRE-CLASS ZIKIR', desc: 'Before class', kind: 'Your slides', go: slides('Pre-class zikir', 'BTB PDF') },
+        { n: '02', label: 'POST-CLASS DUA', desc: 'After class', kind: 'Your slides', go: slides('Post-class dua', 'BTB PDF') }] },
+      class: { t: 'CLASS', a: '#7A1416', items: [
+        { n: '01', label: 'DOA BEFORE CLASS', desc: 'Du‘ā’ before Studying', kind: 'Slides', go: slides('Doa before class', 'revamp.sg/doa-before-studying') },
+        { n: '02', label: 'DOA AFTER CLASS', desc: 'Du‘ā’ at the End of Gatherings', kind: 'Slides', go: slides('Doa after class', 'revamp.sg/doa-at-the-end-of-gatherings') }] }
+    };
+    const hub = hubs[top.h] || hubs.revamp;
+    const base = [['Opening intention and Surah Al-Fatihah', 'page'], ['Azan and doa after Azan', 'slides'], ['Surah Yasin', 'quran', '36'], ['Doa after Surah Yasin', 'slides'], ['Surah Kahfi', 'quran', '18'], ['Doa after Surah Kahfi', 'slides'], null, ['Doa after reciting Quran', 'slides'], ['Doa Sayyidul Istighfar 3x', 'slides'], ['Doa for Palestine', 'slides'], ['Qasidah Rahman Ya Rahman', 'page']];
+    const R = base.map((r) => r || ['1 Juz of the Quran', 'quran', 'juz']);
+    const N = base.map((r) => r || ['Surah Al-Mulk', 'quran', '67']);
+    const TAG = { page: ['Page', '#3A302B'], slides: ['Slides', '#7A1416'], quran: ['Quran.com', '#1C353D'] };
+    const listItems = (top.list === 'nor' ? N : R).map((r, i) => ({ n: i + 1, label: r[0], tag: TAG[r[1]][0], tagBg: TAG[r[1]][1],
+      open: r[1] === 'quran' ? push(r[2] === 'juz' ? { s: 'quran', t: r[0], q: 'juz', juz: '1' } : { s: 'quran', t: r[0], q: 'surah', surah: r[2] }) : r[1] === 'slides' ? slides(r[0], 'revamp.sg') : doc(r[0]) }));
+    const surah = top.surah || '67', q = top.q || 'surah', pickMode = q === 'verses';
+    const setTop = (patch) => this.setState({ stack: st.stack.slice(0, -1).concat([{ ...top, ...patch }]) });
+    const SN = { '36': 'Yāsīn', '18': 'Al-Kahf', '67': 'Al-Mulk' };
+    const vref = (i) => q === 'juz' ? '[Juz ' + (top.juz || '1') + ', verse ' + i + ']' : surah + ':' + i;
+    const verses = [1, 2, 3, 4].map((i) => { const on = pickMode && !!st.sel[i]; return { ref: vref(i), selected: on ? 'true' : 'false', border: on ? '#78949A' : '#2E2622', box: on ? '#78949A' : 'transparent', mark: on ? '✓' : '',
+      toggle: pickMode ? () => this.setState({ sel: { ...st.sel, [i]: !st.sel[i] } }) : () => {} }; });
+    const selCount = Object.values(st.sel).filter(Boolean).length;
+    const chips = [['Yāsīn 36', '36'], ['Al-Kahf 18', '18'], ['Al-Mulk 67', '67']].map((c) => ({ label: c[0], bg: c[1] === surah ? '#1C353D' : 'transparent', pick: () => setTop({ surah: c[1] }) }));
+    const modes = [['surah', 'Whole surah'], ['juz', 'Juz'], ['verses', 'Pick verses']].map((m) => ({ label: m[1], on: m[0] === q ? 'true' : 'false', bg: m[0] === q ? '#1C353D' : 'transparent', pick: () => setTop({ q: m[0] }) }));
+    const texts = [['ar', 'Arabic only'], ['artr', 'Arabic + translation']].map((t) => ({ label: t[1], on: t[0] === st.qtext ? 'true' : 'false', bg: t[0] === st.qtext ? '#1C353D' : 'transparent', pick: () => this.setState({ qtext: t[0] }) }));
+    const textLabel = st.qtext === 'ar' ? 'Arabic only' : 'Arabic + Sahih International';
+    const sname = SN[surah] ? SN[surah] + ' (' + surah + ')' : 'Surah ' + surah;
+    const curTitle = top.t || 'Home';
+    return {
+      top, crumbs: st.stack.map((x) => x.t || 'Home').join('   /   '), canBack: st.stack.length > 1,
+      home: () => this.setState({ stack: [{ s: 'home' }], shot: false }),
+      back: () => this.setState({ stack: st.stack.slice(0, -1) }),
+      goRevamp: push({ s: 'hub', h: 'revamp', t: 'REVAMP' }), goRelite: push({ s: 'hub', h: 'relite', t: 'RELITE' }), goBtb: push({ s: 'hub', h: 'btb', t: 'BTB' }),
+      openQuran: jump({ s: 'quran', t: 'Quran.com', q: 'surah' }), openSunnah: jump({ s: 'sunnah', t: 'Sunnah.com' }), openSettings: jump({ s: 'settings', t: 'Settings' }),
+      isHome: s === 'home', isHub: s === 'hub', isList: s === 'list', isSlides: s === 'slides', isDoc: s === 'doc', isQuran: s === 'quran', isSunnah: s === 'sunnah', isSettings: s === 'settings',
+      hubTitle: hub.t, hubAccent: hub.a, hubItems: hub.items, hubCols: 'repeat(' + hub.items.length + ', minmax(0, 1fr))',
+      listItems,
+      slide: st.slide, slideLabel: st.slide + ' / 9',
+      prev: () => this.setState({ slide: Math.max(1, st.slide - 1) }), next: () => this.setState({ slide: Math.min(9, st.slide + 1) }),
+      thumbs: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ n, border: n === st.slide ? '#F0E8DA' : '#3A302B', pick: () => this.setState({ slide: n }) })),
+      zoomLabel: st.zoom + '%', docSize: Math.round(16 * st.zoom / 100) + 'px',
+      zoomIn: () => this.setState({ zoom: Math.min(260, st.zoom + 20) }), zoomOut: () => this.setState({ zoom: Math.max(100, st.zoom - 20) }),
+      chips, verses, modes, texts, pickMode, showTr: st.qtext === 'artr', showChips: q !== 'juz',
+      qLabel: q === 'juz' ? 'Juz' : q === 'verses' ? 'Surah:verses' : 'Surah', qValue: q === 'juz' ? (top.juz || '1') : q === 'verses' ? surah + ':1-2' : surah, qHint: q === 'juz' ? '1–30' : q === 'verses' ? 'e.g. 18:10-12' : 'number or name',
+      selLabel: q === 'surah' ? 'Whole surah · ' + sname : q === 'juz' ? 'Juz ' + (top.juz || '1') : selCount + (selCount === 1 ? ' verse' : ' verses') + ' selected',
+      selSub: textLabel + ' · ← → pages the audience screen',
+      qPresent: q === 'verses' ? 'Present selected' : q === 'juz' ? 'Present juz' : 'Present surah',
+      folders: [{ label: 'REMIND slides', path: '[choose .pdf]' }, { label: 'BTB pre-class zikir', path: '[choose .pdf]' }, { label: 'BTB post-class dua', path: '[choose .pdf]' }],
+      links: [{ label: 'READ / NOR itinerary', url: 'revamp.sg/read-itinerary' }, { label: 'Doa before class', url: 'revamp.sg/doa-before-studying' }, { label: 'Doa after class', url: 'revamp.sg/doa-at-the-end-of-gatherings' }, { label: 'RECHARGE', url: 'revamp.sg/ad-diya-ul-lami' }],
+      togglePresent: () => this.setState({ presenting: !st.presenting, black: false }),
+      presentNow: () => this.setState({ presenting: true, black: false }),
+      toggleBlack: () => this.setState({ black: !st.black }),
+      openShot: () => this.setState({ shot: true }), closeShot: () => this.setState({ shot: false }),
+      presentShot: () => this.setState({ shot: false, presenting: true, black: false }),
+      shot: st.shot,
+      presentLabel: st.presenting ? 'Stop' : 'Present', presentBg: st.presenting ? '#9E1B1F' : 'transparent',
+      blackBg: st.black ? '#F0E8DA' : 'transparent', blackColor: st.black ? '#16110F' : '#F0E8DA',
+      dot: st.presenting && !st.black ? '#E0524A' : '#8A7D73',
+      statusText: st.black ? 'Audience: black' : st.presenting ? 'Live on Display 2' : 'Display 2 ready',
+      previewBg: st.black ? '#000000' : st.presenting ? '#000000' : '#000000',
+      previewText: st.black ? '' : st.presenting ? curTitle : 'Idle · logo'
+    };
+  }
+}
+</script>
+</body>
+</html>
