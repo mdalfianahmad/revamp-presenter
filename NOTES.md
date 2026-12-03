@@ -45,3 +45,24 @@ US-004-AC5 red output (each contract test with its dependency removed from the b
 - Rust: guard removed from `presenting_publish`: `us_001_ac3_audience_window_cannot_publish_presenting_state ... FAILED  panicked: audience publish must be refused`.
 - Kept as permanent tests in `tests/contract/us-004-can-fail.spec.ts` (fonts answered 404, worker answered 404; both must report failure) and `tests/repo/us-004-targets.test.ts` ("the check goes red for a dependency added without a contract test").
 - Found while doing this: WebKit reports some never-fetched `@font-face` entries (the latin-ext subset) as `loaded`. The font check therefore only looks at faces whose unicode-range covers the sample text. A naive "any face loaded" check passes in WebKit with the font files missing.
+
+What shipped:
+- US-001: Tauri 2 scaffold (create-tauri-app 4.7.5, react-ts; id `sg.revamp.presenter`, product "Revamp Presenter"). Windows are created in `src-tauri/src/lib.rs` `build_app()` from `core::windows::startup_windows()` (host `index.html`, audience `audience.html`); `tauri.conf.json` `app.windows` is empty on purpose. Presenting state crosses windows through two commands, `presenting_get` (host and audience) and `presenting_publish` (host only, also refused in code for any other window), event `presenting://state`.
+- US-004: `docs/TARGETS.md`, contract suite in `tests/contract/` (bundle, fonts, pdf.js, can-fail), fonts via `@fontsource/*` imported in `src/styles/fonts.css`, `pdfjs-dist` 6.5.438 legacy build.
+- US-006: `.github/workflows/test.yml`, `build-windows.yml`, `build-macos.yml`.
+- US-005: `SPIKES.md`, `spikes/a..d`, fixtures in `tests/fixtures/revamp/`.
+
+Verified how: Vitest (jsdom and repo tests), Playwright Chromium and WebKit against `dist/` and `tests/contract/dist/` with network blocked, `cargo test` (core, Tauri mock runtime, real runtime under `xvfb-run`). All ran in this sandbox; CI repeats them on the PR.
+
+Not closed here: US-001-AC4 (session 3). Manual, unverified: US-001-AC5, US-001-AC6, US-005-AC1, US-005-AC2, US-005-AC6 (steps in `docs/MANUAL-CHECKS.md`).
+
+For the next sessions:
+- Bridge (`src/platform/`): add methods to `HostBridge` and/or `AudienceBridge` in `bridge.ts` and to both `memory.ts` and `tauri.ts`; never give the audience page a state-changing method (`tests/repo/us-001-audience-readonly.test.ts` and `src-tauri/capabilities/audience.json` guard this). The in-memory bridge records state-changing calls in `mutations`.
+- New Rust command: add it to `build_app()` in `src-tauri/src/lib.rs`, to the list in `src-tauri/build.rs`, and grant `allow-<command-name>` in the right `src-tauri/capabilities/*.json`.
+- New runtime dependency or browser/OS API: contract test first, then a row in `docs/TARGETS.md`; `tests/repo/us-004-targets.test.ts` fails otherwise. The contract test file must name the dependency.
+- Browser tests import `test`/`expect` from `tests/harness/fixtures.ts` (network blocked, console errors collected). Run `npm run build && npm run build:contract` before `npx playwright test --reporter=dot`.
+- The app crate's tests need a display: `xvfb-run -a cargo test --manifest-path src-tauri/Cargo.toml --workspace`. `cargo test -p core` needs nothing.
+- `generate_context!` needs `dist/` to exist: build the web bundle before `cargo build` / `cargo test` of the app crate.
+- ESLint blocks `@tauri-apps/*` imports outside `src/platform/` and `Date.now` in `src/`.
+- Spike (b) needs `tauri/unstable` for `Window::add_child`; spike (c) needs `xcap` (session 8 adds both with contract tests). Spike (f): keep `createUpdaterArtifacts` off in the committed config (see Decisions).
+- Placeholder Home: `src/host/main.tsx` shows a heading until session 2 registers route id `home` in `src/app/routes.ts`. The audience page shows the Revamp idle screen until session 3 mounts the renderer.
