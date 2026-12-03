@@ -31,6 +31,20 @@ function Media({ src }: { src: string }) {
   return <img className="audience-media" src={src} alt="" draggable={false} />;
 }
 
+const TEXT_SCROLLER = "[data-audience-text-scroller]";
+const TEXT_COLUMN = "[data-audience-text-column]";
+
+/**
+ * Heights of the live text as laid out inside `root` (a rendered audience surface): the
+ * viewport and the whole column. Null when no text is shown. Used to size scroll steps.
+ */
+export function measureText(root: Element | null): { viewport: number; content: number } | null {
+  const scroller = root?.querySelector<HTMLElement>(TEXT_SCROLLER);
+  const column = scroller?.querySelector<HTMLElement>(TEXT_COLUMN);
+  if (!scroller || !column) return null;
+  return { viewport: scroller.clientHeight, content: column.offsetHeight };
+}
+
 /**
  * The column is placed by CSS alone, so it stays right while fonts load: `top` moves it down by
  * scroll x the viewport height and `translateY` up by scroll x its own height, which together

@@ -4,7 +4,7 @@
  * never captured from the audience window. It also measures live text for scroll steps.
  */
 import { useEffect, useRef } from "react";
-import { AudienceRenderer } from "../../audience/render/AudienceRenderer";
+import { AudienceRenderer, measureText } from "../../audience/render/AudienceRenderer";
 import { AUDIENCE_REFERENCE, PREVIEW_SIZE } from "../../presenting/limits";
 import { setTextMeasure } from "../../presenting/metrics";
 import { usePresenting } from "../../presenting/PresentingProvider";
@@ -14,16 +14,7 @@ import "./preview.css";
 export function Preview() {
   const { view } = usePresenting();
   const box = useRef<HTMLDivElement>(null);
-  useEffect(
-    () =>
-      setTextMeasure(() => {
-        const scroller = box.current?.querySelector<HTMLElement>("[data-audience-text-scroller]");
-        const column = scroller?.querySelector<HTMLElement>("[data-audience-text-column]");
-        if (!scroller || !column) return null;
-        return { viewport: scroller.clientHeight, content: column.offsetHeight };
-      }),
-    [],
-  );
+  useEffect(() => setTextMeasure(() => measureText(box.current)), []);
   const scale = PREVIEW_SIZE.width / AUDIENCE_REFERENCE.width;
   return (
     <div
