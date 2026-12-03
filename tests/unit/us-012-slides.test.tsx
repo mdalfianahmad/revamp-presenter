@@ -55,6 +55,13 @@ const thumbs = () => Array.from(document.querySelectorAll<HTMLButtonElement>("[d
 const thumbImages = () => thumbs().map((t) => t.querySelector("img")?.getAttribute("src") ?? null);
 const key = (k: string) => act(() => void fireEvent.keyDown(document.body, { key: k }));
 const button = (name: string) => screen.getByRole("button", { name });
+/**
+ * Synchronisation only (orchestrator ruling E2): wait until the view's "Send to screen" has
+ * finished mounting. Its press handler is set in an effect; a click that lands after the commit
+ * but before React runs that effect does nothing (seen under full-suite load). The rail Present
+ * button is enabled by the same effect pass, so once it is enabled the press handler is set.
+ */
+const sendMounted = () => waitFor(() => expect(document.querySelector<HTMLButtonElement>('[data-rail="present"]')?.disabled).toBe(false));
 
 async function openDoa(extra: Parameters<typeof renderPagesShell>[0] = {}) {
   const shell = await renderPagesShell({ items: [pageNode("a", URL_A)], pages: jsonPage(URL_A, DOA_JSON), ...extra });
@@ -117,6 +124,7 @@ describe("US-012 slides view", () => {
 
   test("US-012-AC3: while live with the presenting keyboard on, Left and Right do not change the host's slide", async () => {
     const { mem } = await openDoa();
+    await sendMounted();
     act(() => fireEvent.click(button("Send to screen")));
     key("ArrowRight");
     expect(counter()).toBe("1 / 9");
@@ -125,6 +133,7 @@ describe("US-012 slides view", () => {
 
   test("US-012-AC3: while live with the presenting keyboard off, Left and Right change the host's slide", async () => {
     const { mem } = await openDoa();
+    await sendMounted();
     act(() => fireEvent.click(button("Send to screen")));
     act(() => fireEvent.click(screen.getByRole("button", { name: /keyboard/i })));
     expect(mem.snapshot()).toMatchObject({ keyboard: "off" });
