@@ -45,3 +45,14 @@
   --radius-rail-button: 10px;
   --radius-card: 12px;
 }
+
+/* Added by session 2 (navigation): programme colours (US-008-AC3) and the logo tile. */
+:root {
+  --programme-revamp: var(--color-brand);
+  --programme-relite: var(--color-teal);
+  --programme-btb: var(--color-live);
+  --color-tile-cream: var(--color-paper);
+  --color-tile-cream-hover: var(--color-highlight);
+  --color-tile-cream-pressed: #e8dfce;
+  --radius-tile: 28px;
+}

@@ -1,0 +1,86 @@
+/**
+ * The error catalogue: every user-visible failure is one sentence plus a short code
+ * (PRD "Error format", US-003-AC1). The same code goes to the log (US-003-AC2).
+ *
+ * Other areas append their codes here. A sentence never holds page, verse or PDF content.
+ * A repo test (tests/repo/us-003-error-literals.test.ts) forbids building "Code X-Y" anywhere
+ * else in src/.
+ */
+export const ERROR_SENTENCES = {
+  "CONFIG-CORRUPT": "Settings file was damaged and has been reset.",
+  "CONFIG-NEWER": "Settings were made by a newer version.",
+  "CONFIG-SAVE": "Settings could not be saved.",
+  "CONFIG-READ": "Settings could not be read, so the default settings are in use.",
+  "NAV-TYPE": "Unsupported item.",
+  "LOG-OPEN": "The log folder could not be opened.",
+} as const;
+
+export type ErrorCode = keyof typeof ERROR_SENTENCES;
+
+/** "<sentence> Code <CODE>." exactly as the PRD writes it. */
+export function userMessage(code: ErrorCode): string {
+  return `${ERROR_SENTENCES[code]} Code ${code}.`;
+}
+
+/** True only for a code in the catalogue (not for inherited names such as "toString"). */
+export function isErrorCode(value: string): value is ErrorCode {
+  return Object.prototype.hasOwnProperty.call(ERROR_SENTENCES, value);
+}
+
+/** What kind of failure a log line records, from a closed list (never free text). */
+export const LOG_KINDS = ["renamed", "unreadable", "unknown-type"] as const;
+export type LogKind = (typeof LOG_KINDS)[number];
+
+/**
+ * The technical detail that goes to the log with a code (US-003-AC2). Metadata only: there is
+ * no free-text field, so page HTML, verse text and PDF contents cannot reach a log line
+ * (US-003-AC4). `src/log/format.ts` checks every field again at run time and drops a field
+ * that does not have its expected shape.
+ */
+export interface ErrorDetail {
+  /** An http or https URL (printable ASCII, no spaces, no markup). */
+  url?: string;
+  /** An HTTP status. */
+  status?: number;
+  /** The code prefix of a bridge error, for example `CONFIG-NEWER` in "CONFIG-NEWER: ...". */
+  cause?: string;
+  /** The OS error number, for example 28 from "(os error 28)". */
+  os?: number;
+  /** Byte length (UTF-8) of the failing payload or error message. Never the bytes. */
+  bytes?: number;
+  kind?: LogKind;
+  /** A `configVersion`. */
+  version?: number;
+  /** A number such as N in `config.corrupt-N.json`. */
+  index?: number;
+  /** A resource node id (letters, digits, "-" and "_"). */
+  node?: string;
+}
+
+const CAUSE = /^([A-Z]+(?:-[A-Z0-9]+)+):/;
+const OS_ERROR = /\(os error (\d{1,6})\)/;
+
+/** UTF-8 byte length, counted by code point (no encoder needed). */
+export function utf8Length(text: string): number {
+  let n = 0;
+  for (const ch of text) {
+    const c = ch.codePointAt(0)!;
+    n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+  }
+  return n;
+}
+
+/**
+ * The detail to log for a caught error: its code prefix, OS error number and byte length.
+ * The message itself is never kept, whatever it holds.
+ */
+export function detailFromError(e: unknown): ErrorDetail {
+  const message = e instanceof Error ? e.message : String(e);
+  const detail: ErrorDetail = {};
+  const cause = CAUSE.exec(message);
+  if (cause) detail.cause = cause[1];
+  const os = OS_ERROR.exec(message);
+  if (os) detail.os = Number(os[1]);
+  detail.bytes = utf8Length(message);
+  return detail;
+}

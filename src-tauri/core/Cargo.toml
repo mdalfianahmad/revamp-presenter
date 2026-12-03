@@ -12,3 +12,4 @@ name = "presenter_core"
 path = "src/lib.rs"
 
 [dependencies]
+serde_json = "1"

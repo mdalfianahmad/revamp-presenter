@@ -2,7 +2,14 @@
  * In-memory bridge. Every headless test uses it (CLAUDE.md). It records every state-changing
  * call in `mutations`, so a test can prove that something did NOT change state.
  */
-import type { AudienceBridge, HostBridge, PresentingSnapshot, Unsubscribe } from "./bridge";
+import type { AudienceBridge, ConfigLoadResult, HostBridge, PresentingSnapshot, Unsubscribe } from "./bridge";
+
+export interface MemoryOptions {
+  /** Files in the config folder at start, by name (for example `config.json`). */
+  files?: Record<string, string>;
+  /** Delay in ms for the Nth `configSave` (1-based), to make saves finish out of order. */
+  saveDelayMs?: (saveNumber: number) => number;
+}
 
 export interface MemoryBridge {
   readonly host: HostBridge;
@@ -12,14 +19,45 @@ export interface MemoryBridge {
   readonly mutations: readonly string[];
   /** Current presenting state (a deep copy). */
   snapshot(): PresentingSnapshot | null;
+  /** The config folder: file name to text (a copy). */
+  files(): Record<string, string>;
+  /** Finished log lines, in order. */
+  logLines(): string[];
+  /** How many times "Open log folder" was used. */
+  logFolderOpens(): number;
+  /** Test control: the next `configSave` is killed after the temporary file is written. */
+  killNextWriteAfterTemp(): void;
+  /** Test control: called after the temporary file is written and before the rename. */
+  onBetweenTempAndRename(listener: () => void): void;
 }
 
 const copy = <T>(v: T): T => (v === null || v === undefined ? v : structuredClone(v));
 
-export function createMemoryBridge(initial: PresentingSnapshot | null = null): MemoryBridge {
+const CONFIG = "config.json";
+const TEMP = "config.json.tmp";
+
+/** `configVersion` of a JSON object text; `undefined` when it is not a JSON object. */
+function versionOf(text: string): number | null | undefined {
+  try {
+    const v: unknown = JSON.parse(text);
+    if (typeof v !== "object" || v === null || Array.isArray(v)) return undefined;
+    const n = (v as { configVersion?: unknown }).configVersion;
+    return typeof n === "number" && Number.isInteger(n) ? n : null;
+  } catch {
+    return undefined;
+  }
+}
+
+export function createMemoryBridge(initial: PresentingSnapshot | null = null, options: MemoryOptions = {}): MemoryBridge {
   let state: PresentingSnapshot | null = copy(initial);
   const listeners = new Set<(s: PresentingSnapshot) => void>();
   const mutations: string[] = [];
+  const files = new Map<string, string>(Object.entries(options.files ?? {}));
+  const logLines: string[] = [];
+  let logOpens = 0;
+  let saves = 0;
+  let killNext = false;
+  const betweenListeners: (() => void)[] = [];
 
   const audience: AudienceBridge = Object.freeze({
     kind: "memory" as const,
@@ -37,6 +75,46 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null): M
       state = copy(next);
       for (const l of listeners) l(copy(next));
     },
+    configLoad: async (): Promise<ConfigLoadResult> => {
+      const text = files.get(CONFIG);
+      if (text === undefined) return { status: "missing" };
+      if (versionOf(text) !== undefined) return { status: "text", text };
+      let n = 1;
+      while (files.has(`config.corrupt-${n}.json`)) n++;
+      const renamedTo = `config.corrupt-${n}.json`;
+      files.set(renamedTo, text);
+      files.delete(CONFIG);
+      mutations.push("configRenameCorrupt");
+      return { status: "corrupt", renamedTo };
+    },
+    configSave: async (text: string, knownVersion: number) => {
+      const n = ++saves;
+      if (versionOf(text) === undefined) throw new Error("CONFIG-SAVE: config text is not a JSON object");
+      const existing = files.get(CONFIG);
+      const found = existing === undefined ? undefined : versionOf(existing);
+      if (typeof found === "number" && found > knownVersion) {
+        throw new Error(`CONFIG-NEWER: config on disk has newer configVersion ${found}`);
+      }
+      mutations.push("configSave");
+      files.set(TEMP, text);
+      const delay = options.saveDelayMs?.(n) ?? 0;
+      if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+      for (const l of betweenListeners) l();
+      if (killNext) {
+        killNext = false;
+        throw new Error("CONFIG-SAVE: write killed before rename");
+      }
+      files.set(CONFIG, text);
+      files.delete(TEMP);
+    },
+    logAppend: async (line: string) => {
+      mutations.push("logAppend");
+      logLines.push(line);
+    },
+    openLogFolder: async () => {
+      mutations.push("openLogFolder");
+      logOpens++;
+    },
   });
 
   return {
@@ -46,5 +124,14 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null): M
       return [...mutations];
     },
     snapshot: () => copy(state),
+    files: () => Object.fromEntries(files),
+    logLines: () => [...logLines],
+    logFolderOpens: () => logOpens,
+    killNextWriteAfterTemp: () => {
+      killNext = true;
+    },
+    onBetweenTempAndRename: (listener) => {
+      betweenListeners.push(listener);
+    },
   };
 }

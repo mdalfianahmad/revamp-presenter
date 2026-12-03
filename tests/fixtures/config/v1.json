@@ -1,0 +1,27 @@
+{
+  "configVersion": 1,
+  "resources": {
+    "id": "home",
+    "label": "Home",
+    "type": "menu",
+    "layout": "hub",
+    "children": [
+      {
+        "id": "fx-revamp",
+        "label": "Fixture Revamp",
+        "type": "menu",
+        "programme": "revamp",
+        "layout": "hub",
+        "children": [
+          { "id": "fx-page", "label": "Fixture page", "type": "page", "url": "https://fixture.example/page-one", "render": "text" },
+          { "id": "fx-quran", "label": "Fixture surah", "type": "quran", "mode": "surah", "surah": 55 }
+        ]
+      }
+    ]
+  },
+  "idle": { "screen": "relite" },
+  "text": { "defaultZoom": 200 },
+  "quran": { "textMode": "ar", "lastJuz": 12, "bookmark": "18:10" },
+  "display": { "target": "Fixture Monitor 2" },
+  "legacyNote": "kept because unknown keys are preserved"
+}

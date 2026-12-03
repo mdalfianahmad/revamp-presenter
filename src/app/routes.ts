@@ -12,6 +12,7 @@
  *   literal in a component (CLAUDE.md).
  */
 import type { ComponentType } from "react";
+import { HostShell } from "./shell/HostShell";
 
 export const HOME_ROUTE_ID = "home";
 
@@ -23,6 +24,8 @@ export interface RouteDef {
 
 export const routes: RouteDef[] = [
   // ---- append routes below this line ----
+  // Session 2: the host shell (rail, top bar, outlet). Content views register as `view:<name>`.
+  { id: HOME_ROUTE_ID, component: HostShell },
 ];
 
 export function findRoute(id: string): RouteDef | undefined {

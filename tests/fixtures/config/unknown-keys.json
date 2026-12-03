@@ -1,0 +1,14 @@
+{
+  "configVersion": 2,
+  "futureFeature": { "enabled": true, "list": [1, 2, 3] },
+  "display": { "target": "auto", "fallbackWindow": true, "futureOption": "keep me" },
+  "resources": {
+    "id": "home",
+    "label": "Home",
+    "type": "menu",
+    "layout": "hub",
+    "children": [
+      { "id": "u-page", "label": "Unknown field page", "type": "page", "url": "https://fixture.example/u", "render": "auto", "futureNodeField": 42 }
+    ]
+  }
+}
