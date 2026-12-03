@@ -1,0 +1,42 @@
+/**
+ * A resource page shown as slides (US-012): the page's slide images in the slide viewer. An
+ * image that fails to load shows a placeholder with SLIDE-IMG and is logged once; the other
+ * slides still work (AC5).
+ */
+import { useCallback, useRef, useState } from "react";
+import { useLogger } from "../log/react";
+import { SlideViewer } from "../slides/SlideViewer";
+import { fillMessage } from "../slides/strings";
+import type { ExtractedPage } from "./extract";
+
+export function SlidesPage({ title, page }: { title: string; page: ExtractedPage }) {
+  const logger = useLogger();
+  const [failed, setFailed] = useState<Record<number, string>>({});
+  const logged = useRef(new Set<number>());
+  const fail = useCallback(
+    (i: number) => {
+      if (logged.current.has(i)) return;
+      logged.current.add(i);
+      const message = fillMessage(logger.report("SLIDE-IMG", { index: i + 1 }), { n: i + 1 });
+      setFailed((f) => ({ ...f, [i]: message }));
+    },
+    [logger],
+  );
+  const images = page.images;
+  return (
+    <SlideViewer
+      count={images.length}
+      renderSlide={(i) =>
+        failed[i] !== undefined ? (
+          <p className="slide-viewer__placeholder" data-slide-failed>
+            {failed[i]}
+          </p>
+        ) : (
+          <img key={images[i]} src={images[i]} alt="" draggable={false} onError={() => fail(i)} />
+        )
+      }
+      renderThumb={(i) => <img src={images[i]} alt="" loading="lazy" draggable={false} />}
+      sendContent={images.length > 0 ? (index) => ({ kind: "slides", title, payload: { images: [...images], index } }) : null}
+    />
+  );
+}
