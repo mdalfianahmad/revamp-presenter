@@ -30,6 +30,10 @@ export const ERROR_SENTENCES = {
   "PDF-PAGE": "This page of the PDF could not be shown.",
   // Session 6: the offline cache.
   "CACHE-WRITE": "This could not be saved for offline.",
+  // Session 7: the bundled Quran data failed its check at start (US-019-AC5).
+  "QURAN-DATA": "Quran data failed its check. Reinstall the app.",
+  // Session 7: the system browser could not be opened for a credit link (US-027-AC1).
+  "OPEN-URL": "The link could not be opened in the browser.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SENTENCES;

@@ -10,9 +10,12 @@ CLAUDE.md: OS-specific code (anything under `#[cfg(target_os = ...)]`, `#[cfg(wi
 | `src-tauri/src/sunnah.rs` | all | Child webview for sunnah.com, `tauri/unstable` (SPIKES.md (b)) | Session 8 (planned) |
 | `src-tauri/src/screenshot.rs` | macOS, Windows | Own-window capture with `xcap`; macOS Screen Recording permission (SPIKES.md (c)) | Session 8 (planned) |
 | `src-tauri/src/open_folder.rs` | macOS, Windows, Linux | Opens the log folder in the OS file manager: `open` (macOS), `explorer` (Windows), `xdg-open` (Linux), chosen with `#[cfg(target_os)]` | Session 2 |
+| `src-tauri/src/open_external.rs` | macOS, Windows, Linux | Opens an https link in the system browser: `open` (macOS), `explorer` (Windows), `xdg-open` (Linux), chosen with `#[cfg(target_os)]` | Session 7 |
 
 Pure logic stays in `src-tauri/core/` and has no OS-specific code.
 
 ## Linux (CI and build sessions only)
 
 The Tauri crate needs these system packages to build and test on Ubuntu: `libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev`, plus `xvfb` for the real-runtime window test. The spikes in `spikes/c-window-capture` additionally need `libpipewire-0.3-dev libxcb1-dev libxrandr-dev libdbus-1-dev libegl-dev libgbm-dev libclang-dev` and a window manager under Xvfb (`openbox`).
+
+Session 7 follow-up: `src-tauri/tests/us_027_system_browser.rs` needs `xdg-open` and `xdg-mime` (package `xdg-utils`, present on the Ubuntu CI runner; installed by hand in the cloud sandbox with `apt-get install -y --no-install-recommends xdg-utils`). Without them the test fails; it never skips.

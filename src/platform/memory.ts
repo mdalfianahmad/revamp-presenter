@@ -2,7 +2,8 @@
  * In-memory bridge. Every headless test uses it (CLAUDE.md). It records every state-changing
  * call in `mutations`, so a test can prove that something did NOT change state.
  */
-import type { AudienceBridge, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot, Unsubscribe } from "./bridge";
+import type { AudienceBridge, AudienceViewport, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot, Unsubscribe } from "./bridge";
+import { fetchBundled, isHttpsLink } from "./bundled";
 
 /** Session 5: a page as the in-memory bridge serves it, or the failure it simulates. */
 export type MemoryPage = PageResponse | { error: "offline" | "timeout" };
@@ -44,6 +45,19 @@ export interface MemoryOptions {
   pdfFiles?: Record<string, Uint8Array>;
   /** Session 5: the clock that dates a completed PDF copy (default: the system clock). */
   clock?: { now(): Date };
+  /**
+   * Session 7: the bundled files `readBundled` serves, by path (the paths in
+   * `src/quran/files.ts`).
+   * When this is not given, the file is fetched from the page's own origin (the production
+   * bundle in browser tests).
+   */
+  bundled?: Record<string, Uint8Array>;
+  /**
+   * Session 7: what `audienceViewport` answers. When this is not given it is worked out from the
+   * modelled audience window: a fullscreen window is its monitor's size divided by its scale, the
+   * fallback window its own size, no window null.
+   */
+  audienceViewport?: AudienceViewport | null;
 }
 
 export interface MemoryBridge {
@@ -107,6 +121,8 @@ export interface MemoryBridge {
   setImage(url: string, image: MemoryImage): void;
   /** Session 6 test control: put a page record in the cache as if an earlier run had stored it. */
   seedCachePage(url: string, fetchedAt: string, body: string): void;
+  /** Session 7: every link `openExternal` was asked to open, in order (refused ones included). */
+  externalOpens(): string[];
 }
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
@@ -186,6 +202,7 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
   const imageTable = new Map<string, MemoryImage>(Object.entries(options.images ?? {}));
   const imageFetches: string[] = [];
   let killCache: "page" | "image" | "state" | "any" | null = null;
+  const opened: string[] = [];
   /** Models `Cache::write_atomic`: a killed write leaves a temporary file and the old copy. */
   const killCacheWrite = (kind: "page" | "image" | "state", name: string) => {
     if (killCache === null || (killCache !== "any" && killCache !== kind)) return;
@@ -381,6 +398,25 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       cacheState = JSON.stringify({ preparedAt, body: parsed });
       return { preparedAt };
     },
+    // Session 7: bundled files are read only; there is no method that writes one.
+    readBundled: async (path: string): Promise<Uint8Array> => {
+      if (!options.bundled) return fetchBundled(path);
+      const bytes = Object.prototype.hasOwnProperty.call(options.bundled, path) ? options.bundled[path] : undefined;
+      if (!bytes) throw new Error("BUNDLE-MISSING: no such bundled file");
+      return new Uint8Array(bytes);
+    },
+    audienceViewport: async (): Promise<AudienceViewport | null> => {
+      if (options.audienceViewport !== undefined) return options.audienceViewport ? { ...options.audienceViewport } : null;
+      if (!audienceWindow || audienceWindow.kind === "none") return null;
+      if (audienceWindow.kind === "fallback") return { width: audienceWindow.width, height: audienceWindow.height };
+      const m = audienceWindow.monitor;
+      return { width: m.width / m.scale, height: m.height / m.scale };
+    },
+    openExternal: async (url: string) => {
+      opened.push(url);
+      if (!isHttpsLink(url)) throw new Error("OPEN-URL: only https links are opened");
+      mutations.push("openExternal");
+    },
   });
 
   return {
@@ -438,5 +474,6 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
     seedCachePage: (url, fetchedAt, body) => {
       cachePageFiles.set(url, JSON.stringify({ url, fetchedAt, body: JSON.parse(body) }));
     },
+    externalOpens: () => [...opened],
   };
 }

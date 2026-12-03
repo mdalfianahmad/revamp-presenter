@@ -27,6 +27,13 @@ const counter = () => document.querySelector("[data-slide-counter]")?.textConten
 const mainSrc = () => document.querySelector<HTMLImageElement>("[data-slide-stage] img")?.getAttribute("src") ?? null;
 const thumbSrcs = () => Array.from(document.querySelectorAll("[data-thumb]")).map((t) => t.querySelector("img")?.getAttribute("src") ?? null);
 const next = () => act(() => void fireEvent.click(screen.getByRole("button", { name: "Next slide" })));
+/**
+ * Synchronisation only (orchestrator ruling E2): wait until the view's "Send to screen" has
+ * finished mounting. Its press handler is set in an effect; a click that lands after the commit
+ * but before React runs that effect does nothing (seen under full-suite load). The rail Present
+ * button is enabled by the same effect pass, so once it is enabled the press handler is set.
+ */
+const sendMounted = () => waitFor(() => expect(document.querySelector<HTMLButtonElement>('[data-rail="present"]')?.disabled).toBe(false));
 
 async function bytesAt(src: string): Promise<number[]> {
   return Array.from(new Uint8Array(await blobs.blobs.get(src)!.arrayBuffer()));
@@ -118,6 +125,7 @@ describe("US-043-AC5 images from the cache", () => {
     const { mem } = await offlineWith([0, 1, 2, 3, 4, 5, 6, 7, 8]);
     openItem("Page a");
     await waitFor(() => expect(counter()).toBe("1 / 9"));
+    await sendMounted();
     act(() => fireEvent.click(screen.getByRole("button", { name: "Send to screen" })));
     expect(mem.snapshot()).toMatchObject({ live: { kind: "slides", payload: { images: DOA.images, index: 0 } } });
   });

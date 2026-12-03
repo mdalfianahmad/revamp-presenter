@@ -10,6 +10,7 @@ pub mod windows;
 pub mod fetch;
 pub mod pdf_store;
 pub mod cache;
+pub mod open_external;
 
 use presenter_core::windows::{startup_windows, AUDIENCE_LABEL, HOST_LABEL};
 use serde_json::Value;
@@ -71,7 +72,8 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             cache::cache_image_fetch,
             cache::cache_stats,
             cache::cache_state_get,
-            cache::cache_state_put
+            cache::cache_state_put,
+            open_external::open_external
         ])
         .setup(|app| {
             app_files::register(app)?;

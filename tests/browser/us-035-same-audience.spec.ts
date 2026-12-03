@@ -23,6 +23,17 @@ async function content(page: Page, size: { width: number; height: number }, seed
   }, seed);
   await page.goto("/audience.html");
   await page.locator("[data-audience-screen]").waitFor();
+  // Synchronisation only (orchestrator ruling E2): the page first renders the idle screen, then
+  // the state the bridge answers with, so for a live or idle seed wait for that screen before
+  // reading it. (Other seeds render the same idle screen either way.)
+  const want = seed as { audience: string; live: { kind: string } | null; idleScreen: string };
+  const seeded =
+    want.audience === "live"
+      ? `[data-audience-screen="live"][data-audience-kind="${want.live!.kind}"]`
+      : want.audience === "idle"
+        ? `[data-audience-screen="idle"] img[src*="/${want.idleScreen}"]`
+        : null;
+  if (seeded) await page.locator(seeded).waitFor({ state: "attached" });
   return page.evaluate(() => {
     const root = document.querySelector("[data-audience-root]")!.cloneNode(true) as Element;
     root.querySelectorAll("[style]").forEach((el) => el.removeAttribute("style"));

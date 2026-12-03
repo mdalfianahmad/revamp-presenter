@@ -21,6 +21,7 @@ fn main() {
             "cache_stats",
             "cache_state_get",
             "cache_state_put",
+            "open_external",
         ]),
     ))
     .expect("failed to run tauri-build");
