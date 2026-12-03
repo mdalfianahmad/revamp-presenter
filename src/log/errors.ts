@@ -27,11 +27,60 @@ export function isErrorCode(value: string): value is ErrorCode {
   return Object.prototype.hasOwnProperty.call(ERROR_SENTENCES, value);
 }
 
-/** The technical detail that goes to the log with a code. Only these fields exist. */
+/** What kind of failure a log line records, from a closed list (never free text). */
+export const LOG_KINDS = ["renamed", "unreadable", "unknown-type"] as const;
+export type LogKind = (typeof LOG_KINDS)[number];
+
+/**
+ * The technical detail that goes to the log with a code (US-003-AC2). Metadata only: there is
+ * no free-text field, so page HTML, verse text and PDF contents cannot reach a log line
+ * (US-003-AC4). `src/log/format.ts` checks every field again at run time and drops a field
+ * that does not have its expected shape.
+ */
 export interface ErrorDetail {
+  /** An http or https URL (printable ASCII, no spaces, no markup). */
   url?: string;
-  status?: number | string;
-  osError?: string;
-  /** Short free text about the failure. Never page, verse or PDF content. */
-  note?: string;
+  /** An HTTP status. */
+  status?: number;
+  /** The code prefix of a bridge error, for example `CONFIG-NEWER` in "CONFIG-NEWER: ...". */
+  cause?: string;
+  /** The OS error number, for example 28 from "(os error 28)". */
+  os?: number;
+  /** Byte length (UTF-8) of the failing payload or error message. Never the bytes. */
+  bytes?: number;
+  kind?: LogKind;
+  /** A `configVersion`. */
+  version?: number;
+  /** A number such as N in `config.corrupt-N.json`. */
+  index?: number;
+  /** A resource node id (letters, digits, "-" and "_"). */
+  node?: string;
+}
+
+const CAUSE = /^([A-Z]+(?:-[A-Z0-9]+)+):/;
+const OS_ERROR = /\(os error (\d{1,6})\)/;
+
+/** UTF-8 byte length, counted by code point (no encoder needed). */
+export function utf8Length(text: string): number {
+  let n = 0;
+  for (const ch of text) {
+    const c = ch.codePointAt(0)!;
+    n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+  }
+  return n;
+}
+
+/**
+ * The detail to log for a caught error: its code prefix, OS error number and byte length.
+ * The message itself is never kept, whatever it holds.
+ */
+export function detailFromError(e: unknown): ErrorDetail {
+  const message = e instanceof Error ? e.message : String(e);
+  const detail: ErrorDetail = {};
+  const cause = CAUSE.exec(message);
+  if (cause) detail.cause = cause[1];
+  const os = OS_ERROR.exec(message);
+  if (os) detail.os = Number(os[1]);
+  detail.bytes = utf8Length(message);
+  return detail;
 }

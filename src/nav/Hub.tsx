@@ -8,7 +8,7 @@ import { unsupportedMessage, useUnsupportedReport } from "./Unsupported";
 import "./nav.css";
 
 function UnsupportedTile({ node, number }: { node: ResourceNode; number: string }) {
-  useUnsupportedReport(node.id, node.type);
+  useUnsupportedReport(node.id);
   return (
     <button type="button" className="hub-tile hub-tile--unsupported" disabled data-node-id={node.id} data-label={node.label}>
       <span className="hub-tile__top"><span className="hub-tile__n">{number}</span></span>

@@ -27,11 +27,11 @@ describe("US-003 About card, Open log folder", () => {
   });
 
   test("US-003-AC2: when the folder cannot be opened, the card shows the LOG-OPEN message and writes one log line with the OS error", async () => {
-    const shell = await openAbout({ override: () => ({ openLogFolder: () => Promise.reject(new Error("xdg-open not found")) }) });
+    const shell = await openAbout({ override: () => ({ openLogFolder: () => Promise.reject(new Error("LOG-OPEN: No such file or directory (os error 2)")) }) });
     const linesBefore = shell.mem.logLines().length;
     press(screen.getByRole("button", { name: "Open log folder" }));
     await act(async () => undefined);
     expect(screen.getByRole("alert").textContent).toBe(LOG_OPEN);
-    expect(shell.mem.logLines().slice(linesBefore)).toEqual(["2026-12-03T10:00:00.000Z LOG-OPEN os=xdg-open not found"]);
+    expect(shell.mem.logLines().slice(linesBefore)).toEqual(["2026-12-03T10:00:00.000Z LOG-OPEN cause=LOG-OPEN os=2 bytes=48"]);
   });
 });

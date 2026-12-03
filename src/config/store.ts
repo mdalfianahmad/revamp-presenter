@@ -8,7 +8,7 @@
  *   (AC3). The bridge writes through a temporary file and a rename (AC2).
  */
 import type { HostBridge } from "../platform/bridge";
-import { userMessage, type ErrorCode } from "../log/errors";
+import { detailFromError, userMessage, type ErrorCode, type ErrorDetail } from "../log/errors";
 import type { Logger } from "../log/report";
 import { migrate, normalize, versionOf } from "./migrate";
 import type { AppConfig } from "./schema";
@@ -33,6 +33,12 @@ export interface ConfigStore {
   update(mutator: (draft: AppConfig) => void): Promise<UpdateResult>;
 }
 
+/** N in `config.corrupt-N.json`, for the log. */
+const corruptIndex = (name: string): number | undefined => {
+  const m = /^config\.corrupt-(\d+)\.json$/.exec(name);
+  return m ? Number(m[1]) : undefined;
+};
+
 const serialise = (c: AppConfig) => `${JSON.stringify(c, null, 2)}\n`;
 
 export async function loadConfigStore(bridge: HostBridge, logger: Logger): Promise<ConfigStore> {
@@ -40,7 +46,7 @@ export async function loadConfigStore(bridge: HostBridge, logger: Logger): Promi
   const listeners = new Set<() => void>();
   let queue: Promise<unknown> = Promise.resolve();
 
-  const setNotice = (code: ErrorCode | null, detail?: { note?: string; osError?: string }) => {
+  const setNotice = (code: ErrorCode | null, detail?: ErrorDetail) => {
     state = { ...state, notice: code, noticeMessage: code === null ? null : logger.report(code, detail) };
   };
   const emit = () => listeners.forEach((l) => l());
@@ -50,9 +56,9 @@ export async function loadConfigStore(bridge: HostBridge, logger: Logger): Promi
         await bridge.configSave(serialise(config), CONFIG_VERSION);
         return { ok: true };
       } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        const code: ErrorCode = msg.startsWith("CONFIG-NEWER") ? "CONFIG-NEWER" : "CONFIG-SAVE";
-        const message = logger.report(code, { osError: msg });
+        const detail = detailFromError(e);
+        const code: ErrorCode = detail.cause === "CONFIG-NEWER" ? "CONFIG-NEWER" : "CONFIG-SAVE";
+        const message = logger.report(code, detail);
         state = { ...state, notice: code, noticeMessage: message };
         emit();
         return { ok: false, code, message };
@@ -67,14 +73,14 @@ export async function loadConfigStore(bridge: HostBridge, logger: Logger): Promi
   try {
     loaded = await bridge.configLoad();
   } catch (e) {
-    setNotice("CONFIG-READ", { osError: e instanceof Error ? e.message : String(e) });
+    setNotice("CONFIG-READ", detailFromError(e));
     return makeStore();
   }
 
   if (loaded.status === "missing") {
     await persist(state.config);
   } else if (loaded.status === "corrupt") {
-    setNotice("CONFIG-CORRUPT", { note: `renamed to ${loaded.renamedTo}` });
+    setNotice("CONFIG-CORRUPT", { kind: "renamed", index: corruptIndex(loaded.renamedTo) });
     await persist(state.config);
   } else {
     let raw: Record<string, unknown>;
@@ -82,14 +88,14 @@ export async function loadConfigStore(bridge: HostBridge, logger: Logger): Promi
       raw = JSON.parse(loaded.text) as Record<string, unknown>;
     } catch {
       // The bridge only returns text it checked; treat the impossible as damage.
-      setNotice("CONFIG-CORRUPT", { note: "unreadable after load" });
+      setNotice("CONFIG-CORRUPT", { kind: "unreadable" });
       await persist(state.config);
       return makeStore();
     }
     const version = versionOf(raw);
     if (version > CONFIG_VERSION) {
       state = { ...state, config: normalize(raw), readOnly: true };
-      setNotice("CONFIG-NEWER", { note: `file configVersion ${version}` });
+      setNotice("CONFIG-NEWER", { version });
     } else {
       const migrated = version < CONFIG_VERSION;
       state = { ...state, config: normalize(migrate(raw)) };

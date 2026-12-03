@@ -3,11 +3,11 @@ import { userMessage } from "../log/errors";
 import { useLogger } from "../log/react";
 
 /** The disabled item shown for a node whose type is unknown (US-008-AC5). */
-export function useUnsupportedReport(nodeId: string, type: string) {
+export function useUnsupportedReport(nodeId: string) {
   const logger = useLogger();
   useEffect(() => {
-    logger.report("NAV-TYPE", { note: `node ${nodeId} has unknown type ${type}` });
-  }, [logger, nodeId, type]);
+    logger.report("NAV-TYPE", { kind: "unknown-type", node: nodeId });
+  }, [logger, nodeId]);
 }
 
 export const unsupportedMessage = () => userMessage("NAV-TYPE");

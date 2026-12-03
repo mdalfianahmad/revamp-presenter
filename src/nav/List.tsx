@@ -9,7 +9,7 @@ import { unsupportedMessage, useUnsupportedReport } from "./Unsupported";
 import "./nav.css";
 
 function UnsupportedRow({ node, number }: { node: ResourceNode; number: number }) {
-  useUnsupportedReport(node.id, node.type);
+  useUnsupportedReport(node.id);
   return (
     <button type="button" className="list-row list-row--unsupported" disabled data-node-id={node.id} data-label={node.label}>
       <span className="list-row__n" data-row-number>{number}</span>

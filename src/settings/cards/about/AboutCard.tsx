@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useHostBridge } from "../../../app/shell/bridge-context";
+import { detailFromError } from "../../../log/errors";
 import { useLogger } from "../../../log/react";
 import { ABOUT_STRINGS } from "./strings";
 
@@ -16,7 +17,7 @@ export function AboutCard() {
   const openFolder = () => {
     setProblem(null);
     bridge.openLogFolder().catch((e: unknown) => {
-      setProblem(logger.report("LOG-OPEN", { osError: e instanceof Error ? e.message : String(e) }));
+      setProblem(logger.report("LOG-OPEN", detailFromError(e)));
     });
   };
   return (
