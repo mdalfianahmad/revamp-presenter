@@ -1,0 +1,9 @@
+{
+ "mainContent": "<div class=\"sqs-layout sqs-grid-12 columns-12\" data-type=\"page\"><div class=\"row sqs-row\"><div class=\"col sqs-col-12 span-12\"><div class=\"sqs-block html-block sqs-block-html\" data-block-type=\"2\"><div class=\"sqs-block-content\"><div class=\"sqs-html-content\"><h1 style=\"text-align:center;white-space:pre-wrap;\"><strong>Qasidah fixture</strong></h1><h2 style=\"text-align:center;white-space:pre-wrap;\">يَا رَحْمَنُ يَا رَحْمَنُ<br>ارْحَمْنَا</h2><p style=\"text-align:center;white-space:pre-wrap;\" class=\"\">O Most Merciful, have mercy on us.  Spaces  kept.</p><p><a href=\"https://www.example.test/more\">Read more</a> on the site.</p><p><img src=\"https://www.example.test/not-the-cdn.png\" alt=\"decor\"></p></div></div></div></div></div></div>",
+ "website": {
+  "siteTitle": "Fixture site"
+ },
+ "collection": {
+  "title": "Qasidah fixture"
+ }
+}

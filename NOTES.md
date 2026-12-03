@@ -308,3 +308,18 @@ Branch `session/4-displays` (PR #4), origin/main already contained in the branch
 - S4 · PR #4 · Stale docs: NOTES.md session 4 log names branch `session-4-displays`; docs/MANUAL-CHECKS.md session 4 steps still point at the superseded "Not wired" note.
 - S4 · PR #4 · `src-tauri/tests/us_040_idle_screen.rs` edits the real app config file (and restores it); harmless on CI, touches a developer's real config locally.
 - S4 · PR #4 · Session 4 needed one recovery (DisplayRuntime not mounted → ruling C; helper-composed tests re-pointed to the shipped shell; US-040-AC3 real-runtime timing test).
+
+### Session 5: Resource pages, sanitiser, slide viewer and PDFs
+
+Branch `session-5-pages-pdf`, created from main e10098c (= origin/main at start, `git rev-parse HEAD origin/main`). `sha256sum -c data/SHA256SUMS`: all OK.
+
+Plan (stories in order, files, tests):
+1. US-011 fetch and extract. Rust `src-tauri/src/fetch.rs` (`page_fetch`, ureq, http/https only, 15 s timeout, host only) with `mod tests` (scheme refused before any connection, timeout against a silent local server, status/content type/body from a local server). Bridge `fetchPage` (bridge, memory, tauri). `src/pages/{url,extract,decide,store,load}.ts`. Tests `tests/unit/us-011-extract.test.ts` (AC2..AC6 on the saved fixtures), `tests/unit/us-011-fetch.test.tsx` (AC1 no `fetch()`, AC6 no request), `tests/browser/us-011-pages.spec.ts` (AC1 no cross-origin request from the bundle).
+2. US-014 sanitiser and CSP. `src/pages/sanitize.ts` (DOMPurify, one module, used for the host text view and for the text payload the audience gets), contract test `tests/contract/us-014-dompurify.spec.ts`, hostile fixture `tests/fixtures/pages/hostile.format-json.json`. CSP in `src-tauri/tauri.conf.json`, `index.html`, `audience.html`; tests `tests/unit/us-014-sanitize.test.ts`, `tests/browser/us-014-csp.spec.ts`, `tests/repo/us-014-csp.test.ts`.
+3. US-015 failures. `src/pages/PageView.tsx` (route `view:page`), codes in `src/log/errors.ts` (ruling A). Tests `tests/unit/us-015-failures.test.tsx`.
+4. US-012 slides view. `src/slides/SlideViewer.tsx` (the one viewer), `src/pages/SlidesPage.tsx`. Tests `tests/unit/us-012-slides.test.tsx`, `tests/browser/us-012-slides.spec.ts` (AC6 lazy thumbnails, IntersectionObserver contract).
+5. US-013 text view. `src/text/TextView.tsx` in `HostTextColumn`. Tests `tests/unit/us-013-text.test.tsx`, `tests/browser/us-013-text.spec.ts` (AC3 RTL and font).
+6. US-009-AC5 tag. Found kind kept by the PageStore; `src/nav/List.tsx` passes it (see Decisions).
+7. US-016 pick a PDF. Rust `src-tauri/core/src/pdf_store.rs` (copy to a new name through a temp file, then rename; step hook for the kill test), commands in `src-tauri/src/pdf_store.rs`; bridge `pdfSave`, `pdfRead`; `src/settings/cards/pdf/PdfCard.tsx`. Tests `tests/unit/us-016-pdf-pick.test.tsx`, Rust `mod tests`.
+8. US-017 PDF view. `src/pdf/{loader,PdfView}.tsx` reusing `SlideViewer`. Tests `tests/unit/us-017-pdf-view.test.tsx`, `tests/browser/us-017-pdf.spec.ts` (AC2 aspect, AC4 100 pages lazily, AC5 both engines), fixtures `tests/fixtures/pdf/*.pdf`.
+9. US-018 PDF failures. Tests `tests/unit/us-018-pdf-failures.test.tsx`.

@@ -7,6 +7,7 @@
 mod app_files;
 mod open_folder;
 pub mod windows;
+pub mod fetch;
 
 use presenter_core::windows::{startup_windows, AUDIENCE_LABEL, HOST_LABEL};
 use serde_json::Value;
@@ -58,7 +59,8 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             app_files::log_append,
             app_files::log_open_folder,
             windows::monitors_list,
-            windows::audience_apply
+            windows::audience_apply,
+            fetch::page_fetch
         ])
         .setup(|app| {
             app_files::register(app)?;
