@@ -14,6 +14,14 @@ Result column: write Pass or Fail and the date.
 | US-005-AC2 | Spike (a) records the HTTP status and content type of `https://www.revamp.sg/doa-before-studying?format=json` as fetched from the session, and saves one HTML and (if available) one JSON response as test fixtures; if the session's network cannot reach the site, the entry says so and names the step for Alfian to capture the fixtures. | |
 | US-005-AC6 | Alfian runs the scripts for (b), (c), (d) on his Mac at the build point and records pass or fail per step. | |
 
+Steps (added by session 1):
+
+- US-001-AC5 (macOS): 1. Install Rust (https://rustup.rs), Xcode command line tools and Node 22. 2. In the repo: `npm ci`. 3. `npx tauri build --bundles app`. 4. Open `src-tauri/target/release/bundle/macos/Revamp Presenter.app` (right-click, Open, the first time: it is unsigned). 5. Pass if two windows appear: "Revamp Presenter" showing Home, and a black audience window showing the Revamp logo and "REVAMP.SG". 6. Pass only if the audience window has no buttons or inputs. (Session 9 replaces steps 1 to 3 with `docs/DEV-MAC.md`.)
+- US-001-AC6 (Windows): 1. Open the latest successful "build-windows" run in GitHub Actions (tag `v*.*.*` or "Run workflow"). 2. Download the artefact `revamp-presenter-windows-installer` and unzip it. 3. Run the `.exe` ("More info", "Run anyway"). 4. Start Revamp Presenter from the Start menu. 5. Pass if two windows appear: "Revamp Presenter" showing Home, and the black audience window with the Revamp logo and "REVAMP.SG".
+- US-005-AC1: open `SPIKES.md`; pass if each of the six entries (a) to (f) has "What was tried", "Result", "Decision" (or "Chosen mechanism" and "Fallback" for (b)) and "Remains [manual]".
+- US-005-AC2: open the spike (a) entry in `SPIKES.md`; pass if it states HTTP status 200 and content type `application/json;charset=utf-8` for `?format=json`, and both fixtures it names exist under `tests/fixtures/revamp/`. To refresh them: `sh spikes/a-revamp-fetch/fetch.sh /tmp/revamp-fetch`, compare status and content type, and copy the bodies over the fixtures only if the page changed on purpose.
+- US-005-AC6: run the macOS scripts at the end of spikes (b), (c) and (d) in `SPIKES.md`, step by step; write Pass or Fail per step here with the date.
+
 ## From session 2: Config store, logging, navigation and resource editor
 
 | ID | Check | Result |

@@ -1,0 +1,15 @@
+# THROWAWAY spike (US-005 spike b). Not part of the app or its workspace; never imported by src/**.
+[package]
+name = "spike-b-sunnah-surface"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+# Feature flag under test: `unstable` enables Window::add_child (multiple webviews in one window).
+tauri = { version = "=2.13.0", features = ["unstable"] }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }

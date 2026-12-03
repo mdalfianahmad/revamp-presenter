@@ -1,0 +1,7 @@
+{
+  "productName": "spike-d",
+  "version": "0.0.0",
+  "identifier": "sg.revamp.presenter.spike-d",
+  "build": { "frontendDist": "page" },
+  "app": { "windows": [], "security": { "csp": null } }
+}

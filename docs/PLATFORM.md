@@ -1,0 +1,17 @@
+# Platform-specific code
+
+CLAUDE.md: OS-specific code (anything under `#[cfg(target_os = ...)]`, `#[cfg(windows)]`, or that only works on one OS) lives only in the files listed here. A session that needs a new one adds a row in the same change. Owned by session 1, appended to by later sessions.
+
+| File | Platforms | What is OS-specific | Added by |
+|---|---|---|---|
+| `src-tauri/src/main.rs` | Windows | `windows_subsystem = "windows"` in release builds (no console window) | Session 1 (generator) |
+| `src/platform/tauri.ts` | all (Tauri only) | The only TypeScript module that imports `@tauri-apps/*` | Session 1 |
+| `src-tauri/src/windows.rs` | macOS, Windows | Audience window placement; macOS `set_simple_fullscreen`, Windows `set_fullscreen_on_monitor` (SPIKES.md (d)) | Session 4 (planned) |
+| `src-tauri/src/sunnah.rs` | all | Child webview for sunnah.com, `tauri/unstable` (SPIKES.md (b)) | Session 8 (planned) |
+| `src-tauri/src/screenshot.rs` | macOS, Windows | Own-window capture with `xcap`; macOS Screen Recording permission (SPIKES.md (c)) | Session 8 (planned) |
+
+Pure logic stays in `src-tauri/core/` and has no OS-specific code.
+
+## Linux (CI and build sessions only)
+
+The Tauri crate needs these system packages to build and test on Ubuntu: `libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev`, plus `xvfb` for the real-runtime window test. The spikes in `spikes/c-window-capture` additionally need `libpipewire-0.3-dev libxcb1-dev libxrandr-dev libdbus-1-dev libegl-dev libgbm-dev libclang-dev` and a window manager under Xvfb (`openbox`).
