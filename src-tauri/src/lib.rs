@@ -5,7 +5,7 @@
 //! per window in `capabilities/`. Do not restructure.
 
 mod app_files;
-pub mod open_folder;
+mod open_folder;
 
 use presenter_core::windows::{startup_windows, AUDIENCE_LABEL, HOST_LABEL};
 use serde_json::Value;

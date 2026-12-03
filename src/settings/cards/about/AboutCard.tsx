@@ -6,7 +6,8 @@ import { ABOUT_STRINGS } from "./strings";
 /**
  * Settings card "About". Session 2 builds "Open log folder" only; the update controls and
  * credits belong to later sessions. Opening the folder in the OS file manager is `[manual]`
- * (US-003-AC5); a failure is shown and logged like every other error (US-003-AC2).
+ * (steps in docs/MANUAL-CHECKS.md); a failure is shown and logged like every other error
+ * (US-003-AC2).
  */
 export function AboutCard() {
   const bridge = useHostBridge();
