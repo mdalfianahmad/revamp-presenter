@@ -16,6 +16,10 @@
 
 export type Unsubscribe = () => void;
 
+// Session 4: the displays area owns these shapes; the bridge only carries them.
+export type { AudienceWindowSpec, Monitor, MonitorReport } from "../displays/types";
+import type { AudienceWindowSpec, MonitorReport } from "../displays/types";
+
 /**
  * Presenting state as carried between windows. Its type is owned by area F
  * (`src/presenting/`); the bridge carries it as an opaque JSON value.
@@ -54,4 +58,14 @@ export interface HostBridge extends AudienceBridge {
   openLogFolder(): Promise<void>;
   /** Session 3: the smallest size the host window can be resized to, in logical pixels (US-049-AC4). */
   setMinWindowSize(width: number, height: number): Promise<void>;
+  /** Session 4: the connected monitors and which one holds the host window (positions and sizes in physical pixels). */
+  listMonitors(): Promise<MonitorReport>;
+  /**
+   * Session 4: make the audience window match `spec`: create it, move it or change it, or close it
+   * (`none`). There is never more than one audience window. The app closing or moving the window
+   * this way is not a user close: no `onAudienceClosedByUser` event follows.
+   */
+  audienceApply(spec: AudienceWindowSpec): Promise<void>;
+  /** Session 4: called when the person closes the audience window (not when `audienceApply` does). */
+  onAudienceClosedByUser(listener: () => void): Promise<Unsubscribe>;
 }

@@ -2,13 +2,21 @@
  * In-memory bridge. Every headless test uses it (CLAUDE.md). It records every state-changing
  * call in `mutations`, so a test can prove that something did NOT change state.
  */
-import type { AudienceBridge, ConfigLoadResult, HostBridge, PresentingSnapshot, Unsubscribe } from "./bridge";
+import type { AudienceBridge, AudienceWindowSpec, ConfigLoadResult, HostBridge, MonitorReport, PresentingSnapshot, Unsubscribe } from "./bridge";
 
 export interface MemoryOptions {
   /** Files in the config folder at start, by name (for example `config.json`). */
   files?: Record<string, string>;
   /** Delay in ms for the Nth `configSave` (1-based), to make saves finish out of order. */
   saveDelayMs?: (saveNumber: number) => number;
+  /**
+   * Session 4: the monitors at start. Default: a primary monitor holding the host window plus a
+   * second display, the setup the app assumed before displays were detected (session 3,
+   * `src/presenting/screen.ts`), so tests that do not name monitors keep that assumption.
+   */
+  monitors?: MonitorReport;
+  /** Session 4: how long each `audienceApply` takes, in ms (to make applies overlap). */
+  audienceApplyDelayMs?: number;
 }
 
 export interface MemoryBridge {
@@ -31,6 +39,18 @@ export interface MemoryBridge {
   onBetweenTempAndRename(listener: () => void): void;
   /** The host window's minimum size as last set, or null (session 3, US-049-AC4). */
   minWindowSize(): { width: number; height: number } | null;
+  /** Session 4 test control: replace the connected monitors (a plug or an unplug). */
+  setMonitors(report: MonitorReport): void;
+  /** Session 4: the audience windows that exist now: none or one, as last applied. */
+  audienceWindows(): AudienceWindowSpec[];
+  /** Session 4: every spec `audienceApply` was given, in order. */
+  audienceApplied(): AudienceWindowSpec[];
+  /** Session 4: the most `audienceApply` calls that were ever running at the same time. */
+  audienceMaxOverlap(): number;
+  /** Session 4: how many times `listMonitors` was read. */
+  monitorReads(): number;
+  /** Session 4 test control: the person closes the audience window. False when there is none. */
+  closeAudienceByUser(): boolean;
 }
 
 const copy = <T>(v: T): T => (v === null || v === undefined ? v : structuredClone(v));
@@ -61,6 +81,21 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
   let killNext = false;
   const betweenListeners: (() => void)[] = [];
   let minSize: { width: number; height: number } | null = null;
+  let monitors: MonitorReport = structuredClone(
+    options.monitors ?? {
+      monitors: [
+        { name: "Screen", x: 0, y: 0, width: 1280, height: 800, scale: 1, primary: true },
+        { name: "Second screen", x: 1280, y: 0, width: 1920, height: 1080, scale: 1, primary: false },
+      ],
+      hostIndex: 0,
+    },
+  );
+  let audienceWindow: AudienceWindowSpec | null = null;
+  const applied: AudienceWindowSpec[] = [];
+  let running = 0;
+  let maxOverlap = 0;
+  let reads = 0;
+  const closedListeners = new Set<() => void>();
 
   const audience: AudienceBridge = Object.freeze({
     kind: "memory" as const,
@@ -121,6 +156,28 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
     setMinWindowSize: async (width: number, height: number) => {
       minSize = { width, height };
     },
+    listMonitors: async (): Promise<MonitorReport> => {
+      reads++;
+      return structuredClone(monitors);
+    },
+    // Models the Rust side: one window, created or changed in place, destroyed for `none`.
+    // Destroying it here is the app's doing, so no user-close event follows.
+    audienceApply: async (spec: AudienceWindowSpec) => {
+      mutations.push("audienceApply");
+      running++;
+      maxOverlap = Math.max(maxOverlap, running);
+      try {
+        if ((options.audienceApplyDelayMs ?? 0) > 0) await new Promise((r) => setTimeout(r, options.audienceApplyDelayMs));
+        applied.push(structuredClone(spec));
+        audienceWindow = spec.kind === "none" ? null : structuredClone(spec);
+      } finally {
+        running--;
+      }
+    },
+    onAudienceClosedByUser: async (listener: () => void): Promise<Unsubscribe> => {
+      closedListeners.add(listener);
+      return () => closedListeners.delete(listener);
+    },
   });
 
   return {
@@ -140,5 +197,18 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       betweenListeners.push(listener);
     },
     minWindowSize: () => (minSize ? { ...minSize } : null),
+    setMonitors: (report) => {
+      monitors = structuredClone(report);
+    },
+    audienceWindows: () => (audienceWindow ? [structuredClone(audienceWindow)] : []),
+    audienceApplied: () => structuredClone(applied),
+    audienceMaxOverlap: () => maxOverlap,
+    monitorReads: () => reads,
+    closeAudienceByUser: () => {
+      if (!audienceWindow) return false;
+      audienceWindow = null;
+      for (const l of [...closedListeners]) l();
+      return true;
+    },
   };
 }

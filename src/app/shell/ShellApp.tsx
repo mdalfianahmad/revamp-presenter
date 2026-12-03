@@ -17,6 +17,7 @@ import { Outlet } from "./Outlet";
 import { Rail } from "./Rail";
 import { TopBar } from "./TopBar";
 import "./shell.css";
+import { DisplayRuntime } from "../../displays/DisplayRuntime";
 
 // Session 3: the rail's Present/Stop and Black buttons, the live status and the audience preview.
 registerSlot("railPresent", RailPresent);
@@ -40,6 +41,7 @@ function Layout() {
       <Rail />
       <div className="shell__main">
         <ControlBar />
+        <DisplayRuntime />
         <TopBar />
         <Notice />
         <Outlet />

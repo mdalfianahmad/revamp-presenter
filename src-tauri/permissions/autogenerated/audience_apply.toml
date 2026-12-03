@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-audience-apply"
+description = "Enables the audience_apply command without any pre-configured scope."
+commands.allow = ["audience_apply"]
+
+[[permission]]
+identifier = "deny-audience-apply"
+description = "Denies the audience_apply command without any pre-configured scope."
+commands.deny = ["audience_apply"]

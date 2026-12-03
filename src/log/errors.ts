@@ -14,6 +14,7 @@ export const ERROR_SENTENCES = {
   "NAV-TYPE": "Unsupported item.",
   "LOG-OPEN": "The log folder could not be opened.",
   "DISPLAY-NONE": "No screen to send to. Connect a display or turn on the big-window option.",
+  "DISPLAY-WINDOW": "The audience window could not be placed on a display.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SENTENCES;

@@ -1,0 +1,6 @@
+/* The "Display" settings card (design/Main.dc.html, Settings): label above the control, checkbox in a row. */
+.display-card__label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--color-text-muted); }
+.display-card__check { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+.display-card__check input { width: 18px; height: 18px; accent-color: var(--color-text); }
+.display-card select.field-input { height: 40px; font-size: 15px; }
+.display-card .field-input { height: 40px; font-size: 15px; }
