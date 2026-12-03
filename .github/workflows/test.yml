@@ -33,8 +33,6 @@ jobs:
     name: Linux tests
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright
     steps:
       - uses: actions/checkout@v7
 
@@ -59,7 +57,8 @@ jobs:
         id: pw-cache
         uses: actions/cache@v6
         with:
-          path: ${{ github.workspace }}/.cache/ms-playwright
+          # Playwright's default browser folder on Linux, outside the checkout (so lint never sees it).
+          path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install Playwright browsers
