@@ -67,3 +67,5 @@ For the next sessions:
 - ESLint blocks `@tauri-apps/*` imports outside `src/platform/` and `Date.now` in `src/`.
 - Spike (b) needs `tauri/unstable` for `Window::add_child`; spike (c) needs `xcap` (session 8 adds both with contract tests). Spike (f): keep `createUpdaterArtifacts` off in the committed config (see Decisions).
 - Placeholder Home: `src/host/main.tsx` shows a heading until session 2 registers route id `home` in `src/app/routes.ts`. The audience page shows the Revamp idle screen until session 3 mounts the renderer.
+
+Pull request: https://github.com/mdalfianahmad/revamp-presenter/pull/1 (CI evidence and the completion gate report are in its description).
