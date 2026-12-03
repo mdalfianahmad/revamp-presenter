@@ -14,6 +14,7 @@
 import type { ComponentType } from "react";
 import { HostShell } from "./shell/HostShell";
 import { PageView } from "../pages/PageView";
+import { PdfView } from "../pdf/PdfView";
 
 export const HOME_ROUTE_ID = "home";
 
@@ -29,6 +30,7 @@ export const routes: RouteDef[] = [
   { id: HOME_ROUTE_ID, component: HostShell },
   // Session 5: resource pages (slides or text) and PDF slides.
   { id: "view:page", component: PageView },
+  { id: "view:pdf", component: PdfView },
 ];
 
 export function findRoute(id: string): RouteDef | undefined {

@@ -91,7 +91,7 @@ export function SlideViewer({ count, renderSlide, renderThumb, sendContent, stag
 
   return (
     <div className="slide-viewer" data-slide-viewer>
-      <div className={`slide-viewer__stage slide-viewer__stage--${stage}`} data-slide-stage data-slide-index={index}>
+      <div className={`slide-viewer__stage slide-viewer__stage--${stage}`} data-slide-stage data-stage={stage} data-slide-index={index}>
         {count > 0 ? renderSlide(index) : null}
       </div>
       <div className="slide-viewer__controls">
