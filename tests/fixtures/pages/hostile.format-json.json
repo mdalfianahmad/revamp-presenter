@@ -1,0 +1,6 @@
+{
+ "mainContent": "<div class=\"sqs-layout\"><h1>Hostile fixture</h1><script>window.__revampSentinel = \"script\";</script><p onclick=\"window.__revampSentinel='onclick'\" onmouseover=\"window.__revampSentinel='mouseover'\">Safe text stays.</p><img src=\"x-missing.png\" onerror=\"window.__revampSentinel='onerror'\"><iframe src=\"javascript:window.__revampSentinel='iframe'\"></iframe><iframe srcdoc=\"&lt;script&gt;parent.__revampSentinel='srcdoc'&lt;/script&gt;\"></iframe><p><a href=\"javascript:window.__revampSentinel='link'\" data-hostile-link>Tap this link</a></p><p><a href=\"https://evil.example/steal\">An outside link</a></p><svg onload=\"window.__revampSentinel='svg'\"><circle r=\"4\"></circle></svg><form action=\"https://evil.example/post\"><input autofocus onfocus=\"window.__revampSentinel='focus'\" value=\"x\"></form><object data=\"javascript:window.__revampSentinel='object'\"></object><style>body { display: none }</style><p style=\"background:url(javascript:window.__revampSentinel='style')\">Styled paragraph.</p><p><span dir=\"rtl\" lang=\"ar\">بِسْمِ ٱللَّٰهِ</span></p></div>",
+ "collection": {
+  "title": "Hostile fixture"
+ }
+}
