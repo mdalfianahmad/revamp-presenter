@@ -141,4 +141,23 @@ export interface HostBridge extends AudienceBridge {
   cacheStateGet(): Promise<string | null>;
   /** Store the "last prepared" `body` (JSON text), stamped with the date and time; answers the stamp. */
   cacheStatePut(body: string): Promise<{ preparedAt: string }>;
+  /**
+   * Session 7: the exact bytes of a file bundled with the app, by its path in the bundle (the
+   * Quran files named in `src/quran/files.ts`). Read only: nothing in the bridge writes a bundled file
+   * (US-019-AC6). Rejects with a message starting `BUNDLE-MISSING` when the file is not there.
+   */
+  readBundled(path: string): Promise<Uint8Array>;
+  /** Session 7: the audience window's inner size in CSS pixels, or null when there is none. */
+  audienceViewport(): Promise<AudienceViewport | null>;
+  /**
+   * Session 7: open an https link in the system browser (US-027-AC1). Rejects with a message
+   * starting `OPEN-URL` for anything that is not an https link, without starting anything.
+   */
+  openExternal(url: string): Promise<void>;
+}
+
+/** Session 7: a size in CSS pixels. */
+export interface AudienceViewport {
+  width: number;
+  height: number;
 }

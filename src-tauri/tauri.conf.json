@@ -18,6 +18,13 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "resources": {
+      "../data/quran_tanzil_uthmani_saheeh_2026-12-03.csv": "data/quran_tanzil_uthmani_saheeh_2026-12-03.csv",
+      "../data/en.sahih.txt": "data/en.sahih.txt",
+      "../data/quran-data.xml": "data/quran-data.xml",
+      "../data/TANZIL_NOTICE.txt": "data/TANZIL_NOTICE.txt",
+      "../data/SHA256SUMS": "data/SHA256SUMS"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

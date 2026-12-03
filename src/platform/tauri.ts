@@ -2,14 +2,18 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { LogicalSize } from "@tauri-apps/api/dpi";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { AudienceBridge, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot } from "./bridge";
+import { getCurrentWindow, Window } from "@tauri-apps/api/window";
+import type { AudienceBridge, AudienceViewport, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot } from "./bridge";
+import { fetchBundled } from "./bundled";
 
 /** Must equal `PRESENTING_EVENT` in `src-tauri/src/lib.rs`. */
 export const PRESENTING_EVENT = "presenting://state";
 
 /** Must equal `AUDIENCE_CLOSED_EVENT` in `src-tauri/src/windows.rs`. */
 export const AUDIENCE_CLOSED_EVENT = "audience://closed-by-user";
+
+/** Session 7: must equal `AUDIENCE_LABEL` in `src-tauri/core/src/windows.rs`. */
+export const AUDIENCE_WINDOW_LABEL = "audience";
 
 export function createTauriAudienceBridge(): AudienceBridge {
   return Object.freeze({
@@ -54,5 +58,18 @@ export function createTauriHostBridge(): HostBridge {
     cacheStats: () => invoke<CacheStats>("cache_stats"),
     cacheStateGet: () => invoke<string | null>("cache_state_get"),
     cacheStatePut: (body: string) => invoke<{ preparedAt: string }>("cache_state_put", { body }),
+    // Session 7: the Quran data is part of the embedded web bundle, read as bytes.
+    readBundled: (path: string) => fetchBundled(path),
+    // Session 7: the audience window's inner size (permissions in `core:default`: get-all-windows,
+    // inner-size, scale-factor). Label must equal `AUDIENCE_LABEL` in `src-tauri/core/src/windows.rs`.
+    audienceViewport: async (): Promise<AudienceViewport | null> => {
+      const audience = await Window.getByLabel(AUDIENCE_WINDOW_LABEL);
+      if (!audience) return null;
+      const [size, factor] = await Promise.all([audience.innerSize(), audience.scaleFactor()]);
+      const logical = size.toLogical(factor);
+      return { width: logical.width, height: logical.height };
+    },
+    // Session 7: `src-tauri/src/open_external.rs`, host window only; https links only.
+    openExternal: (url: string) => invoke<void>("open_external", { url }),
   });
 }

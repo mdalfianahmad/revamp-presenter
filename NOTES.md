@@ -412,3 +412,16 @@ Result (session 6 handoff):
 - S6 · PR #6 · "Last prepared" counts the whole cache, including pages saved by opening; an identical fresh copy is not rewritten so "Saved copy from" can show an older date.
 - S6 · PR #6 · `cache_page_put`/`cache_state_put` stamp `SystemTime::now()` (`src-tauri/src/cache.rs:94-97`), not an injectable clock (pdf_save precedent).
 - S6 · PR #6 · Blob URLs for cached images live for the window's lifetime (`src/offline/images.ts:11-58`).
+
+### Session 7: Quran view, paging, bookmark and credits
+
+Branch `session-7-quran`, created from main 956362d (= origin/main at start, `git log -1` on both). `sha256sum -c data/SHA256SUMS`: 7 OK.
+
+Plan (stories in order, files, tests):
+1. US-019 data. `src/quran/{files,csv,translation,metadata,loader}.ts`; bridge `readBundled` (bridge, memory, tauri); Vite static copy of `data/*` into `dist/data/` (plugin in `vite.config.ts`), `bundle.resources` in `tauri.conf.json`; code `QURAN-DATA` in `src/log/errors.ts` (ruling A). Tests `tests/repo/us-019-integrity.test.ts` (AC1, AC6), `tests/unit/us-019-loader.test.ts` (AC2..AC4), `tests/unit/us-019-view.test.tsx` (AC5..AC7), contract `tests/contract/us-019-bundled-fetch.spec.ts`.
+2. US-024 basmalah. `src/quran/basmalah.ts`. Tests `tests/unit/us-024-basmalah.test.tsx` (AC1..AC6, all 112 surahs).
+3. US-021 juz. `src/quran/juz.ts`. Tests `tests/unit/us-021-juz.test.tsx` (AC1..AC6; AC3 with a fixture metadata file that moves a start point).
+4. US-020 whole surah, US-023 text mode, US-022 pick verses. `src/quran/{refs,strings,payload,QuranView}.tsx`, route `view:quran`. Tests `tests/unit/us-020-surah.test.tsx`, `us-023-text-mode.test.tsx`, `us-022-pick.test.tsx`, browser `tests/browser/us-023-quran-host.spec.ts` (AC3 RTL and font).
+5. US-025 paging + US-033-AC3. `src/quran/{layout,paginate,QuranPage}.tsx` (audience renderer for kind `quran`, replacing the placeholder), `src/quran/QuranRuntime.tsx` (host: keeps the live page index on whole pages after zoom and at the last page; mounted in `ShellApp.tsx`, ruling C); bridge `audienceViewport`. Tests `tests/unit/us-025-paginate.test.ts` (packing, AC3, AC4, AC5 logic), `tests/unit/us-025-live.test.tsx` (AC3, AC4 through the shipped shell), `tests/browser/us-025-paging.spec.ts` (AC1, AC2, AC5, AC6, AC7, US-033-AC3, both engines, four sizes).
+6. US-026 bookmark. `src/quran/bookmark.ts` + view controls. Tests `tests/unit/us-026-bookmark.test.tsx`.
+7. US-027 credits. About card rows, "View notice"; bridge `openExternal`, Rust `src-tauri/src/open_external.rs`. Tests `tests/unit/us-027-about.test.tsx`, `tests/browser/us-027-notice.spec.ts` (AC3, AC4 on the built bundle), `tests/repo/us-027-resources.test.ts`, Rust `mod tests`.
