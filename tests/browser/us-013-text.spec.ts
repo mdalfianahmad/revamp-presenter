@@ -30,6 +30,25 @@ test("US-013-AC3: Arabic runs compute to direction rtl in the Arabic font", asyn
   const style = await arabic.evaluate((el) => ({ dir: getComputedStyle(el).direction, font: getComputedStyle(el).fontFamily }));
   expect(style.dir).toBe("rtl");
   expect(style.font).toContain("Scheherazade New");
+  // The bundled face is loaded, and the run is drawn with it: the same text set in the fallback
+  // alone measures differently.
+  const drawn = await arabic.evaluate(async (el) => {
+    await document.fonts.ready;
+    const faces = Array.from(document.fonts).filter((f) => f.family.replace(/"/g, "") === "Scheherazade New");
+    const width = (family: string) => {
+      const probe = el.cloneNode(true) as HTMLElement;
+      probe.style.fontFamily = family;
+      probe.style.position = "absolute";
+      probe.style.whiteSpace = "nowrap";
+      el.parentElement!.appendChild(probe);
+      const w = probe.getBoundingClientRect().width;
+      probe.remove();
+      return w;
+    };
+    const asShown = width(getComputedStyle(el).fontFamily);
+    return { loaded: faces.some((f) => f.status === "loaded"), differsFromFallback: Math.abs(asShown - width("serif")) > 1 };
+  });
+  expect(drawn).toEqual({ loaded: true, differsFromFallback: true });
   expect(consoleErrors).toEqual([]);
 });
 

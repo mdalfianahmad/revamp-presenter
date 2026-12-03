@@ -107,6 +107,14 @@ mod tests {
     }
 
     #[test]
+    fn us_016_ac2_copies_go_to_the_pdfs_folder_under_app_data() {
+        // US-016-AC2
+        let app = started_app();
+        let store = app.state::<presenter_core::pdf_store::PdfStore>();
+        assert_eq!(store.dir(), &app.path().app_data_dir().unwrap().join("pdfs"));
+    }
+
+    #[test]
     fn us_018_ac2_reading_a_name_the_store_did_not_make_is_refused() {
         // US-018-AC2
         let app = started_app();
