@@ -17,3 +17,5 @@ Pure logic stays in `src-tauri/core/` and has no OS-specific code.
 ## Linux (CI and build sessions only)
 
 The Tauri crate needs these system packages to build and test on Ubuntu: `libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev`, plus `xvfb` for the real-runtime window test. The spikes in `spikes/c-window-capture` additionally need `libpipewire-0.3-dev libxcb1-dev libxrandr-dev libdbus-1-dev libegl-dev libgbm-dev libclang-dev` and a window manager under Xvfb (`openbox`).
+
+Session 7 follow-up: `src-tauri/tests/us_027_system_browser.rs` needs `xdg-open` and `xdg-mime` (package `xdg-utils`, present on the Ubuntu CI runner; installed by hand in the cloud sandbox with `apt-get install -y --no-install-recommends xdg-utils`). Without them the test fails; it never skips.

@@ -50,3 +50,11 @@ harness = false
 [[test]]
 name = "us_040_idle_screen"
 harness = false
+
+[[test]]
+name = "us_027_system_browser"
+harness = false
+
+[[test]]
+name = "us_025_audience_viewport"
+harness = false
