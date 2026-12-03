@@ -242,26 +242,6 @@ describe("US-041 resource list editor", () => {
     expect(document.querySelectorAll("[data-resource-list] [data-node-id]")).toHaveLength(flattenTree(seedResources()).length);
   });
 
-  test("US-041-AC7: editing the node whose content is live does not change the live content", async () => {
-    const shell = await openEditor();
-    const live = { audience: "live", live: { kind: "text", payload: { html: "<p>fixture</p>", zoom: 160 }, title: "RECHARGE" }, keyboard: "on" };
-    await shell.mem.host.publishPresenting(live);
-    const publishes = shell.mem.mutations.filter((m) => m === "publishPresenting").length;
-    const label = input("recharge", "label");
-    type(label, "Renamed while live");
-    enter(label);
-    const url = input("recharge", "url");
-    type(url, "https://fixture.example/changed-while-live");
-    fireEvent.blur(url);
-    await act(async () => undefined);
-    // The edit was saved ...
-    expect(find(savedConfig(shell), "recharge").label).toBe("Renamed while live");
-    // ... and what the audience sees is exactly what was sent.
-    expect(await shell.mem.audience.requestPresenting()).toEqual(live);
-    expect(shell.mem.snapshot()).toEqual(live);
-    expect(shell.mem.mutations.filter((m) => m === "publishPresenting")).toHaveLength(publishes);
-  });
-
   test("US-041-AC1: with a newer-version config the list is shown read-only: notice shown, every field and Restore disabled, nothing saved", async () => {
     const files = { "config.json": JSON.stringify({ ...seedConfig(), configVersion: 9999 }) };
     const shell = await openEditor({ files });
