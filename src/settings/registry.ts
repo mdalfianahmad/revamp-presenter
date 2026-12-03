@@ -14,6 +14,7 @@ import { AboutCard } from "./cards/about/AboutCard";
 import { PdfCard } from "./cards/pdf/PdfCard";
 import { DisplayCard } from "./cards/display/DisplayCard";
 import { ResourcesCard } from "./cards/resources/ResourcesCard";
+import { OfflineCard } from "./cards/offline/OfflineCard";
 
 export interface SettingsCardDef {
   id: string;
@@ -28,6 +29,8 @@ export const settingsCards: SettingsCardDef[] = [
   { id: "about", order: 900, component: AboutCard },
   // Session 5: slide PDF slots.
   { id: "pdf", order: 300, component: PdfCard },
+  // Session 6: Prepare for offline.
+  { id: "offline", order: 400, component: OfflineCard },
 ];
 
 export function orderedSettingsCards(): SettingsCardDef[] {
