@@ -58,6 +58,8 @@ describe("US-023 text mode", () => {
   test("US-023-AC4: the live content keeps the text mode it was sent with; switching the host control does not change it", async () => {
     const shell = await renderQuranShell({ edit: (c) => (c.quran.lastSurah = 112) });
     await openQuranFromRail();
+    // Wait until "Send to screen" has finished mounting (its press handler is set in an effect).
+    await waitFor(() => expect(document.querySelector<HTMLButtonElement>('[data-rail="present"]')?.disabled).toBe(false));
     clickButton("Send to screen");
     const sent = structuredClone(liveQuran(shell.published)!);
     expect(sent.payload.textMode).toBe("ar+tr");

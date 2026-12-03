@@ -14,6 +14,13 @@ const zoomLabel = () => document.querySelector("[data-text-zoom]")?.textContent;
 const smaller = () => screen.getByRole("button", { name: "Smaller text" }) as HTMLButtonElement;
 const larger = () => screen.getByRole("button", { name: "Larger text" }) as HTMLButtonElement;
 const body = () => document.querySelector<HTMLElement>("[data-text-body]")!;
+/**
+ * Synchronisation only (orchestrator ruling E2): wait until the view's "Send to screen" has
+ * finished mounting. Its press handler is set in an effect; a click that lands after the commit
+ * but before React runs that effect does nothing (seen under full-suite load). The rail Present
+ * button is enabled by the same effect pass, so once it is enabled the press handler is set.
+ */
+const sendMounted = () => waitFor(() => expect(document.querySelector<HTMLButtonElement>('[data-rail="present"]')?.disabled).toBe(false));
 
 async function openText(defaultZoom = 160, json = TEXT_ONLY_JSON, render?: "text") {
   const shell = await renderPagesShell({
@@ -88,6 +95,7 @@ describe("US-013 text view", () => {
 
   test("US-013-AC4: a page forced to text sends its text (no slide images in the payload)", async () => {
     const { mem } = await openText(160, DOA_JSON, "text");
+    await sendMounted();
     act(() => fireEvent.click(screen.getByRole("button", { name: "Send to screen" })));
     const live = (mem.snapshot() as { live: { kind: string; payload: { html: string } } }).live;
     expect(live.kind).toBe("text");
@@ -96,6 +104,7 @@ describe("US-013 text view", () => {
 
   test("US-013-AC5: changing zoom in the host view after sending does not change the live zoom", async () => {
     const { mem, published } = await openText(160);
+    await sendMounted();
     act(() => fireEvent.click(screen.getByRole("button", { name: "Send to screen" })));
     const sent = published.length;
     act(() => fireEvent.click(larger()));
