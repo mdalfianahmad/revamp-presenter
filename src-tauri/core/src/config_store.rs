@@ -13,8 +13,8 @@
 
 use serde_json::Value;
 use std::fs;
-use std::io;
-use std::path::{Path, PathBuf};
+use std::io::{self, Write};
+use std::path::PathBuf;
 use std::sync::Mutex;
 
 pub const CONFIG_FILE: &str = "config.json";
@@ -55,24 +55,6 @@ impl std::fmt::Display for SaveError {
     }
 }
 
-/// Write `bytes` to a temporary file next to `path`, call `between` (a test hook that can
-/// simulate a kill: returning `Err` stops before the rename), then rename over `path`.
-pub fn write_atomic_with(path: &Path, bytes: &[u8], between: &dyn Fn() -> io::Result<()>) -> io::Result<()> {
-    let dir = path.parent().unwrap_or_else(|| Path::new("."));
-    let tmp = dir.join(TEMP_FILE);
-    fs::write(&tmp, bytes)?;
-    if let Err(e) = between() {
-        // Killed before the rename: the temporary file may remain, `path` is untouched.
-        return Err(e);
-    }
-    fs::rename(&tmp, path)
-}
-
-/// Temp-file-then-rename write.
-pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    write_atomic_with(path, bytes, &|| Ok(()))
-}
-
 fn version_of(text: &str) -> Option<Option<i64>> {
     match serde_json::from_str::<Value>(text) {
         Ok(Value::Object(map)) => Some(map.get("configVersion").and_then(Value::as_i64)),
@@ -80,14 +62,33 @@ fn version_of(text: &str) -> Option<Option<i64>> {
     }
 }
 
+/// A point inside `ConfigStore::save` where a test can stop the write, as if the process were
+/// killed there (US-002-AC2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SaveStep {
+    /// Half of the new bytes are in the temporary file.
+    TempHalfWritten,
+    /// All new bytes are in the temporary file and synced; the rename has not happened.
+    TempWritten,
+}
+
+type StepHook = Box<dyn Fn(SaveStep) -> io::Result<()> + Send + Sync>;
+
 pub struct ConfigStore {
     dir: PathBuf,
     lock: Mutex<()>,
+    step_hook: Option<StepHook>,
 }
 
 impl ConfigStore {
     pub fn new(dir: PathBuf) -> Self {
-        ConfigStore { dir, lock: Mutex::new(()) }
+        ConfigStore { dir, lock: Mutex::new(()), step_hook: None }
+    }
+
+    /// A store whose `save` calls `hook` at each `SaveStep`; an `Err` from the hook stops the save
+    /// there, as a killed process would. Tests only.
+    pub fn with_step_hook(dir: PathBuf, hook: impl Fn(SaveStep) -> io::Result<()> + Send + Sync + 'static) -> Self {
+        ConfigStore { dir, lock: Mutex::new(()), step_hook: Some(Box::new(hook)) }
     }
 
     pub fn path(&self) -> PathBuf {
@@ -134,8 +135,31 @@ impl ConfigStore {
             }
         }
         fs::create_dir_all(&self.dir)?;
-        write_atomic(&self.path(), text.as_bytes())?;
+        self.write_temp_then_rename(text.as_bytes())?;
         Ok(())
+    }
+
+    fn step(&self, at: SaveStep) -> io::Result<()> {
+        match &self.step_hook {
+            Some(hook) => hook(at),
+            None => Ok(()),
+        }
+    }
+
+    /// Write `bytes` to `config.json.tmp` in the same folder, fsync it, then rename it over
+    /// `config.json`. `config.json` is never opened for writing, so a kill at any point leaves it
+    /// byte-identical (AC2). A leftover temporary file is truncated by the next save.
+    fn write_temp_then_rename(&self, bytes: &[u8]) -> io::Result<()> {
+        let tmp = self.dir.join(TEMP_FILE);
+        let mut file = fs::File::create(&tmp)?;
+        let half = bytes.len() / 2;
+        file.write_all(&bytes[..half])?;
+        self.step(SaveStep::TempHalfWritten)?;
+        file.write_all(&bytes[half..])?;
+        file.sync_all()?;
+        drop(file);
+        self.step(SaveStep::TempWritten)?;
+        fs::rename(&tmp, self.path())
     }
 }
 
@@ -145,10 +169,10 @@ mod tests {
     // core/tests/us_002_config_store.rs). Also the contract test for the `serde_json`
     // dependency of `core`: it parses and writes JSON through the store.
 
-    use super::{write_atomic_with, ConfigStore, LoadOutcome, SaveError};
+    use super::{ConfigStore, LoadOutcome, SaveError, SaveStep};
     use std::fs;
     use std::path::PathBuf;
-    use std::sync::Arc;
+    use std::sync::{Arc, Mutex};
 
     fn temp_dir(name: &str) -> PathBuf {
         let nanos = std::time::SystemTime::now()
@@ -172,48 +196,93 @@ mod tests {
         assert_eq!(fs::read_to_string(dir.join("config.json")).unwrap(), "{\"configVersion\":7}");
     }
 
-    #[test]
-    fn us_002_ac2_killed_write_leaves_previous_file_byte_identical() {
-        // US-002-AC2
-        let dir = temp_dir("ac2");
+    fn names_in(dir: &std::path::Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    /// `ConfigStore::save` killed at `step`: `config.json` stays byte-identical, and a later load
+    /// reads the previous content.
+    fn killed_save_leaves_previous_file(step: SaveStep, name: &str) {
+        let dir = temp_dir(name);
         let path = dir.join("config.json");
         let before = b"{\"configVersion\":7,\"a\":1}\n".to_vec();
         fs::write(&path, &before).unwrap();
-        // The write is killed after the temp file is written, before the rename.
-        let result = write_atomic_with(&path, b"{\"configVersion\":7,\"a\":2}", &|| {
-            Err(std::io::Error::other("killed"))
+        let reached = Arc::new(Mutex::new(Vec::new()));
+        let log = reached.clone();
+        let store = ConfigStore::with_step_hook(dir.clone(), move |at| {
+            log.lock().unwrap().push(at);
+            if at == step {
+                Err(std::io::Error::other("killed"))
+            } else {
+                Ok(())
+            }
         });
-        assert!(result.is_err());
+        let new_text = format!("{{\"configVersion\":7,\"a\":2,\"pad\":\"{}\"}}", "x".repeat(10_000));
+        let result = store.save(&new_text, KNOWN);
+        assert!(result.is_err(), "the killed save reports an error");
+        assert!(reached.lock().unwrap().contains(&step), "save reached {step:?}: {:?}", reached.lock().unwrap());
         assert_eq!(fs::read(&path).unwrap(), before, "config.json must be byte-identical");
-        // A later load still reads the previous content.
-        let store = ConfigStore::new(dir);
         assert_eq!(
-            store.load().unwrap(),
+            ConfigStore::new(dir.clone()).load().unwrap(),
             LoadOutcome::Text(String::from_utf8(before).unwrap())
         );
+        // The next save (the app restarted) succeeds over the leftover temporary file.
+        ConfigStore::new(dir.clone()).save("{\"configVersion\":7,\"a\":3}", KNOWN).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "{\"configVersion\":7,\"a\":3}");
+        assert_eq!(names_in(&dir), vec!["config.json".to_string()]);
     }
 
     #[test]
-    fn us_002_ac2_save_goes_through_a_temporary_file_in_the_same_folder() {
+    fn us_002_ac2_save_killed_while_writing_the_temp_file_leaves_previous_file_byte_identical() {
+        // US-002-AC2
+        killed_save_leaves_previous_file(SaveStep::TempHalfWritten, "ac2half");
+    }
+
+    #[test]
+    fn us_002_ac2_save_killed_before_the_rename_leaves_previous_file_byte_identical() {
+        // US-002-AC2
+        killed_save_leaves_previous_file(SaveStep::TempWritten, "ac2full");
+    }
+
+    #[test]
+    fn us_002_ac2_save_writes_a_temporary_file_and_renames_it_over_config_json() {
         // US-002-AC2
         let dir = temp_dir("ac2tmp");
         let path = dir.join("config.json");
-        let seen = std::cell::RefCell::new(Vec::new());
-        write_atomic_with(&path, b"{\"configVersion\":7}", &|| {
-            let mut names: Vec<String> = fs::read_dir(&dir)
-                .unwrap()
-                .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        let before = "{\"configVersion\":7,\"a\":1}";
+        fs::write(&path, before).unwrap();
+        let new_text = "{\"configVersion\":7,\"a\":2}";
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let (log, at_dir) = (seen.clone(), dir.clone());
+        let store = ConfigStore::with_step_hook(dir.clone(), move |step| {
+            // At each step: what config.json holds, and the other files with their content.
+            let target = fs::read_to_string(at_dir.join("config.json")).unwrap();
+            let others: Vec<(String, String)> = names_in(&at_dir)
+                .into_iter()
+                .filter(|n| n != "config.json")
+                .map(|n| {
+                    let text = fs::read_to_string(at_dir.join(&n)).unwrap();
+                    (n, text)
+                })
                 .collect();
-            names.sort();
-            seen.borrow_mut().push(names);
+            log.lock().unwrap().push((step, target, others));
             Ok(())
-        })
-        .unwrap();
-        let during = seen.borrow()[0].clone();
-        assert!(!during.contains(&"config.json".to_string()), "target not written directly: {during:?}");
-        assert_eq!(during.len(), 1, "exactly one temporary file existed: {during:?}");
-        let after: Vec<String> = fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
-        assert_eq!(after, vec!["config.json".to_string()], "temp file renamed away");
+        });
+        store.save(new_text, KNOWN).unwrap();
+        let seen = seen.lock().unwrap();
+        let steps: Vec<SaveStep> = seen.iter().map(|(s, _, _)| *s).collect();
+        assert_eq!(steps, vec![SaveStep::TempHalfWritten, SaveStep::TempWritten], "save went through both steps");
+        let (_, target, others) = &seen[1];
+        assert_eq!(target, before, "config.json untouched until the rename");
+        assert_eq!(others.len(), 1, "exactly one temporary file: {others:?}");
+        assert_eq!(others[0].1, new_text, "the temporary file holds the whole new text");
+        assert_eq!(fs::read_to_string(&path).unwrap(), new_text);
+        assert_eq!(names_in(&dir), vec!["config.json".to_string()], "temp file renamed away");
     }
 
     #[test]
