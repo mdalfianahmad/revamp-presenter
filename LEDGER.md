@@ -3,10 +3,11 @@
 Regenerate after every merge with:
 `python3 scripts/coverage_check.py PRD.md tests src src-tauri`
 
-Checksum as of 3 December 2026: 93 of 288 criteria covered (after session 3). 25 are `[manual]` and are tracked in `docs/MANUAL-CHECKS.md`, not here.
+Checksum as of 3 December 2026: 112 of 288 criteria covered (after session 4). 25 are `[manual]` and are tracked in `docs/MANUAL-CHECKS.md`, not here.
 
 | Session | PR | Merged | Criteria closed | Open |
 |---|---|---|---|---|
 | 1 | [#1](https://github.com/mdalfianahmad/revamp-presenter/pull/1) | 2026-12-03 | 18: US-001-AC1–AC3, US-004-AC1–AC6, US-005-AC3–AC5, US-006-AC1–AC6 | US-001-AC4 (session 3); manual: US-001-AC5, US-001-AC6, US-005-AC1, US-005-AC2, US-005-AC6 |
 | 2 | [#2](https://github.com/mdalfianahmad/revamp-presenter/pull/2) | 2026-12-03 | 35: US-002-AC1–AC7, US-003-AC1–AC4, US-007-AC1–AC4, US-008-AC1–AC5, US-009-AC1–AC4, US-010-AC1–AC4, US-041-AC1–AC6, US-041-AC8 | US-009-AC5 (session 5); US-010-AC5, US-041-AC7 (session 3); manual: US-003-AC5, US-007-AC5 |
 | 3 | [#3](https://github.com/mdalfianahmad/revamp-presenter/pull/3) | 2026-12-03 | 40: US-028-AC2–AC6, AC8, US-029-AC1–AC6, US-030-AC1–AC7, US-031-AC1–AC5, US-032-AC1–AC4, US-033-AC1, AC2, AC4–AC6, US-049-AC1–AC4, US-001-AC4, US-010-AC5, US-041-AC7 | US-028-AC1, US-028-AC7 (session 8); US-033-AC3 (session 7); manual: US-033-AC7 |
+| 4 | [#4](https://github.com/mdalfianahmad/revamp-presenter/pull/4) | 2026-12-03 | 19: US-034, US-035, US-036, US-040 automated criteria | manual: US-034-AC5, US-034-AC6, US-036-AC5, US-036-AC6 |
