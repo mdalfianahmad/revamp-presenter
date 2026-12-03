@@ -41,3 +41,7 @@ harness = false
 [[test]]
 name = "us_049_min_window_size"
 harness = false
+
+[[test]]
+name = "us_036_audience_window"
+harness = false
