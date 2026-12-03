@@ -10,6 +10,3 @@ playwright-report/
 .env
 .env.*
 *.key
-dist-contract/
-spikes/*/gen/
-spikes/*/capture.png
