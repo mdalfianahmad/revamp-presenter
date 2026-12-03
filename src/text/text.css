@@ -1,0 +1,76 @@
+/* Text view (design/Main.dc.html "doc" section). */
+.text-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--color-border);
+}
+.text-view__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.text-view__note {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+.text-view__spacer {
+  flex: 1;
+}
+.text-view__zoom {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.text-view__zoom:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.text-view__zoom-label {
+  font-size: 14px;
+  width: 52px;
+  text-align: center;
+}
+.text-view__article {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 36px 0;
+  display: flex;
+  justify-content: center;
+}
+.text-view__body {
+  line-height: 1.6;
+  color: var(--color-text-soft);
+}
+/* Each block takes its direction from its own text: an Arabic block reads right to left. */
+.text-view__body :is(p, h1, h2, h3, h4, h5, h6, li, blockquote) {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+.text-view__body h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.9em;
+  line-height: 1.15;
+  color: var(--color-text);
+}
+.text-view__body span[lang="ar"] {
+  direction: rtl;
+  unicode-bidi: isolate;
+  font-family: var(--font-arabic);
+  font-size: 1.3em;
+}
+.text-view__body img {
+  max-width: 100%;
+  height: auto;
+}
