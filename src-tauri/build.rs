@@ -22,6 +22,11 @@ fn main() {
             "cache_state_get",
             "cache_state_put",
             "open_external",
+            "sunnah_open",
+            "sunnah_set_bounds",
+            "sunnah_set_visible",
+            "sunnah_set_script",
+            "sunnah_close",
         ]),
     ))
     .expect("failed to run tauri-build");

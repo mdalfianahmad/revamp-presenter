@@ -119,7 +119,7 @@ export function seedConfig(): AppConfig {
     text: { defaultZoom: 160 },
     quran: { textMode: "ar+tr", lastJuz: 1, bookmark: null },
     pdf: { slots: {} },
-    sunnah: { url: "https://sunnah.com", hideSelectors: [], allowedHosts: ["sunnah.com"] },
+    sunnah: { url: "https://sunnah.com", hideSelectors: ["#nav-sticky", ".crumbs", "#sidePanel", ".sidePanelContainer", ".banner", "#banner", "#footer", "footer"], allowedHosts: ["sunnah.com"] },
     updates: { checkOnStart: true },
   };
 }

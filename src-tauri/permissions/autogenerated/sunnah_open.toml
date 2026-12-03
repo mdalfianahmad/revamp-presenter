@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sunnah-open"
+description = "Enables the sunnah_open command without any pre-configured scope."
+commands.allow = ["sunnah_open"]
+
+[[permission]]
+identifier = "deny-sunnah-open"
+description = "Denies the sunnah_open command without any pre-configured scope."
+commands.deny = ["sunnah_open"]

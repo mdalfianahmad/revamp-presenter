@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow, Window } from "@tauri-apps/api/window";
+import type { SunnahEvent, SunnahSurfaceSpec, SurfaceBounds, WindowCapture } from "./bridge";
 import type { AudienceBridge, AudienceViewport, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot } from "./bridge";
 import { fetchBundled } from "./bundled";
 
@@ -11,6 +12,21 @@ export const PRESENTING_EVENT = "presenting://state";
 
 /** Must equal `AUDIENCE_CLOSED_EVENT` in `src-tauri/src/windows.rs`. */
 export const AUDIENCE_CLOSED_EVENT = "audience://closed-by-user";
+
+/** Session 8: must equal `SUNNAH_EVENT` in `src-tauri/src/sunnah.rs`. */
+export const SUNNAH_EVENT = "sunnah://event";
+
+/**
+ * Session 8: `screenshot_capture` answers raw bytes: one line of JSON (everything in
+ * `WindowCapture` but the PNG), a newline, then the PNG.
+ */
+async function captureWindow(): Promise<WindowCapture> {
+  const raw = new Uint8Array(await invoke<ArrayBuffer>("screenshot_capture"));
+  const cut = raw.indexOf(0x0a);
+  if (cut === -1) throw new Error("SHOT-CAPTURE: the capture answer has no header");
+  const head = JSON.parse(new TextDecoder().decode(raw.subarray(0, cut))) as Omit<WindowCapture, "png">;
+  return { ...head, png: raw.slice(cut + 1) };
+}
 
 /** Session 7: must equal `AUDIENCE_LABEL` in `src-tauri/core/src/windows.rs`. */
 export const AUDIENCE_WINDOW_LABEL = "audience";
@@ -71,5 +87,16 @@ export function createTauriHostBridge(): HostBridge {
     },
     // Session 7: `src-tauri/src/open_external.rs`, host window only; https links only.
     openExternal: (url: string) => invoke<void>("open_external", { url }),
+    // Session 8: `src-tauri/src/sunnah.rs`, host window only. The surface itself gets no IPC.
+    sunnahOpen: ({ url, bounds, script, allowedHosts, visible }: SunnahSurfaceSpec) =>
+      invoke<void>("sunnah_open", { url, ...bounds, script, allowedHosts, visible }),
+    sunnahSetBounds: ({ x, y, width, height }: SurfaceBounds) => invoke<void>("sunnah_set_bounds", { x, y, width, height }),
+    sunnahSetVisible: (visible: boolean) => invoke<void>("sunnah_set_visible", { visible }),
+    sunnahSetScript: (script: string) => invoke<void>("sunnah_set_script", { script }),
+    sunnahClose: () => invoke<void>("sunnah_close"),
+    onSunnahEvent: (listener: (event: SunnahEvent) => void) => listen<SunnahEvent>(SUNNAH_EVENT, (e) => listener(e.payload)),
+    // Session 8: `src-tauri/src/screenshot.rs`, host window only. The PNG goes as a raw IPC body.
+    captureWindow,
+    clipboardWritePng: (png: Uint8Array) => invoke<void>("clipboard_write_png", png),
   });
 }

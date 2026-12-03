@@ -20,7 +20,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 # Every runtime dependency here must be listed in docs/TARGETS.md with its contract test
 # (enforced by tests/repo/targets.test.ts, US-004-AC6).
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["unstable"] }
 serde_json = "1"
 core = { path = "core" }
 ureq = { version = "3.5.2", features = ["platform-verifier"] }
@@ -57,4 +57,8 @@ harness = false
 
 [[test]]
 name = "us_025_audience_viewport"
+harness = false
+
+[[test]]
+name = "us_037_sunnah_surface"
 harness = false

@@ -7,7 +7,7 @@ CLAUDE.md: OS-specific code (anything under `#[cfg(target_os = ...)]`, `#[cfg(wi
 | `src-tauri/src/main.rs` | Windows | `windows_subsystem = "windows"` in release builds (no console window) | Session 1 (generator) |
 | `src/platform/tauri.ts` | all (Tauri only) | The only TypeScript module that imports `@tauri-apps/*` | Session 1 |
 | `src-tauri/src/windows.rs` | macOS, Windows | Audience window placement; macOS `set_simple_fullscreen`, Windows and Linux `set_fullscreen_on_monitor`, chosen with `#[cfg(target_os = "macos")]` (SPIKES.md (d)). Also lists monitors (all platforms) | Session 4 |
-| `src-tauri/src/sunnah.rs` | all | Child webview for sunnah.com, `tauri/unstable` (SPIKES.md (b)) | Session 8 (planned) |
+| `src-tauri/src/sunnah.rs` | all | Child webview for sunnah.com, `tauri/unstable` (SPIKES.md (b)); fallback owned window (`parent`: owner window on Windows, child window on macOS, transient on Linux). No `#[cfg(target_os)]` of its own | Session 8 |
 | `src-tauri/src/screenshot.rs` | macOS, Windows | Own-window capture with `xcap`; macOS Screen Recording permission (SPIKES.md (c)) | Session 8 (planned) |
 | `src-tauri/src/open_folder.rs` | macOS, Windows, Linux | Opens the log folder in the OS file manager: `open` (macOS), `explorer` (Windows), `xdg-open` (Linux), chosen with `#[cfg(target_os)]` | Session 2 |
 | `src-tauri/src/open_external.rs` | macOS, Windows, Linux | Opens an https link in the system browser: `open` (macOS), `explorer` (Windows), `xdg-open` (Linux), chosen with `#[cfg(target_os)]` | Session 7 |

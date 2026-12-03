@@ -24,6 +24,11 @@
     "allow-cache-stats",
     "allow-cache-state-get",
     "allow-cache-state-put",
-    "allow-open-external"
+    "allow-open-external",
+    "allow-sunnah-open",
+    "allow-sunnah-set-bounds",
+    "allow-sunnah-set-visible",
+    "allow-sunnah-set-script",
+    "allow-sunnah-close"
   ]
 }
