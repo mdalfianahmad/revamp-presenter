@@ -5,7 +5,7 @@
  * recorded in config only once the copy is complete (AC2). Picking never touches presenting
  * state: what is live stays as sent (AC4).
  */
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useHostBridge } from "../../../app/shell/bridge-context";
 import { useConfigState, useConfigStore } from "../../../config/react";
 import type { PdfSlot } from "../../../config/schema";
@@ -32,12 +32,33 @@ async function readablePdf(bytes: Uint8Array): Promise<boolean> {
   }
 }
 
+/**
+ * Open the OS file dialog filtered to PDFs. The `<input type="file">` is made for this one pick
+ * and put outside the Settings view, so it is never a hidden control inside Settings
+ * (US-040-AC7 checks that every Settings control can be reached).
+ */
+function choosePdf(slot: PdfSlot, onFile: (file: File) => void) {
+  document.querySelectorAll("input[data-pdf-picker]").forEach((old) => old.remove());
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = PDF_ACCEPT;
+  input.hidden = true;
+  input.setAttribute("data-pdf-picker", slot);
+  input.addEventListener("change", () => {
+    const file = input.files?.[0];
+    input.remove();
+    if (file) onFile(file);
+  });
+  input.addEventListener("cancel", () => input.remove());
+  document.body.appendChild(input);
+  input.click();
+}
+
 function SlotRow({ slot, onError }: { slot: PdfSlot; onError(slot: PdfSlot, message: string | null): void }) {
   const bridge = useHostBridge();
   const store = useConfigStore();
   const logger = useLogger();
   const { config, readOnly } = useConfigState();
-  const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const record = config.pdf.slots[slot];
   const label = slotLabel(config.resources, slot);
@@ -70,20 +91,12 @@ function SlotRow({ slot, onError }: { slot: PdfSlot; onError(slot: PdfSlot, mess
           {record ? fillMessage(S.file, { name: record.originalName, date: formatPicked(record.picked) }) : S.empty}
         </span>
       </span>
-      <input
-        ref={input}
-        type="file"
-        accept={PDF_ACCEPT}
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (!file) return;
-          setBusy(true);
-          void picked(file).finally(() => setBusy(false));
-        }}
-      />
-      <button type="button" className="pdf-card__choose" aria-label={`${S.choose} ${label}`} disabled={readOnly || busy} onClick={() => input.current?.click()}>
+      <button type="button" className="pdf-card__choose" aria-label={`${S.choose} ${label}`} disabled={readOnly || busy} onClick={() =>
+          choosePdf(slot, (file) => {
+            setBusy(true);
+            void picked(file).finally(() => setBusy(false));
+          })
+        }>
         {S.choose}
       </button>
     </div>

@@ -3,7 +3,6 @@
  * is loaded on first use; its worker is bundled (`?url`), never fetched from a CDN. Contract
  * tests: `tests/contract/us-004-pdf.spec.ts` and `tests/browser/us-017-pdf.spec.ts`.
  */
-import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import type { PdfDoc } from "./engine";
 import { PDF_IMAGE } from "./limits";
 
@@ -11,10 +10,7 @@ type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 let library: Promise<PdfJs> | null = null;
 
 function load(): Promise<PdfJs> {
-  library ??= import("pdfjs-dist/legacy/build/pdf.mjs").then((pdfjs) => {
-    pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-    return pdfjs;
-  });
+  library ??= import("./pdfjs-lib").then((lib) => lib.pdfjs);
   return library;
 }
 

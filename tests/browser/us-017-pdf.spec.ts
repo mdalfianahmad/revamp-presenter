@@ -12,7 +12,9 @@ async function pickAndOpen(page: Page, file: string, viewport = { width: 1280, h
   await page.setViewportSize(viewport);
   await page.goto("/");
   await page.locator('[data-rail="settings"]').click();
-  await page.locator('[data-pdf-slot="remind"] input[type="file"]').setInputFiles(`${FIXTURES}/${file}`);
+  const chooser = page.waitForEvent("filechooser");
+  await page.locator('[data-pdf-slot="remind"] button').click();
+  await (await chooser).setFiles(`${FIXTURES}/${file}`);
   await expect(page.locator('[data-pdf-slot="remind"] [data-pdf-slot-file]')).toContainText(file, { timeout: 20_000 });
   await page.locator('[data-rail="home"]').click();
   await page.getByRole("button", { name: "REVAMP" }).click();
@@ -105,7 +107,9 @@ test("US-017-AC3: Send to screen sends kind pdf with the slot, the page shown an
 test("US-016-AC3: a file that is not a PDF is refused in the bundle and the slot keeps [choose .pdf]", async ({ page }) => {
   await page.goto("/");
   await page.locator('[data-rail="settings"]').click();
-  await page.locator('[data-pdf-slot="remind"] input[type="file"]').setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7 this is not really a pdf") });
+  const chooser = page.waitForEvent("filechooser");
+  await page.locator('[data-pdf-slot="remind"] button').click();
+  await (await chooser).setFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7 this is not really a pdf") });
   await expect(page.locator('[data-card="pdf"] [role="alert"]')).toHaveText("This file is not a PDF the app can open. Code PDF-INVALID.", { timeout: 20_000 });
   await expect(page.locator('[data-pdf-slot="remind"] [data-pdf-slot-file]')).toHaveText("[choose .pdf]");
 });

@@ -19,7 +19,10 @@ async function openSettings() {
 }
 
 async function pick(slot: string, name: string, bytes: Uint8Array) {
-  const input = slotRow(slot).querySelector<HTMLInputElement>('input[type="file"]')!;
+  fireEvent.click(slotRow(slot).querySelector("button")!);
+  // The picker input is made for this pick, outside the Settings view.
+  const input = document.querySelector<HTMLInputElement>(`body > input[type="file"][data-pdf-picker="${slot}"]`)!;
+  expect(input.closest('[data-view="settings"]')).toBeNull();
   const file = new File([bytes as Uint8Array<ArrayBuffer>], name, { type: "application/pdf" });
   await act(async () => {
     fireEvent.change(input, { target: { files: [file] } });
@@ -37,8 +40,13 @@ describe("US-016 pick a slide PDF", () => {
     expect(slotRow("remind").querySelector("[data-pdf-slot-file]")?.textContent).toBe("[choose .pdf]");
     expect(slotRow("btb-dua").querySelector("[data-pdf-slot-file]")?.textContent).toBe("[choose .pdf]");
     expect(slotRow("btb-zikir").querySelector("[data-pdf-slot-file]")?.textContent).toBe("Zikir week 48.pdf · 30 Nov 2026");
-    for (const r of rows) expect(r.querySelector<HTMLInputElement>('input[type="file"]')?.accept).toBe(".pdf,application/pdf");
     expect(card().querySelectorAll("button")).toHaveLength(3);
+    // No hidden control inside Settings; "Choose…" opens a picker filtered to PDFs.
+    expect(card().querySelectorAll("input")).toHaveLength(0);
+    act(() => void fireEvent.click(slotRow("btb-dua").querySelector("button")!));
+    const picker = document.querySelector<HTMLInputElement>('input[data-pdf-picker="btb-dua"]')!;
+    expect(picker.type).toBe("file");
+    expect(picker.accept).toBe(".pdf,application/pdf");
   });
 
   test("US-016-AC2: picking a file copies it into the store, then records the slot with the copy's name, the original name and the date", async () => {
