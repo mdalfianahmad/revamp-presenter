@@ -92,6 +92,9 @@ describe("US-017 PDF slide view", () => {
 
   test("US-017-AC4: a 100-page PDF opens and reaches page 100, and thumbnails render only once in view", async () => {
     await openRemind(100);
+    // Each thumbnail starts watching for itself in an effect, which can run after the commit
+    // that shows the counter (it did on CI for US-012-AC6): wait until all 100 watch.
+    await waitFor(() => expect(observed).toHaveLength(100));
     expect(thumbs()).toHaveLength(100);
     const loaded = () => thumbs().filter((t) => t.querySelector('[data-thumb-loaded="true"]')).length;
     expect(loaded()).toBe(0);

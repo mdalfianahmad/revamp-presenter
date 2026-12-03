@@ -172,6 +172,9 @@ describe("US-012 slides view", () => {
     await renderPagesShell({ items: [pageNode("h", URL_A)], pages: jsonPage(URL_A, body) });
     openItem("Page h");
     await waitFor(() => expect(counter()).toBe("1 / 100"));
+    // Each thumbnail starts watching for itself in an effect, which can run after the commit
+    // that shows the counter (it did on CI): wait until all 100 watch before scrolling.
+    await waitFor(() => expect(observed).toHaveLength(100));
     expect(thumbs()).toHaveLength(100);
     expect(thumbImages().filter((s) => s !== null)).toEqual([]);
     showThumbs([0, 1, 2, 3, 4, 5, 6, 7]);
