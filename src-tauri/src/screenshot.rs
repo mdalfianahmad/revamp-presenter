@@ -87,7 +87,7 @@ pub fn decode_png(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), String> {
 
 /// Set (to any value) in the environment of the app on macOS or Windows, the window capture is
 /// treated as failed, so the fallback runs. Only for the manual check of the fallback
-/// (`docs/MANUAL-CHECKS.md`, US-039-AC8); nothing in the app sets it.
+/// (`docs/MANUAL-CHECKS.md`, capture fallback steps); nothing in the app sets it.
 #[cfg_attr(target_os = "linux", allow(dead_code))]
 pub const FALLBACK_ONLY_ENV: &str = "REVAMP_CAPTURE_FALLBACK_ONLY";
 
