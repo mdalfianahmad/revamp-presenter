@@ -1,0 +1,175 @@
+/* Quran view (design/Main.dc.html "quran" section). */
+.quran-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.quran-view__bar,
+.quran-view__inputs,
+.quran-view__footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.quran-view__group {
+  display: flex;
+  border: 1px solid var(--color-teal-strong);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.quran-view__toggle {
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.quran-view__toggle[aria-pressed="true"] {
+  background: var(--color-teal);
+}
+.quran-view__translation,
+.quran-view__label,
+.quran-view__note {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+.quran-view__input {
+  flex: 0 0 240px;
+  height: 42px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px;
+}
+.quran-view__chips,
+.quran-view__matches {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.quran-view__chip {
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--color-teal-strong);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.quran-view__chip[aria-pressed="true"] {
+  background: var(--color-teal);
+}
+.quran-view__inline-error,
+.quran-view__error {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-danger);
+}
+.quran-view__title {
+  margin: 0;
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+}
+.quran-view__arabic-name {
+  font-family: var(--font-arabic);
+}
+.quran-view__list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.quran-view__heading {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  padding: 10px 4px 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+}
+.quran-view__verse {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  padding: 16px 20px;
+  border-radius: 14px;
+  border: 2px solid var(--color-border);
+  background: var(--color-surface);
+}
+.quran-view__verse[data-ticked="true"] {
+  border-color: var(--color-teal-soft);
+}
+.quran-view__check {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  accent-color: var(--color-teal-soft);
+}
+.quran-view__verse-body {
+  flex: 1;
+  min-width: 0;
+}
+.quran-view__verse-row {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+}
+.quran-view__ref {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+.quran-view__ar,
+.quran-view__basmalah {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-arabic);
+  font-size: 24px;
+  line-height: 1.7;
+}
+.quran-view__basmalah {
+  text-align: center;
+  margin-bottom: 6px;
+}
+.quran-view__tr {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-text-soft);
+}
+.quran-view__footer {
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--color-teal);
+}
+.quran-view__selection {
+  font-size: 15px;
+  font-weight: 700;
+}
+.quran-view__spacer {
+  flex: 1;
+}

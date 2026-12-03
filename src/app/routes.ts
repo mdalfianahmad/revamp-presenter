@@ -15,6 +15,7 @@ import type { ComponentType } from "react";
 import { HostShell } from "./shell/HostShell";
 import { PageView } from "../pages/PageView";
 import { PdfView } from "../pdf/PdfView";
+import { QuranView } from "../quran/QuranView";
 
 export const HOME_ROUTE_ID = "home";
 
@@ -31,6 +32,8 @@ export const routes: RouteDef[] = [
   // Session 5: resource pages (slides or text) and PDF slides.
   { id: "view:page", component: PageView },
   { id: "view:pdf", component: PdfView },
+  // Session 7: the Quran view (whole surah, juz, pick verses).
+  { id: "view:quran", component: QuranView },
 ];
 
 export function findRoute(id: string): RouteDef | undefined {
