@@ -97,7 +97,7 @@ describe("US-013-AC3 (sanitiser half): Arabic runs are marked right-to-left", ()
     const out = dom(sanitizePageHtml(DOA.html, DOA.images));
     const spans = Array.from(out.querySelectorAll('span[dir="rtl"][lang="ar"]'));
     expect(spans.length).toBeGreaterThan(5);
-    for (const s of spans) expect(s.textContent).toMatch(/^[؀-ۿﭐ-﷿ﹰ-﻿]/);
+    for (const s of spans) expect(s.textContent).toMatch(/^[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/);
     // Nothing Arabic is left outside a marked span.
     const outside = Array.from(out.querySelectorAll("*")).flatMap((e) =>
       Array.from(e.childNodes).filter((n) => n.nodeType === 3 && !(e.localName === "span" && e.getAttribute("lang") === "ar")).map((n) => n.nodeValue ?? ""),

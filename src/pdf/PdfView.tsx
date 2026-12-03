@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useHostBridge } from "../app/shell/bridge-context";
 import { useConfigState } from "../config/react";
 import type { PdfSlot } from "../config/schema";
-import { detailFromError } from "../log/errors";
+import { detailFromError, userMessage } from "../log/errors";
 import { useLogger } from "../log/react";
 import { viewAttrs } from "../nav/attrs";
 import { findNode } from "../nav/model";
@@ -110,27 +110,36 @@ export function PdfView() {
   const record = slot ? config.pdf.slots[slot] : undefined;
   const file = record?.file ?? null;
   const label = slot ? slotLabel(config.resources, slot) : (param ?? "");
-  const [shown, setShown] = useState<Shown>({ status: "loading" });
+  // The open result for `file`; anything older reads as loading (no reset inside the effect).
+  const [opened, setOpened] = useState<{ file: string; shown: Shown } | null>(null);
+  const none = !slot || !file;
+  const shown: Shown = none
+    ? { status: "error", code: "PDF-NONE", message: fillMessage(userMessage("PDF-NONE"), { slot: label }) }
+    : opened?.file === file
+      ? opened.shown
+      : { status: "loading" };
 
   useEffect(() => {
+    if (none) logger.report("PDF-NONE", { node: node?.id });
+    // Logged once per opening of an empty slot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [none, slot]);
+
+  useEffect(() => {
+    if (!slot || !file) return;
     let live = true;
     let doc: PdfDoc | null = null;
-    if (!slot || !file) {
-      setShown({ status: "error", code: "PDF-NONE", message: fillMessage(logger.report("PDF-NONE", { node: node?.id }), { slot: label }) });
-      return;
-    }
-    setShown({ status: "loading" });
     bridge
       .pdfRead(file)
       .then(openPdf)
       .then(
-        (opened) => {
-          doc = opened;
-          if (live) setShown({ status: "ready", doc: opened });
-          else opened.destroy();
+        (result) => {
+          doc = result;
+          if (live) setOpened({ file, shown: { status: "ready", doc: result } });
+          else result.destroy();
         },
         (e: unknown) => {
-          if (live) setShown({ status: "error", code: "PDF-MISSING", message: logger.report("PDF-MISSING", { ...detailFromError(e), node: slot }) });
+          if (live) setOpened({ file, shown: { status: "error", code: "PDF-MISSING", message: logger.report("PDF-MISSING", { ...detailFromError(e), node: slot }) } });
         },
       );
     return () => {

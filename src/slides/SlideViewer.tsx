@@ -34,14 +34,11 @@ export interface SlideViewerProps {
 /** A thumbnail's content, drawn once the thumbnail has scrolled into the strip's view. */
 function LazyThumb({ index, strip, render }: { index: number; strip: React.RefObject<HTMLDivElement | null>; render: (i: number) => ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [seen, setSeen] = useState(false);
+  // Without IntersectionObserver every thumbnail is drawn at once.
+  const [seen, setSeen] = useState(() => typeof IntersectionObserver === "undefined");
   useEffect(() => {
     const el = ref.current;
     if (seen || !el) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setSeen(true);
-      return;
-    }
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {

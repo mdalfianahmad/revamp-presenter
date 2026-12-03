@@ -57,22 +57,24 @@ export function PageView() {
   const node = found && found.type === "page" ? (found as PageNode) : undefined;
   const url = node?.url ?? "";
   const [attempt, setAttempt] = useState(0);
-  const [shown, setShown] = useState<Shown>({ status: "loading" });
+  // The result of the load for `key`; anything older reads as loading (no reset inside the effect).
+  const key = `${attempt}:${url}`;
+  const [result, setResult] = useState<{ key: string; shown: Shown } | null>(null);
+  const shown: Shown = result?.key === key ? result.shown : { status: "loading" };
 
   useEffect(() => {
     let live = true;
-    setShown({ status: "loading" });
-    loadPage(bridge, pageStoreFor(bridge), url).then((result) => {
+    loadPage(bridge, pageStoreFor(bridge), url).then((loaded) => {
       if (!live) return;
-      if (result.status === "ok") setShown({ status: "ok", page: result.page });
-      else setShown({ status: "error", code: result.code, message: logger.report(result.code, { ...result.detail, node: node?.id }), url });
+      if (loaded.status === "ok") setResult({ key, shown: { status: "ok", page: loaded.page } });
+      else setResult({ key, shown: { status: "error", code: loaded.code, message: logger.report(loaded.code, { ...loaded.detail, node: node?.id }), url } });
     });
     return () => {
       live = false;
     };
     // A new node, a changed link or Retry loads again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bridge, url, attempt]);
+  }, [bridge, key]);
 
   const kind = shown.status === "ok" ? chooseView(node?.render, shown.page) : null;
   const title = node?.label ?? "";
