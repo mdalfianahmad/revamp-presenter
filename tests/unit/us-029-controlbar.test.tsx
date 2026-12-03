@@ -162,8 +162,9 @@ describe("US-029 live control bar: host", () => {
   });
 
   test("US-029-AC4: Scroll and Zoom on the bar move and zoom the live text", async () => {
-    setTextMeasure(() => ({ viewport: 720, content: 3000 }));
     const shell = await renderPresentingShell({ seed: view(liveState("text")) });
+    // Registered after the preview's own measurer (jsdom has no layout), so it is the one used.
+    setTextMeasure(() => ({ viewport: 720, content: 3000 }));
     click("Scroll down");
     expect((snap(shell.mem).live!.payload as { scroll: number }).scroll * 2280).toBeCloseTo(180, 8);
     click("Scroll up");

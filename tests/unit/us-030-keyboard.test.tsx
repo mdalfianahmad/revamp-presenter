@@ -94,8 +94,8 @@ describe("US-030 presenting keyboard: host window", () => {
   });
 
   test("US-030-AC1: for live text, Down/Up scroll by 25 percent and Page Down/Page Up by 90 percent of the viewport; Left/Right do nothing", async () => {
-    setTextMeasure(() => ({ viewport: 720, content: 5000 })); // range 4280
     const shell = await openFixtureLive("text");
+    setTextMeasure(() => ({ viewport: 720, content: 5000 })); // range 4280; after the preview's measurer
     const px = () => live(shell.mem).scroll * 4280;
     key("ArrowDown");
     expect(px()).toBeCloseTo(180, 6);

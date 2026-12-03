@@ -18,6 +18,8 @@ import type { AudienceView, LiveContent, PresentingState } from "./types";
 
 export interface PresentingApi {
   state: PresentingState;
+  /** What the audience is shown: the state plus the idle screen (the preview draws this). */
+  view: AudienceView;
   /** An audience window can exist (second display or big-window option). */
   screenAvailable: boolean;
   /** Send content; returns the message to show when nothing could be sent, else null. */
@@ -75,8 +77,8 @@ export function PresentingProvider({ children }: { children: ReactNode }) {
     if (!ready) return;
     if (last.current && last.current.state === state && last.current.idleScreen === idleScreen) return;
     last.current = { state, idleScreen };
-    const view: AudienceView = { ...state, idleScreen };
-    bridge.publishPresenting(view).catch(() => undefined);
+    const published: AudienceView = { ...state, idleScreen };
+    bridge.publishPresenting(published).catch(() => undefined);
   }, [ready, state, idleScreen, bridge]);
 
   const send = useCallback(
@@ -152,9 +154,10 @@ export function PresentingProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [dispatch]);
 
+  const view = useMemo<AudienceView>(() => ({ ...state, idleScreen }), [state, idleScreen]);
   const api = useMemo<PresentingApi>(
-    () => ({ state, screenAvailable, send, canSend, registerSend, pressSend, ...controls }),
-    [state, screenAvailable, send, canSend, registerSend, pressSend, controls],
+    () => ({ state, view, screenAvailable, send, canSend, registerSend, pressSend, ...controls }),
+    [state, view, screenAvailable, send, canSend, registerSend, pressSend, controls],
   );
   return (
     <Ctx.Provider value={api}>

@@ -39,8 +39,8 @@ describe("US-031 Black, Stop and the rail Present button", () => {
   });
 
   test("US-031-AC1: Black again restores the same content at the same page, scroll and zoom", async () => {
-    setTextMeasure(() => ({ viewport: 720, content: 4000 }));
     const shell = await renderPresentingShell({ seed: view(liveState("text")) });
+    setTextMeasure(() => ({ viewport: 720, content: 4000 }));
     click("Zoom in");
     click("Scroll down");
     click("Scroll down");
