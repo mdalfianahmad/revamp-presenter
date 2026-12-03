@@ -1,83 +1,90 @@
-// Test helper: the real providers of the host shell (bridge, config, logger, presenting) with the
-// displays runtime and the real status dot, on the in-memory bridge. A small test panel sends a
-// fixture slide show. (`ShellApp` has no place to mount the runtime; see NOTES.md session 4.)
-import { act, render, waitFor } from "@testing-library/react";
-import { Fragment, StrictMode } from "react";
-import { expect } from "vitest";
-import { BridgeProvider } from "../../../src/app/shell/bridge-context";
-import { ConfigProvider } from "../../../src/config/react";
+// Test helper: the SHIPPED host shell (`ShellApp`, the component the host page's `home` route
+// mounts through `HostShell`) on the in-memory bridge, with a given monitor list. Nothing of the
+// displays area is composed here: whatever polls, places or falls back must come from the shell
+// itself. Polling runs on the real `setInterval` of the system scheduler; the tests fake only
+// `setInterval`/`clearInterval` so they can move time by 2 s at once.
+//
+// Sending needs a content view, and content views belong to later sessions (5, 7). Session 3's
+// fixture views (`registerFixtureViews`, the real `SendToScreen` inside a route registered as
+// `view:page`) stand in for that view only; the shell, its providers, the control bar, the
+// status and the displays runtime are the shipped ones.
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
+import { expect, vi } from "vitest";
+import { ShellApp } from "../../../src/app/shell/ShellApp";
 import type { AppConfig } from "../../../src/config/schema";
-import { loadConfigStore, type ConfigStore } from "../../../src/config/store";
-import { DisplayRuntime } from "../../../src/displays/DisplayRuntime";
+import type { ConfigStore } from "../../../src/config/store";
 import type { MonitorReport } from "../../../src/displays/types";
-import { StatusDot } from "../../../src/host/preview/StatusDot";
-import { LoggerProvider } from "../../../src/log/react";
-import { createLogger } from "../../../src/log/report";
 import { createMemoryBridge, type MemoryBridge } from "../../../src/platform/memory";
-import { PresentingProvider, usePresenting } from "../../../src/presenting/PresentingProvider";
 import { setSecondDisplay } from "../../../src/presenting/screen";
+import type { AudienceView } from "../../../src/presenting/types";
 import { configText, FIXED_CLOCK } from "./render-shell";
-import { fakeScheduler } from "./displays";
-import { fixture } from "./presenting";
+import { registerFixtureViews, resetFixtures } from "./presenting-shell";
 
-let sendResult: string | null = null;
-export const lastSendMessage = () => sendResult;
-
-function Panel() {
-  const p = usePresenting();
-  return (
-    <div>
-      <button type="button" onClick={() => (sendResult = p.send(fixture("slides")))}>
-        test send
-      </button>
-      <button type="button" onClick={() => p.page(1)}>
-        test next
-      </button>
-      <span data-test-audience>{p.state.audience}</span>
-      <span data-test-slide>{p.state.live?.kind === "slides" ? p.state.live.payload.index : "-"}</span>
-    </div>
-  );
-}
-
-export async function renderDisplays(
-  options: { monitors: MonitorReport; edit?: (c: AppConfig) => void; audienceApplyDelayMs?: number; strict?: boolean },
-) {
+export async function renderShippedShell(options: {
+  monitors: MonitorReport;
+  edit?: (c: AppConfig) => void;
+  audienceApplyDelayMs?: number;
+  strict?: boolean;
+}) {
   setSecondDisplay(true); // the module default, as at app start
-  sendResult = null;
+  resetFixtures();
+  registerFixtureViews();
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   const mem: MemoryBridge = createMemoryBridge(null, {
     files: { "config.json": configText(options.edit) },
     monitors: options.monitors,
     audienceApplyDelayMs: options.audienceApplyDelayMs,
   });
-  const logger = createLogger(mem.host, FIXED_CLOCK);
-  const store: ConfigStore = await loadConfigStore(mem.host, logger);
-  const clock = fakeScheduler();
-  const Wrap = options.strict ? StrictMode : Fragment;
-  const utils = render(
-    <Wrap>
-    <BridgeProvider bridge={mem.host}>
-      <ConfigProvider store={store}>
-        <LoggerProvider logger={logger}>
-          <PresentingProvider>
-            <DisplayRuntime scheduler={clock.scheduler} />
-            <StatusDot />
-            <Panel />
-          </PresentingProvider>
-        </LoggerProvider>
-      </ConfigProvider>
-    </BridgeProvider>
-    </Wrap>,
-  );
-  // The runtime places once on start.
-  await waitFor(() => expect(mem.audienceApplied().length + mem.monitorReads()).toBeGreaterThan(0));
+  let store: ConfigStore | undefined;
+  const shell = <ShellApp bridge={mem.host} clock={FIXED_CLOCK} onReady={(s) => (store = s)} />;
+  const utils = render(options.strict ? <StrictMode>{shell}</StrictMode> : shell);
+  await waitFor(() => expect(document.querySelector("[data-view]")).not.toBeNull());
   await settle();
-  return { mem, store, clock, logger, ...utils };
+  return { mem, store: () => store!, ...utils };
 }
 
 /** Let queued promise work finish inside act. */
 export async function settle() {
   await act(async () => {
-    await new Promise((r) => setTimeout(r, 0));
-    await new Promise((r) => setTimeout(r, 0));
+    for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0));
   });
+}
+
+/** Move the faked interval clock forward (the 2 s monitor poll), then let the work finish. */
+export async function advance(ms: number) {
+  await act(async () => {
+    vi.advanceTimersByTime(ms);
+  });
+  await settle();
+}
+
+/** The live polls: intervals registered and not cleared. */
+export const pollers = () => vi.getTimerCount();
+
+export const status = () => document.querySelector("[data-status]")?.textContent;
+export const published = (mem: MemoryBridge) => mem.snapshot() as AudienceView;
+export const slideIndex = (mem: MemoryBridge) => {
+  const live = published(mem).live;
+  return live?.kind === "slides" ? live.payload.index : null;
+};
+export const sendError = () => document.querySelector(".send-to-screen__error")?.textContent ?? null;
+
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+/** Open the CLASS page "Doa after class" (the fixture view) and press the real Send to screen. */
+export async function openAndSend() {
+  if (!document.querySelector("[data-send-to-screen]")) {
+    press("REVAMP");
+    press("CLASS");
+    press("Doa after class");
+  }
+  press("Send to screen");
+  await settle();
+}
+
+/** The control bar's real Next button. */
+export async function next() {
+  press("Next");
+  await settle();
 }

@@ -9,7 +9,11 @@ export interface MemoryOptions {
   files?: Record<string, string>;
   /** Delay in ms for the Nth `configSave` (1-based), to make saves finish out of order. */
   saveDelayMs?: (saveNumber: number) => number;
-  /** Session 4: the monitors at start. Default: one primary monitor holding the host window. */
+  /**
+   * Session 4: the monitors at start. Default: a primary monitor holding the host window plus a
+   * second display, the setup the app assumed before displays were detected (session 3,
+   * `src/presenting/screen.ts`), so tests that do not name monitors keep that assumption.
+   */
   monitors?: MonitorReport;
   /** Session 4: how long each `audienceApply` takes, in ms (to make applies overlap). */
   audienceApplyDelayMs?: number;
@@ -78,7 +82,13 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
   const betweenListeners: (() => void)[] = [];
   let minSize: { width: number; height: number } | null = null;
   let monitors: MonitorReport = structuredClone(
-    options.monitors ?? { monitors: [{ name: "Screen", x: 0, y: 0, width: 1280, height: 800, scale: 1, primary: true }], hostIndex: 0 },
+    options.monitors ?? {
+      monitors: [
+        { name: "Screen", x: 0, y: 0, width: 1280, height: 800, scale: 1, primary: true },
+        { name: "Second screen", x: 1280, y: 0, width: 1920, height: 1080, scale: 1, primary: false },
+      ],
+      hostIndex: 0,
+    },
   );
   let audienceWindow: AudienceWindowSpec | null = null;
   const applied: AudienceWindowSpec[] = [];
