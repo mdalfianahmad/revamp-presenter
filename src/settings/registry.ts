@@ -11,6 +11,7 @@
  */
 import type { ComponentType } from "react";
 import { AboutCard } from "./cards/about/AboutCard";
+import { DisplayCard } from "./cards/display/DisplayCard";
 import { ResourcesCard } from "./cards/resources/ResourcesCard";
 
 export interface SettingsCardDef {
@@ -21,6 +22,7 @@ export interface SettingsCardDef {
 
 export const settingsCards: SettingsCardDef[] = [
   // ---- append settings cards below this line ----
+  { id: "display", order: 100, component: DisplayCard },
   { id: "resources", order: 200, component: ResourcesCard },
   { id: "about", order: 900, component: AboutCard },
 ];

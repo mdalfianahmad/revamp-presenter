@@ -1,16 +1,17 @@
-//! US-036-AC4, US-035-AC1, US-035-AC3 and US-035-AC4 on the real runtime (Wry + WebKitGTK): the audience
+//! US-034-AC2, US-036-AC4, US-035-AC1, US-035-AC3 and US-035-AC4 on the real runtime (Wry + WebKitGTK): the audience
 //! window code in `src-tauri/src/windows.rs` leaves exactly one audience window after 20 changes,
 //! builds the fallback window as specified, and tells a window the app closed apart from one the
 //! person closed. Needs a display: CI runs it under `xvfb-run`. Custom harness (`harness = false`)
 //! because GTK must run on the main thread. With no display this test FAILS; it never skips.
 //!
 //! Observation limits (no window manager under Xvfb in CI): whether the window really fills a
-//! second monitor is not observable here; that is `[manual]` (US-034-AC5, US-034-AC6). What is
+//! second monitor is not observable here; that stays `[manual]` (docs/MANUAL-CHECKS.md, session 4). What is
 //! observed: how many audience windows exist, whether each is decorated, its title and size, and
 //! which close events the host receives.
 
 use presenter_core::windows::AUDIENCE_LABEL;
-use revamp_presenter_lib::windows::{apply_audience, AudienceGuard, AudienceSpec, AUDIENCE_CLOSED_EVENT};
+use presenter_core::windows::HOST_LABEL;
+use revamp_presenter_lib::windows::{apply_audience, monitors_list, AudienceGuard, AudienceSpec, AUDIENCE_CLOSED_EVENT};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -42,6 +43,25 @@ fn apply(app: &mut App<Wry>, spec: &AudienceSpec) {
     let guard = app.state::<AudienceGuard>();
     apply_audience(app.handle(), &guard, spec).expect("apply the placement");
     pump(app, Duration::from_millis(60));
+}
+
+// US-034-AC2
+fn us_034_ac2_real_monitor_list_has_a_primary_and_names_the_monitor_holding_the_host_window(app: &mut App<Wry>) {
+    let host = app.get_webview_window(HOST_LABEL).expect("host window");
+    let report = tauri::async_runtime::block_on(monitors_list(host.clone())).expect("the host may list monitors");
+    let monitors = report["monitors"].as_array().expect("a monitor list");
+    assert!(!monitors.is_empty(), "at least one monitor is listed");
+    for m in monitors {
+        assert!(m["width"].as_u64().unwrap() > 0 && m["height"].as_u64().unwrap() > 0, "each monitor has a size: {m}");
+        assert!(m["scale"].as_f64().unwrap() > 0.0);
+        assert!(m["name"].is_string(), "each monitor has a name (maybe empty): {m}");
+    }
+    assert_eq!(monitors.iter().filter(|m| m["primary"] == true).count(), 1, "exactly one primary monitor");
+    let at = report["hostIndex"].as_u64().expect("the monitor holding the host window is found") as usize;
+    assert!(at < monitors.len());
+    // The audience window may not list monitors (host only, defence in depth).
+    let audience = app.get_webview_window(AUDIENCE_LABEL).expect("audience window");
+    assert!(tauri::async_runtime::block_on(monitors_list(audience)).is_err(), "only the host window may list monitors");
 }
 
 // US-036-AC4
@@ -130,7 +150,8 @@ fn main() {
         .expect("app builds on the real runtime");
     pump(&mut app, Duration::from_millis(200));
     assert_eq!(audience_count(&app), 1, "the app starts with one audience window");
-    let tests: [(&str, fn(&mut App<Wry>)); 4] = [
+    let tests: [(&str, fn(&mut App<Wry>)); 5] = [
+        ("us_034_ac2_real_monitor_list_has_a_primary_and_names_the_monitor_holding_the_host_window", us_034_ac2_real_monitor_list_has_a_primary_and_names_the_monitor_holding_the_host_window),
         ("us_036_ac4_twenty_changes_leave_exactly_one_audience_window", us_036_ac4_twenty_changes_leave_exactly_one_audience_window),
         ("us_035_ac1_fallback_window_is_a_normal_resizable_1280x720_window_with_its_title", us_035_ac1_fallback_window_is_a_normal_resizable_1280x720_window_with_its_title),
         ("us_035_ac4_fallback_and_fullscreen_windows_load_the_same_audience_page", us_035_ac4_fallback_and_fullscreen_windows_load_the_same_audience_page),
