@@ -1,0 +1,106 @@
+/**
+ * The host window's presenting state: owns the reducer, publishes every change to the audience
+ * through the bridge, and offers Send and the live controls to the host UI.
+ *
+ * On load it first reads the state the bridge holds (a reloaded host page keeps presenting),
+ * then publishes. It publishes only when presenting state or the idle screen changes, never
+ * because the host navigated (US-010-AC5).
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { useHostBridge } from "../app/shell/bridge-context";
+import { useConfigState } from "../config/react";
+import { useLogger } from "../log/react";
+import { INITIAL_PRESENTING, presentingReducer, type PresentingAction } from "./reducer";
+import { audienceCanExist, useSecondDisplay } from "./screen";
+import type { AudienceView, LiveContent, PresentingState } from "./types";
+
+export interface PresentingApi {
+  state: PresentingState;
+  /** An audience window can exist (second display or big-window option). */
+  screenAvailable: boolean;
+  /** Send content; returns the message to show when nothing could be sent, else null. */
+  send(content: LiveContent): string | null;
+  /** True while the current view offers "Send to screen". */
+  canSend: boolean;
+  /** A view's "Send to screen" registers its press handler; returns the unregister function. */
+  registerSend(press: () => void): () => void;
+  /** Press the current view's "Send to screen" (the rail Present button). */
+  pressSend(): void;
+}
+
+const Ctx = createContext<PresentingApi | null>(null);
+
+export function PresentingProvider({ children }: { children: ReactNode }) {
+  const bridge = useHostBridge();
+  const logger = useLogger();
+  const { config } = useConfigState();
+  const secondDisplay = useSecondDisplay();
+  const screenAvailable = audienceCanExist(secondDisplay, config.display.fallbackWindow);
+  const idleScreen = config.idle.screen;
+
+  const [state, rawDispatch] = useReducer(presentingReducer, INITIAL_PRESENTING);
+  const acted = useRef(false);
+  const dispatch = useCallback((action: PresentingAction) => {
+    acted.current = true;
+    rawDispatch(action);
+  }, []);
+
+  // Read the bridge's state once, then start publishing.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    bridge
+      .requestPresenting()
+      .then((current) => {
+        if (live && !acted.current) rawDispatch({ type: "restore", state: current });
+      })
+      .catch(() => undefined)
+      .finally(() => live && setReady(true));
+    return () => {
+      live = false;
+    };
+  }, [bridge]);
+
+  const last = useRef<{ state: PresentingState; idleScreen: string } | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    if (last.current && last.current.state === state && last.current.idleScreen === idleScreen) return;
+    last.current = { state, idleScreen };
+    const view: AudienceView = { ...state, idleScreen };
+    bridge.publishPresenting(view).catch(() => undefined);
+  }, [ready, state, idleScreen, bridge]);
+
+  const send = useCallback(
+    (content: LiveContent): string | null => {
+      if (!screenAvailable) return logger.report("DISPLAY-NONE");
+      dispatch({ type: "send", content, screenAvailable });
+      return null;
+    },
+    [screenAvailable, logger, dispatch],
+  );
+
+  // The "Send to screen" buttons on screen, most recent last.
+  const senders = useRef<(() => void)[]>([]);
+  const [canSend, setCanSend] = useState(false);
+  const registerSend = useCallback((press: () => void) => {
+    senders.current.push(press);
+    setCanSend(true);
+    return () => {
+      senders.current = senders.current.filter((p) => p !== press);
+      setCanSend(senders.current.length > 0);
+    };
+  }, []);
+  const pressSend = useCallback(() => senders.current[senders.current.length - 1]?.(), []);
+
+  const api = useMemo<PresentingApi>(
+    () => ({ state, screenAvailable, send, canSend, registerSend, pressSend }),
+    [state, screenAvailable, send, canSend, registerSend, pressSend],
+  );
+  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+}
+
+export function usePresenting(): PresentingApi {
+  const api = useContext(Ctx);
+  if (!api) throw new Error("usePresenting needs a PresentingProvider");
+  return api;
+}

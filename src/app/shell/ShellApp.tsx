@@ -6,6 +6,7 @@ import { createLogger } from "../../log/report";
 import type { Clock } from "../../log/clock";
 import { NavProvider } from "../../nav/NavProvider";
 import type { HostBridge } from "../../platform/bridge";
+import { PresentingProvider } from "../../presenting/PresentingProvider";
 import { BridgeProvider } from "./bridge-context";
 import { Outlet } from "./Outlet";
 import { Rail } from "./Rail";
@@ -78,9 +79,11 @@ export function ShellApp({ bridge, clock, onReady }: ShellAppProps) {
     <BridgeProvider bridge={bridge}>
       <ConfigProvider store={store}>
         <LoggerProvider logger={logger}>
-          <NavProvider>
-            <Layout />
-          </NavProvider>
+          <PresentingProvider>
+            <NavProvider>
+              <Layout />
+            </NavProvider>
+          </PresentingProvider>
         </LoggerProvider>
       </ConfigProvider>
     </BridgeProvider>
