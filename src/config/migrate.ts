@@ -10,7 +10,7 @@
  *      `updates`, `pdf`.
  * - 2: `quran.bookmark` is `{surah, ayah}` or null; the keys above exist.
  */
-import type { AppConfig, VerseRef } from "./schema";
+import { isSurahNumber, type AppConfig, type VerseRef } from "./schema";
 import { CONFIG_VERSION, seedConfig, seedResources } from "./seed";
 
 type Json = Record<string, unknown>;
@@ -24,7 +24,7 @@ function parseVerseText(text: unknown): VerseRef | null {
   if (at < 1) return null;
   const surah = Number(text.slice(0, at));
   const ayah = Number(text.slice(at + 1));
-  if (!Number.isInteger(surah) || !Number.isInteger(ayah) || surah < 1 || surah > 114 || ayah < 1) return null;
+  if (!isSurahNumber(surah) || !Number.isInteger(ayah) || ayah < 1) return null;
   return { surah, ayah };
 }
 

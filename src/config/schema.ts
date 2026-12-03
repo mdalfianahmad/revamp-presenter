@@ -62,6 +62,14 @@ export interface PdfSlotRecord {
   picked: string;
 }
 
+/** Surah numbers (PRD "Verse reference"): the one place this limit is written. */
+export const SURAH_MIN = 1;
+export const SURAH_MAX = 114;
+
+export function isSurahNumber(v: unknown): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v >= SURAH_MIN && v <= SURAH_MAX;
+}
+
 export interface VerseRef {
   surah: number;
   ayah: number;

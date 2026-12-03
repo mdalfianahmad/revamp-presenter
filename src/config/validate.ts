@@ -3,9 +3,11 @@
  * returns null when the value is acceptable, else the sentence to show inline. Nothing is
  * saved while a validator returns a message.
  */
+import { isSurahNumber, SURAH_MAX, SURAH_MIN } from "./schema";
+
 export const FIELD_MESSAGES = {
   url: "Enter a full link starting with https://",
-  surah: "Enter a surah number from 1 to 114.",
+  surah: `Enter a surah number from ${SURAH_MIN} to ${SURAH_MAX}.`,
   label: "Enter a name.",
 } as const;
 
@@ -26,11 +28,11 @@ export function validateLabel(value: string): string | null {
 
 const isDigits = (v: string) => v.length > 0 && [...v].every((ch) => ch >= "0" && ch <= "9");
 
-/** Whole surah numbers 1 to 114 only. */
+/** Whole surah numbers only (`SURAH_MIN` to `SURAH_MAX`). */
 export function parseSurah(value: string): number | null {
   if (!isDigits(value)) return null;
   const n = Number(value);
-  return n >= 1 && n <= 114 ? n : null;
+  return isSurahNumber(n) ? n : null;
 }
 
 export function validateSurah(value: string): string | null {

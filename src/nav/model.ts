@@ -2,7 +2,7 @@
  * Navigation model: a pure reducer over a path of entries (Home first). No React, no I/O.
  * Routes are named by `view`; what a view needs is in `params` (US-008-AC4, US-009-AC2/3).
  */
-import { isKnownNode, isMenu, type AppConfig, type MenuNode, type Programme, type ResourceNode } from "../config/schema";
+import { isKnownNode, isMenu, isSurahNumber, SURAH_MIN, type AppConfig, type MenuNode, type Programme, type ResourceNode } from "../config/schema";
 import { NAV_STRINGS } from "./strings";
 
 export type ViewName = "home" | "hub" | "list" | "page" | "quran" | "pdf" | "sunnah" | "settings";
@@ -58,7 +58,7 @@ export function entryForNode(node: ResourceNode, config: AppConfig): NavEntry | 
 function railEntry(target: RailView, config: AppConfig): NavEntry {
   if (target === "quran") {
     const last = config.quran.lastSurah;
-    const surah = typeof last === "number" && Number.isInteger(last) && last >= 1 && last <= 114 ? last : 1;
+    const surah = isSurahNumber(last) ? last : SURAH_MIN;
     return { view: "quran", params: { mode: "surah", surah } };
   }
   return { view: target };
