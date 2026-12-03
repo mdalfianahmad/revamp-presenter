@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // Browser and contract tests against the PRODUCTION bundle (`npm run build` -> dist/,
 // `npm run build:contract` -> dist-contract/). WebKit stands in for macOS (WKWebView),
 // Chromium for Windows (WebView2). See docs/TARGETS.md.
-export const APP_ORIGIN = "http://127.0.0.1:4173";
+import { APP_ORIGIN, CONTRACT_ORIGIN } from "./tests/contract/origins";
 
 export default defineConfig({
   testDir: "tests",
@@ -21,6 +21,11 @@ export default defineConfig({
     {
       command: "npx vite preview --host 127.0.0.1 --port 4173 --strictPort",
       url: APP_ORIGIN,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: "npx vite preview --config tests/contract/vite.contract.config.ts --host 127.0.0.1 --port 4174 --strictPort",
+      url: CONTRACT_ORIGIN + "/pdf.html",
       reuseExistingServer: !process.env.CI,
     },
   ],

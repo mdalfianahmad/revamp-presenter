@@ -10,12 +10,17 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "lint": "eslint .",
     "test": "vitest run --reporter=dot",
-    "test:browser": "playwright test --reporter=dot",
+    "test:browser": "npm run build && npm run build:contract && playwright test --reporter=dot",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml --workspace",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "build:contract": "vite build --config tests/contract/vite.contract.config.ts"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.0",
+    "@fontsource/dm-sans": "^5.3.0",
+    "@fontsource/scheherazade-new": "^5.3.0",
     "@tauri-apps/api": "^2",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

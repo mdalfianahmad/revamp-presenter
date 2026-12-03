@@ -2485,7 +2485,6 @@ name = "revamp-presenter"
 version = "0.1.0"
 dependencies = [
  "core",
- "serde",
  "serde_json",
  "tauri",
  "tauri-build",

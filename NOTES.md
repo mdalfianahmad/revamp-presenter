@@ -30,3 +30,13 @@ Plan (stories in order):
 2. US-004 target contract. Files: `docs/TARGETS.md`, `tests/contract/*` (bundle smoke, fonts, pdf.js, bridge), fonts via @fontsource, pdfjs-dist legacy, `tests/contract/vite.contract.config.ts`, `tests/fixtures/contract/*.pdf`. Tests: AC1 baseline vs PRD 8.5, AC2 pages + no console errors with network blocked, AC3 fonts loaded + no font CDN, AC4 pdf canvas non-blank, AC5 harness-can-fail tests + recorded red output, AC6 repo test deps vs TARGETS.md.
 3. US-006 CI. Files: `.github/workflows/{test,build-windows,build-macos}.yml`. Test: AC1-AC6 repo test parsing the YAML.
 4. US-005 spikes. Files: `SPIKES.md`, `spikes/**`, `tests/fixtures/revamp/*`, `docs/MANUAL-CHECKS.md` steps. Tests: AC3, AC4, AC5 repo tests over SPIKES.md and NOTES.md.
+
+US-004-AC5 red output (each contract test with its dependency removed from the build, 3 December 2026):
+- Font files deleted from `dist/assets` (`rm dist/assets/*.woff dist/assets/*.woff2`), both engines:
+  `US-004-AC3: text in Scheherazade New, DM Sans and Cormorant Garamond reports those fonts loaded ... (/)` and `(/audience.html)`: `Expected [true, true, true] / Received [false, false, false]` (loaded flag per family), chromium and webkit.
+  `US-004-AC3: the production bundle contains no request to a font CDN`: `expect(fontFiles.length).toBeGreaterThan(0)  Received: 0`, chromium and webkit.
+- pdf.js worker deleted from `dist-contract/assets`: `US-004-AC4: a fixture PDF's first page renders ...`: `Expected: "rendered" Received: "error"`, status text `Error: Setting up fake worker failed: "Failed to ...` (chromium) and `... "Importing ...` (webkit).
+- Page scripts deleted from `dist/assets` (`host-*.js`, `audience-*.js`): `US-004-AC2` host and audience, and `US-004-AC6: @tauri-apps/api outside Tauri ...`: `expect(locator).toBeVisible() failed ... element(s) not found`, chromium and webkit.
+- Rust: guard removed from `presenting_publish`: `us_001_ac3_audience_window_cannot_publish_presenting_state ... FAILED  panicked: audience publish must be refused`.
+- Kept as permanent tests in `tests/contract/us-004-can-fail.spec.ts` (fonts answered 404, worker answered 404; both must report failure) and `tests/repo/us-004-targets.test.ts` ("the check goes red for a dependency added without a contract test").
+- Found while doing this: WebKit reports some never-fetched `@font-face` entries (the latin-ext subset) as `loaded`. The font check therefore only looks at faces whose unicode-range covers the sample text. A naive "any face loaded" check passes in WebKit with the font files missing.

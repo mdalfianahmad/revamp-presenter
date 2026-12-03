@@ -10,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import type { AudienceBridge } from "../platform/bridge";
 import { getAudienceBridge } from "../platform";
 import revampLogo from "../../assets/logos/revamp.png";
+import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/audience.css";
 
