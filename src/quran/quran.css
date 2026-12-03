@@ -173,3 +173,14 @@
 .quran-view__spacer {
   flex: 1;
 }
+.quran-view__bookmark,
+.quran-view__confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.quran-view__bookmark-text {
+  color: var(--color-text-muted, inherit);
+}
