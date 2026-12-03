@@ -2,7 +2,7 @@ import { PROGRAMME_LOGOS } from "../../nav/logos";
 import { useNav } from "../../nav/NavProvider";
 import { NAV_STRINGS } from "../../nav/strings";
 import { Icon } from "./icons";
-import { getSlot, type SlotName } from "./slots";
+import { SlotOutlet, type SlotName } from "./slots";
 
 function RailButton({ id, onClick, disabled }: { id: keyof typeof NAV_STRINGS.rail; onClick?: () => void; disabled?: boolean }) {
   return (
@@ -15,8 +15,7 @@ function RailButton({ id, onClick, disabled }: { id: keyof typeof NAV_STRINGS.ra
 
 /** Present, Black and Screenshot are wired by later sessions through `registerSlot`. */
 function SlotButton({ id, slot }: { id: "present" | "black" | "screenshot"; slot: SlotName }) {
-  const Filled = getSlot(slot);
-  return Filled ? <Filled /> : <RailButton id={id} disabled />;
+  return <SlotOutlet name={slot} fallback={<RailButton id={id} disabled />} />;
 }
 
 /** The rail, top to bottom: logo, Home, Present, Black, Screenshot, Quran, Sunnah, Settings (US-010-AC3). */

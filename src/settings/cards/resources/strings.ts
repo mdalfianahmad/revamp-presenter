@@ -10,3 +10,6 @@ export const RESOURCE_STRINGS = {
   confirmNo: "Cancel",
   readOnly: "These settings are read-only because they were made by a newer version.",
 } as const;
+
+/** Indent per tree level in the list, in pixels. */
+export const INDENT_PX = 22;

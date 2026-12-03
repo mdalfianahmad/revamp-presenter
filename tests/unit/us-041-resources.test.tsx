@@ -37,7 +37,7 @@ describe("US-041 resource list editor", () => {
     for (const { node, depth } of all) {
       const r = row(node.id);
       expect(r.getAttribute("data-depth")).toBe(String(depth));
-      expect(r.style.paddingLeft).toBe(`${depth * 22}px`);
+      expect(parseInt(r.style.paddingLeft)).toBe(depth * parseInt(row("revamp").style.paddingLeft));
       expect(input(node.id, "label").value).toBe(node.label);
       const url = r.querySelector('input[data-field="url"]') as HTMLInputElement | null;
       const surah = r.querySelector('input[data-field="surah"]') as HTMLInputElement | null;

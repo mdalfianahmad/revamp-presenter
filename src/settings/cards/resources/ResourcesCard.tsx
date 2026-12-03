@@ -5,7 +5,7 @@ import { seedResources } from "../../../config/seed";
 import { parseSurah, validateLabel, validateSurah, validateUrl } from "../../../config/validate";
 import { findNode, flattenTree } from "../../../nav/model";
 import { EditableField } from "./EditableField";
-import { RESOURCE_STRINGS as S } from "./strings";
+import { INDENT_PX, RESOURCE_STRINGS as S } from "./strings";
 import "./resources.css";
 
 /** Set one field of one node, on a copy of the config (the store saves it). */
@@ -20,7 +20,6 @@ function useNodeEditor() {
 
 function Row({ node, depth }: { node: ResourceNode; depth: number }) {
   const edit = useNodeEditor();
-  const { readOnly } = useConfigState();
   const isPage = node.type === "page";
   const isSurah = node.type === "quran" && (node as { mode?: string }).mode === "surah";
   return (
@@ -30,7 +29,7 @@ function Row({ node, depth }: { node: ResourceNode; depth: number }) {
       aria-label={node.label}
       data-node-id={node.id}
       data-depth={depth}
-      style={{ paddingLeft: `${depth * 22}px` }}
+      style={{ paddingLeft: `${depth * INDENT_PX}px` }}
     >
       <EditableField
         field="label"
@@ -57,7 +56,6 @@ function Row({ node, depth }: { node: ResourceNode; depth: number }) {
           onCommit={(v) => void edit(node.id, (n) => void ((n as { surah?: number }).surah = parseSurah(v) ?? undefined))}
         />
       )}
-      {readOnly && null}
     </div>
   );
 }

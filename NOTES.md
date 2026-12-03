@@ -12,6 +12,16 @@ Forks a session decided without asking (PRD 9.5). One line each: session, decisi
 - S1 · Tag pushes: GitHub never evaluates path filters for tag pushes, so a `v*.*.*` tag on a docs-only commit still builds Windows. US-006-AC1 is read as applying to branch pushes; a release tag always builds (US-006-AC3). Reverse: none needed unless Alfian wants docs-only tags skipped (would need a job-level check).
 - S1 · Contract fixture pages (pdf.js) are built from `tests/contract/pages` with the app's own Vite config into `tests/contract/dist/`, not added as a page of the app bundle, so no test page ships in the installer. US-004-AC2 and AC3 run on the real `dist/`. Reverse: add the page as a Vite input.
 - S1 · The production bundle, opened outside Tauri (only Playwright does this), falls back to the in-memory bridge and exposes a read-only probe `window.__REVAMP_MEMORY__` (snapshot, mutation count). It cannot change state. Reverse: gate on a build flag.
+- S2 · Seed URLs: only `doa-before-studying`, `doa-at-the-end-of-gatherings` and RECHARGE (`ad-diya-ul-lami`) are known from the PRD and design. The other 8 itinerary slugs in `src/config/seed.ts` (for example `/doa-after-surah-yasin`) are guesses on `https://www.revamp.sg`. Why: the PRD says only "seed URLs are on https://www.revamp.sg". Reverse: Settings, Resource links, fix each link (no rebuild), or edit the seed file.
+- S2 · Config version history: the current `configVersion` is 2 and version 1 is a history session 2 made up so US-002-AC5 has a real step to test (v1 stored `quran.bookmark` as text "18:10"; v2 stores `{surah, ayah}`; v2 adds `display.fallbackWindow`, `pdf`, `sunnah`, `updates`). No released app ever wrote v1. Reverse: none needed; if Alfian wants a different history, change `src/config/migrate.ts` and `tests/fixtures/config/v1.json` together.
+- S2 · Log retention: "keeps 5 files" is read as 5 files in total (active `revamp.log` plus `revamp.1.log` to `revamp.4.log`), each at most 1 MB (1,048,576 bytes). Reverse: `LOG_KEEP_FILES` in `src-tauri/core/src/log.rs`.
+- S2 · Log content guard: the log line is built in TypeScript (`src/log/format.ts`); a detail that looks like markup or holds Arabic-script text is replaced by "[content omitted]" and every field is cut to 200 characters (URL 300). Rust only appends and rotates. Reverse: move formatting into `core/src/log.rs`.
+- S2 · Rail Quran uses `quran.lastSurah` (1 to 114, else 1). That key is not in the PRD key list; session 7 should write it when a surah is opened. Reverse: none needed.
+- S2 · `sunnah.hideSelectors` is seeded empty and `sunnah.allowedHosts` as `["sunnah.com"]`; session 8 owns the real values. Reverse: edit the seed.
+- S2 · Hub tiles show the node number and a kind tag (Itinerary, Menu, Slides, Page, Quran, Your slides) but not the one-line descriptions in design/Main.dc.html: the resource tree has no description field. Reverse: add a `description` field to the node contract.
+- S2 · Rail Present, Black and Screenshot are disabled buttons until session 3 and session 8 fill them with `registerSlot` (`src/app/shell/slots.tsx`). Reverse: none needed.
+- S2 · Branch `session/2-config-navigation` (as `prompts/S2-config-navigation.md` names it), created from main e789e65.
+- S2 · Commits: US-002 and US-003 are one commit (they share the bridge, the Tauri commands and the error catalogue); the Settings screen shell and Resources editor code were committed with the navigation commit, and the US-041 commit holds their tests. Reverse: none needed.
 
 ## Sandbox facts
 What the cloud sandbox could and could not do (browsers, Rust build, network). Session 1 fills this in.
@@ -95,3 +105,22 @@ Plan (stories in order, files, tests):
 2. US-003 logging. Rust `core/src/log.rs` (append, rotate at 1 MB, keep 5 files) + `src-tauri/src/log.rs` commands + `open_folder.rs` (OS-specific, listed in docs/PLATFORM.md). TS `src/log/` (error catalogue `errors.ts`, `format.ts`, `report.ts`, injectable clock). Tests AC1..AC4; AC5 manual.
 3. US-007..US-010 shell and navigation: `src/nav/` (pure nav reducer, Home, Hub, List, Breadcrumb, strings, logos), `src/app/shell/` (rail, top bar, outlet with empty status and preview slots), route line in `src/app/routes.ts`. Tests: Vitest component tests + Playwright (US-007-AC3 computed styles, logos load).
 4. US-041 Settings screen shell (`src/settings/screen/`), Resources card (`src/settings/cards/resources/`), About card with Open log folder (`src/settings/cards/about/`), registry lines. Tests AC1..AC8 (AC8 = repo test over the source tree).
+
+What shipped:
+- US-002: `src-tauri/core/src/config_store.rs` (load, corrupt rename, temp-then-rename save under one lock, newer-version refusal), commands `config_load` and `config_save` in `src-tauri/src/app_files.rs`; `src/config/` (`schema.ts`, `seed.ts` = the only file with seeded URLs and labels, `migrate.ts`, `validate.ts`, `store.ts` with queued saves, `react.tsx`); bridge methods `configLoad`, `configSave` (bridge, memory, tauri).
+- US-003: `src-tauri/core/src/log.rs` (append, rotate at 1 MB, 5 files), commands `log_append`, `log_open_folder` (`src-tauri/src/open_folder.rs`, OS-specific, in `docs/PLATFORM.md`); `src/log/` (`errors.ts` catalogue, `format.ts`, `report.ts`, `clock.ts`, `react.tsx`).
+- US-007 to US-010: `src/nav/` (pure reducer `model.ts`, Home, Hub, List, Breadcrumb, Placeholder), `src/app/shell/` (ShellApp, Rail, TopBar, Outlet, slots), route `home` registered in `src/app/routes.ts`.
+- US-041: `src/settings/screen/`, `src/settings/cards/resources/`, `src/settings/cards/about/` (Open log folder only), cards registered in `src/settings/registry.ts`.
+
+For the next sessions:
+- The host window is one route, `home`, whose component is `HostShell`. Inside it navigation is a reducer (`src/nav/model.ts`); views are `home hub list page quran pdf sunnah settings`. To build a content view, register a route with id `view:<name>` (for example `view:quran`) in `src/app/routes.ts`; the outlet renders it instead of the placeholder. Read the entry with `useNav().current` (`view`, `nodeId`, `params`: quran `{mode:"surah",surah}` or `{mode:"juz",juz}`; pdf `{slot}`). Open a node with `useNav().open(node)`.
+- Read and change config with `useConfigState()` and `useConfigStore().update((draft) => {...})` (queued, temp-then-rename, refused when the file is from a newer version). Never write `config.json` any other way. Add new keys to `seedConfig()` so older files get defaults.
+- Show an error with `useLogger().report(code, detail)`: it returns the "sentence. Code X." text and writes the log line. New codes go in `src/log/errors.ts` (a repo test forbids "Code X-Y" literals anywhere else).
+- Shell slots (`registerSlot` in `src/app/shell/slots.tsx`): `status`, `preview` (top bar), `railPresent`, `railBlack`, `railScreenshot`.
+- The audience page still reads no config (`idle.screen` is session 3). Bridge config methods are host-only.
+- Tag for a `page` item with `render: auto`: `itemTag(node, found)` in `src/nav/tags.ts` takes the fetched kind; session 5/6 passes it (US-009-AC5 is theirs).
+- Tests: component tests render the shell with `renderShell` (`tests/unit/helpers/render-shell.tsx`) on the in-memory bridge with a config file; the memory bridge has `files()`, `logLines()`, `killNextWriteAfterTemp()`.
+
+Not closed here: US-009-AC5 and US-010-AC5 (other sessions, as briefed). Manual, unverified: US-003-AC5, US-007-AC5 (steps in `docs/MANUAL-CHECKS.md`).
+
+Found, not fixed (outside this session's file scope): `src/host/main.tsx:11` still holds the literal "Home" placeholder (accepted S1 finding; it is now unreachable because the `home` route exists); `tests/browser/us-001-shell.spec.ts:39` still checks the always-present `data-route="home"` wrapper (my tests assert the real Home content instead).

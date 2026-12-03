@@ -2,8 +2,7 @@ import { useState } from "react";
 import { useHostBridge } from "../../../app/shell/bridge-context";
 import { userMessage } from "../../../log/errors";
 import { useLogger } from "../../../log/react";
-
-const ABOUT_STRINGS = { title: "About", openLog: "Open log folder" } as const;
+import { ABOUT_STRINGS } from "./strings";
 
 /**
  * Settings card "About". Session 2 builds the "Open log folder" button only (US-003-AC5, which is

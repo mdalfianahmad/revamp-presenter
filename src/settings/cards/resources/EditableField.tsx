@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 
 export interface EditableFieldProps {
   /** The saved value. */
@@ -20,13 +20,15 @@ export interface EditableFieldProps {
 export function EditableField({ value, name, validate, onCommit, field }: EditableFieldProps) {
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
+  const [shown, setShown] = useState(value);
   const errorId = useId();
 
   // The saved value changed elsewhere (Restore default list): show it.
-  useEffect(() => {
+  if (shown !== value) {
+    setShown(value);
     setDraft(value);
     setError(null);
-  }, [value]);
+  }
 
   const commit = () => {
     if (draft === value) {

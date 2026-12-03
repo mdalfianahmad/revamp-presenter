@@ -3,7 +3,7 @@
  * preview (top bar) and the Present, Black and Screenshot rail buttons; session 8 the
  * Screenshot one. Until then they are empty or inert placeholders.
  */
-import type { ComponentType } from "react";
+import { createElement, type ComponentType, type ReactNode } from "react";
 
 export type SlotName = "status" | "preview" | "railPresent" | "railBlack" | "railScreenshot";
 
@@ -16,4 +16,10 @@ export function registerSlot(name: SlotName, component: ComponentType): void {
 
 export function getSlot(name: SlotName): ComponentType | undefined {
   return slots.get(name);
+}
+
+/** Renders what is registered for `name`, or `fallback` when nothing is. */
+export function SlotOutlet({ name, fallback = null }: { name: SlotName; fallback?: ReactNode }) {
+  const component = slots.get(name);
+  return component ? createElement(component) : <>{fallback}</>;
 }
