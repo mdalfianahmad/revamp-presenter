@@ -14,7 +14,7 @@ Copied from PRD 8.5; `tests/repo/us-004-targets.test.ts` keeps the two equal (US
 | macOS | Development and first-pass test | Version on Alfian's Mac, recorded in the setup guide `[manual]` | WKWebView (WebKit) | Playwright WebKit |
 | Linux | CI and build sessions only | Ubuntu runner | none shown to users | n/a |
 
-Engine versions used by the headless stand-ins are pinned by `@playwright/test` in `package-lock.json` (Playwright 1.65.2 at session 1: Chromium and WebKit 27.2 builds it ships). Production build target: `es2021`, `chrome105`, `safari15` (`vite.config.ts`).
+Engine versions used by the headless stand-ins are pinned by `@playwright/test` in `package-lock.json` (Playwright 1.65.2 at session 1: Chromium 159.0.8154.6 and WebKit 27.2). Production build target: `es2021`, `chrome105`, `safari15` (`vite.config.ts`).
 
 ## How the contract suite runs
 
