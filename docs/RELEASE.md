@@ -4,6 +4,8 @@ How a new version reaches the laptops: you bump one number, push a tag, and GitH
 
 Everything below is done by Alfian. Sessions never create the key, a tag or a release.
 
+New qasidahs for every laptop ship in a release too: put the new master PDF in place first, as in `docs/QASIDAH.md` (part 2), then release as below.
+
 ## What the pieces are
 
 - **The version.** It lives in one place: `"version"` in `package.json`. `src-tauri/tauri.conf.json` says `"version": "../package.json"`, so the installer name, the About card and the update feed all read that one number (US-044-AC2). Format: `MAJOR.MINOR.PATCH`, numbers only (for example `1.4.0`). Versions compare part by part as numbers, so `0.10.0` is newer than `0.9.0`.

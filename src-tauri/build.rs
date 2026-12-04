@@ -35,6 +35,8 @@ fn main() {
             "app_quit",
             "audience_wheel",
             "bundled_pdf_read",
+            "qasidah_pdf_add",
+            "qasidah_pdf_remove",
         ]),
     ))
     .expect("failed to run tauri-build");

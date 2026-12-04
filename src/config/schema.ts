@@ -84,6 +84,20 @@ export interface RailEntry {
   label: string;
 }
 
+/**
+ * Session 20 (Alfian's request, 5 December 2026): a qasidah added in the app from a PDF. Its copy is
+ * `file` in the app-data PDF store (`qasidah-<n>.pdf`); names exactly as typed (PRD "Text rule").
+ */
+export interface AddedQasidahRecord {
+  id: string;
+  file: string;
+  transliteration: string;
+  arabic: string | null;
+  originalName: string;
+  /** When the copy completed, ISO 8601 (the native side's clock, as `pdf.slots[].picked`). */
+  added: string;
+}
+
 export interface AppConfig {
   configVersion: number;
   resources: MenuNode;
@@ -103,5 +117,7 @@ export interface AppConfig {
   /** Session 17: rail entries below Sunnah, in order, with their labels. Unknown views are not shown. */
   rail: { entries: RailEntry[]; [k: string]: unknown };
   updates: { checkOnStart: boolean; [k: string]: unknown };
+  /** Session 20: qasidahs added in the app, in the order added (after the bundled ones in the grid). */
+  qasidah: { added: AddedQasidahRecord[]; [k: string]: unknown };
   [extra: string]: unknown;
 }

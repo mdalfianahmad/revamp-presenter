@@ -43,7 +43,18 @@ export interface BundledPdfPayload {
   pages: string[];
 }
 
-export type PdfPayload = SlotPdfPayload | BundledPdfPayload;
+/**
+ * Session 20 (Alfian's request, 5 December 2026): a qasidah added in the app from a PDF. `added` is
+ * its id (`AddedQasidahRecord.id`); the PDF is the whole qasidah and is sent whole, as a slot's.
+ */
+export interface AddedPdfPayload {
+  added: string;
+  pageCount: number;
+  page: number;
+  pages: string[];
+}
+
+export type PdfPayload = SlotPdfPayload | BundledPdfPayload | AddedPdfPayload;
 
 /** Sanitised HTML (sanitised by the page view before Send), zoom percent, scroll fraction 0..1. */
 export interface TextPayload {

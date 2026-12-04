@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-qasidah-pdf-add"
+description = "Enables the qasidah_pdf_add command without any pre-configured scope."
+commands.allow = ["qasidah_pdf_add"]
+
+[[permission]]
+identifier = "deny-qasidah-pdf-add"
+description = "Denies the qasidah_pdf_add command without any pre-configured scope."
+commands.deny = ["qasidah_pdf_add"]

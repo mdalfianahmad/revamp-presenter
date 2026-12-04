@@ -200,5 +200,6 @@ export function seedConfig(): AppConfig {
     sunnah: { url: "https://sunnah.com", hideSelectors: ["#nav-sticky", ".crumbs", "#sidePanel", ".sidePanelContainer", ".banner", "#banner", "#footer", "footer"], allowedHosts: ["sunnah.com"] },
     updates: { checkOnStart: true },
     rail: { entries: [{ view: "resources", label: "Resources" }, { view: "qasidah", label: "Qasidah" }] },
+    qasidah: { added: [] },
   };
 }

@@ -96,7 +96,9 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             lifecycle::update_install,
             lifecycle::app_quit,
             audience_wheel::audience_wheel,
-            bundled_pdf::bundled_pdf_read
+            bundled_pdf::bundled_pdf_read,
+            pdf_store::qasidah_pdf_add,
+            pdf_store::qasidah_pdf_remove
         ])
         .setup(|app| {
             app_files::register(app)?;
