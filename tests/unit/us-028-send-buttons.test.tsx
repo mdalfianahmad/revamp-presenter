@@ -6,6 +6,7 @@ import { describe, expect, test } from "vitest";
 import { fireEvent, waitFor } from "@testing-library/react";
 import { routes } from "../../src/app/routes";
 import { isMenu, type MenuNode, type ResourceNode } from "../../src/config/schema";
+import { RESOURCES_LIST_ID } from "../../src/config/seed";
 import { PRESENTING_STRINGS } from "../../src/presenting/strings";
 import { DOA_JSON, jsonPage, pageNode, renderPagesShell, TEXT_ONLY_JSON } from "./helpers/pages-shell";
 
@@ -16,11 +17,13 @@ const TEXT_URL = "https://www.example.test/text";
 const CONTENT = ["page", "pdf", "quran", "sunnah"];
 const NO_SEND = ["home", "hub", "list", "settings"];
 /**
- * Session 17 (Alfian's request, 4 December 2026): the rail entries below Sunnah. Resources is a
- * content view (an embedded site, like Sunnah); the Qasidah grid is a menu of buttons, like a hub.
+ * Session 17 (Alfian's request, 4 December 2026): the rail entries below Sunnah. The Qasidah grid is
+ * a menu of buttons, like a hub. Session 19 (Alfian's request, 5 December 2026; ruling F, named in
+ * the PR): Resources is no longer an embedded site but a list (was in CONTENT_S17), and lists have
+ * no Send (PRD US-028-AC1).
  */
-const CONTENT_S17 = ["resources"];
-const NO_SEND_S17 = ["qasidah"];
+const CONTENT_S17: string[] = [];
+const NO_SEND_S17 = ["resources", "qasidah"];
 
 const view = () => document.querySelector("[data-view]");
 const viewName = () => view()?.getAttribute("data-view") ?? null;
@@ -64,6 +67,11 @@ describe("US-028-AC1 Send to screen on every content view, and nowhere else", ()
     for (const path of paths(store().getState().config.resources)) {
       rail("home");
       for (const node of path) {
+        // Session 19: the Resources list is in the tree but reached from its rail entry, not from Home.
+        if (node.id === RESOURCES_LIST_ID) {
+          fireEvent.click(document.querySelector('[data-rail-entry="resources"]')!);
+          continue;
+        }
         const el = document.querySelector(`.outlet [data-node-id="${node.id}"]`) as HTMLButtonElement | null;
         expect(el, path.map((n) => n.id).join(" > ")).not.toBeNull();
         fireEvent.click(el!);

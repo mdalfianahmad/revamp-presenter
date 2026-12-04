@@ -1,0 +1,139 @@
+// @vitest-environment jsdom
+// Session 19, Alfian's request of 5 December 2026: "for the resources section, modify it. for any
+// resource with slides make sure you show the slides, for any text-only resource, then you show like
+// how you did for the previous ones, eg. sayyidul istighfar. include ONLY the resources inside dua &
+// azkar, and islamic seasons."
+//
+// The seeded Resources list is checked against the site's own resources page, stored as
+// tests/fixtures/revamp/resources.noscript.html (captured 4 December 2026 by session 17; its two
+// sections were compared byte for byte with the live page on 5 December 2026), never against a copy
+// of the seed.
+import { describe, expect, test } from "vitest";
+import { readFileSync } from "node:fs";
+import { isMenu, type MenuNode, type PageNode, type ResourceNode } from "../../src/config/schema";
+import { RESOURCES_LIST_ID, seedConfig, seedResources } from "../../src/config/seed";
+import { findNode, flattenTree } from "../../src/nav/model";
+import { pageTargets } from "../../src/offline/controller";
+
+const SITE_PAGE = readFileSync("tests/fixtures/revamp/resources.noscript.html", "utf8");
+const SITE_BASE = "https://www.revamp.sg/";
+/** The site's own category keys (`data-category`) of the two sections Alfian named. */
+const INCLUDED = ["dua", "calendar"];
+
+interface Item { label: string; url: string }
+interface Group { label: string; items: Item[] }
+interface Section { label: string; groups: Group[] }
+
+const doc = () => new DOMParser().parseFromString(SITE_PAGE, "text/html");
+
+function cards(root: Element): Item[] {
+  return Array.from(root.querySelectorAll("a.rr-card")).map((a) => ({
+    label: a.querySelector(".rr-card-text")!.textContent!,
+    url: new URL(a.getAttribute("href")!, SITE_BASE).href,
+  }));
+}
+
+/** The site's resources page, the two included sections, in page order. */
+function siteSections(): Section[] {
+  return INCLUDED.map((key) => {
+    const section = doc().querySelector(`section.rr-category[data-category="${key}"]`)!;
+    return {
+      label: section.querySelector(".rr-category-title")!.textContent!,
+      groups: Array.from(section.querySelectorAll(".rr-subgroup")).map((g) => ({
+        label: g.querySelector(".rr-subgroup-title")!.textContent!,
+        items: cards(g),
+      })),
+    };
+  });
+}
+
+/** Every link of every OTHER section of the page (Popular, Qasidah, Mawlid, Audio, Notes, PDF, More). */
+function otherSiteUrls(): string[] {
+  const d = doc();
+  const included = INCLUDED.flatMap((key) => cards(d.querySelector(`section.rr-category[data-category="${key}"]`)!).map((i) => i.url));
+  const all = Array.from(d.querySelectorAll("a[href]")).flatMap((a) => {
+    try {
+      return [new URL(a.getAttribute("href")!, SITE_BASE).href];
+    } catch {
+      return [];
+    }
+  });
+  return [...new Set(all)].filter((u) => !included.includes(u));
+}
+
+function resourcesNode(root: ResourceNode = seedResources()): MenuNode {
+  const node = findNode(root, RESOURCES_LIST_ID);
+  if (!node || !isMenu(node)) throw new Error("the seed has no Resources list");
+  return node;
+}
+
+function seededSections(): Section[] {
+  return resourcesNode().children.map((section) => {
+    if (!isMenu(section)) throw new Error(`${section.id} is not a section`);
+    return {
+      label: section.label,
+      groups: section.children.map((group) => {
+        if (!isMenu(group)) throw new Error(`${group.id} is not a subgroup`);
+        return { label: group.label, items: group.children.map((n) => ({ label: n.label, url: (n as PageNode).url })) };
+      }),
+    };
+  });
+}
+
+const seededItems = () => resourcesNode().children.flatMap((s) => (isMenu(s) ? s.children.flatMap((g) => (isMenu(g) ? g.children : [])) : []));
+
+describe("No PRD criterion: Alfian's request, 5 December 2026: the Resources list seed", () => {
+  test("No PRD criterion: Alfian's request, 5 December 2026: the site fixture holds the two sections (33 items, 9 subgroups), so the comparison below is not empty", () => {
+    const site = siteSections();
+    expect(site).toHaveLength(2);
+    expect(site.flatMap((s) => s.groups)).toHaveLength(9);
+    expect(site.flatMap((s) => s.groups.flatMap((g) => g.items))).toHaveLength(33);
+  });
+
+  test("No PRD criterion: Alfian's request, 5 December 2026: the seeded Resources list is exactly the site's Du'ā` & Ażkār and Islamic Seasons sections: 2 sections, 9 subgroups, 33 items, labels and links as on the site, in site order", () => {
+    expect(seededSections()).toEqual(siteSections());
+    expect(resourcesNode().children).toHaveLength(2);
+    expect(resourcesNode().children.flatMap((s) => (isMenu(s) ? s.children : []))).toHaveLength(9);
+    expect(seededItems()).toHaveLength(33);
+  });
+
+  test("No PRD criterion: Alfian's request, 5 December 2026: every Resources item is a page with render auto on www.revamp.sg", () => {
+    for (const item of seededItems()) {
+      expect(item.type, item.id).toBe("page");
+      expect((item as PageNode).render, item.id).toBe("auto");
+      expect(new URL((item as PageNode).url).protocol, item.id).toBe("https:");
+      expect(new URL((item as PageNode).url).host, item.id).toBe("www.revamp.sg");
+    }
+  });
+
+  test("No PRD criterion: Alfian's request, 5 December 2026: nothing from the site's other sections is in the Resources list", () => {
+    const others = otherSiteUrls();
+    expect(others.length).toBeGreaterThan(20);
+    const urls = seededItems().map((n) => (n as PageNode).url);
+    expect(urls.filter((u) => others.includes(u))).toEqual([]);
+  });
+
+  test("No PRD criterion: Alfian's request, 5 December 2026: the Resources list is part of the resource tree, below Home, with ids unique in the whole tree", () => {
+    const root = seedResources();
+    expect(root.children.map((n) => n.id)).toContain(RESOURCES_LIST_ID);
+    expect(resourcesNode(root).layout).toBe("list");
+    const ids = flattenTree(root).map(({ node }) => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  test("No PRD criterion: Alfian's request, 5 December 2026: the embedded resources site is no longer configured (resourcesSite is gone); Sunnah keeps its block", () => {
+    const config = seedConfig() as Record<string, unknown>;
+    expect(config.resourcesSite).toBeUndefined();
+    expect(seedConfig().sunnah.url).toBe("https://sunnah.com");
+    expect(seedConfig().rail.entries.map((e) => e.view)).toEqual(["resources", "qasidah"]);
+  });
+
+  test("US-042-AC1: Prepare for offline takes every Resources page among its pages, in list order", () => {
+    const targets = pageTargets(seedResources());
+    const ids = targets.map((t) => t.id);
+    const items = seededItems();
+    for (const item of items) expect(ids, item.id).toContain(item.id);
+    const mine = targets.filter((t) => items.some((i) => i.id === t.id));
+    expect(mine.map((t) => t.url)).toEqual(items.map((i) => (i as PageNode).url));
+  });
+});

@@ -1,5 +1,5 @@
 import { useConfigState } from "../config/react";
-import { isKnownNode, isMenu, type ResourceNode } from "../config/schema";
+import { isKnownNode, isMenu, type MenuNode, type ResourceNode } from "../config/schema";
 import { viewAttrs } from "./attrs";
 import { findNode, programmeFor } from "./model";
 import { NAV_STRINGS } from "./strings";
@@ -39,23 +39,57 @@ function Row({ node, number }: { node: ResourceNode; number: number }) {
   );
 }
 
-/** A numbered itinerary (READ, NOR): US-009. */
-export function List() {
+/**
+ * Session 19: a menu inside a list is a group: its label as a heading (h2 for a section, h3 below),
+ * then its own items, numbered from 1, then its own groups.
+ */
+function Group({ node, depth }: { node: MenuNode; depth: number }) {
+  const Heading = depth === 1 ? "h2" : "h3";
+  return (
+    <section className={`list__group list__group--d${depth}`} data-list-group={node.id} data-node-id={node.id} data-group-depth={depth} aria-label={node.label}>
+      <Heading className="list__group-title" data-group-title>{node.label}</Heading>
+      <Items nodes={node.children} depth={depth} />
+    </section>
+  );
+}
+
+/** The rows of a list (or group) in one grid, numbered in order, and any groups after their row run. */
+function Items({ nodes, depth }: { nodes: ResourceNode[]; depth: number }) {
+  const rows = nodes.filter((n) => !isMenu(n));
+  const groups = nodes.filter(isMenu);
+  return (
+    <>
+      {(rows.length > 0 || groups.length === 0) && (
+        <div className="list__rows">
+          {rows.map((child, i) => (
+            <Row key={child.id} node={child} number={i + 1} />
+          ))}
+        </div>
+      )}
+      {groups.map((g) => (
+        <Group key={g.id} node={g} depth={depth + 1} />
+      ))}
+    </>
+  );
+}
+
+/**
+ * A numbered list of a menu's items: an itinerary (READ, NOR, US-009), or session 19's Resources
+ * list, whose sections and subgroups are menus shown as headings. `node` is the menu (default: the
+ * node of the current navigation entry); `hint` the line beside the title.
+ */
+export function List({ node: given, hint = NAV_STRINGS.itineraryHint }: { node?: MenuNode; hint?: string } = {}) {
   const { config } = useConfigState();
   const nav = useNav();
-  const node = nav.current.nodeId ? findNode(config.resources, nav.current.nodeId) : undefined;
+  const node = given ?? (nav.current.nodeId ? findNode(config.resources, nav.current.nodeId) : undefined);
   if (!node || !isMenu(node)) return <section className="list" {...viewAttrs(nav.current)} />;
   return (
     <section className="list" data-programme={programmeFor(config.resources, node.id)} {...viewAttrs(nav.current)}>
       <div className="list__head">
         <h1 className="list__title">{node.label}</h1>
-        <span className="list__hint">{NAV_STRINGS.itineraryHint}</span>
+        <span className="list__hint">{hint}</span>
       </div>
-      <div className="list__rows">
-        {node.children.map((child, i) => (
-          <Row key={child.id} node={child} number={i + 1} />
-        ))}
-      </div>
+      <Items nodes={node.children} depth={0} />
     </section>
   );
 }
