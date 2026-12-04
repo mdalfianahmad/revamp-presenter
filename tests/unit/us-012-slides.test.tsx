@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // US-012 slides view, on the shipped host shell with the saved fixture page.
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { DOA_JSON, jsonPage, openItem, pageNode, renderPagesShell } from "./helpers/pages-shell";
 import { extractPage } from "../../src/pages/extract";
 import { CONTENT_IMAGE_HOST } from "../../src/pages/url";
@@ -46,6 +46,11 @@ beforeEach(() => {
   (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = FakeObserver;
 });
 afterEach(() => {
+  // Teardown order only (orchestrator ruling E2): unmount the view before removing the stand-in.
+  // The setup file's cleanup runs after this hook (Vitest runs afterEach hooks in stack order), so
+  // a thumbnail effect still pending at the end of a test ran in that gap and called the missing
+  // global (`IntersectionObserver is not defined`, seen under full-suite load).
+  cleanup();
   delete (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
 });
 
@@ -67,6 +72,11 @@ async function openDoa(extra: Parameters<typeof renderPagesShell>[0] = {}) {
   const shell = await renderPagesShell({ items: [pageNode("a", URL_A)], pages: jsonPage(URL_A, DOA_JSON), ...extra });
   openItem("Page a");
   await waitFor(() => expect(counter()).toBe("1 / 9"));
+  // Synchronisation only (orchestrator ruling E2): the counter shows at the commit, but the view
+  // registers Left/Right and each thumbnail starts watching in effects React may run later (seen
+  // under full-suite load: two ArrowRight presses in that gap were lost). The thumbnails' effects
+  // run in the same pass as the key registration, so once all of them watch, the keys work.
+  await waitFor(() => expect(observed).toHaveLength(DOA.images.length));
   return shell;
 }
 
