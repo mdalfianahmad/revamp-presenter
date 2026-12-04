@@ -3,7 +3,7 @@
 Regenerate after every merge with:
 `python3 scripts/coverage_check.py PRD.md tests src src-tauri`
 
-Checksum as of 4 December 2026: 267 of 288 criteria covered (after session 16). The 21 uncovered are all `[manual]` and are tracked in `docs/MANUAL-CHECKS.md`, not here.
+Checksum as of 4 December 2026: 267 of 288 criteria covered (after session 18). The 21 uncovered are all `[manual]` and are tracked in `docs/MANUAL-CHECKS.md`, not here.
 
 | Session | PR | Merged | Criteria closed | Open |
 |---|---|---|---|---|
@@ -23,3 +23,5 @@ Checksum as of 4 December 2026: 267 of 288 criteria covered (after session 16). 
 | 14 | [#15](https://github.com/mdalfianahmad/revamp-presenter/pull/15) | 2026-12-04 | 0 new: live preview in its own collapsible panel while live (448×252 at 1280×800), owner request | none |
 | 15 | [#16](https://github.com/mdalfianahmad/revamp-presenter/pull/16) | 2026-12-04 | 0 new: US-024 basmalah test split per surah (ruling E2) to fix CI timeouts; main green again | none |
 | 16 | [#17](https://github.com/mdalfianahmad/revamp-presenter/pull/17) | 2026-12-04 | 0 new: text pages centred (CSS only), wheel scrolling for live text (live preview and audience window, US-001-AC3 amended with Alfian's approval), item 9 seeded `auto`, US-032-AC2 reworded (Alfian's approval); owner requests | manual: real trackpad/mouse wheel on macOS and Windows, wheel on the real audience window |
+| 17 | [#19](https://github.com/mdalfianahmad/revamp-presenter/pull/19) | 2026-12-04 | 0 new PRD criteria; US-010-AC3 amended (Alfian) and covered: Resources view (revamp.sg/resources embedded via the shared Sunnah mechanism), Qasidah grid (79 index-linked + Prayer for Palestine, bundled PDF, Send stops at the qasidah's last page); owner requests. Two recovery rounds (CI, then review) | manual: Resources chrome hidden (macOS, Windows), Qasidah sample in installed app, bundled PDF present; cookie-banner selector unverified |
+| 18 | [#20](https://github.com/mdalfianahmad/revamp-presenter/pull/20) | 2026-12-04 | 0 new: wheel step now published per frame (`flushSync`), fixing a two-step jump on the audience under load (s16 WebKit test failed 16/40, now 50/50) | none |
