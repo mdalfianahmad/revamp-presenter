@@ -33,7 +33,7 @@ The script still prints "GAPS FOUND" because it counts `[manual]` criteria as ga
 
 ## Open items to know about
 
-- Offline images on the audience screen (from session 6, still open): Send still uses the website's image URLs, so with no network the audience window cannot show images that exist only in the cache. The host view works offline. This needs a decision and a fix session.
+- Offline images on the audience screen: **fixed after the build point** in [PR #11](https://github.com/mdalfianahmad/revamp-presenter/pull/11) (session 11). Send now carries cached slide images as data URLs; with no network and a prepared cache, all 9 slides show on the audience screen. The Windows installer above predates this fix; trigger build-windows again for an installer that includes it.
 - The updater public key is a placeholder. Until you replace it, the update check logs UPDATE-CHECK and shows nothing, and Install refuses.
 - Orchestrator rulings A to I are pending your confirmation (listed below, and in SESSIONS.md "Shared extension points").
 

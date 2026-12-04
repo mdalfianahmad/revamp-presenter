@@ -648,3 +648,14 @@ Review: MERGE. NON-BLOCKING findings accepted:
 - S10 · PR #10 · `tests/repo/us-005-spikes.test.ts:102` (US-005-AC2) reads the first "Result" sentence mentioning JSON for status and content type, without tying it to the `?format=json` fetch; a future rewording could fool it. Not a proxy today.
 - S10 · PR #10 · Checkers live in the test file, not `tests/harness/spikes.ts`, because of the brief's three-file scope.
 - S10 · PR #10 · PR description footer differs from the required attribution lines (cosmetic).
+
+## Accepted review findings, session 11 (orchestrator, 4 December 2026)
+Post-build-point fix, requested by Alfian. Review: MERGE. NON-BLOCKING findings accepted:
+- S11 · PR #11 · `SlidesPayload` in `src/presenting/types.ts:14` lacks the new optional `sources`; the renderer reads it through a cast and `SlidesPage.tsx:47` adds it with an untyped spread (ruling J did not list `types.ts`).
+- S11 · PR #11 · The slides payload gains an optional `sources` list beside `images` (like S7's quran extras and S5's pdf data URLs). Alfian to accept the extra field against the PRD content-kinds table.
+- S11 · PR #11 · Send pressed before `cachedImageSources` resolves carries no `sources`; offline, the audience then shows website addresses until the next Send.
+- S11 · PR #11 · `src/offline/images.ts:18` keeps raw bytes and base64 copies for the window's life; only `forgetImage` frees them.
+- S11 · PR #11 · Each state update is about 804 KB for 9 test slides, with no upper bound for large pages; the real-window test enforces the 500 ms target (55–109 ms in CI).
+- S11 · PR #11 · The audience shows the SLIDE-IMG sentence and code to the room, and the audience page writes no log line. Alfian to confirm the wording.
+- S11 · PR #11 · PR body gives the coverage command without `src` (same result with it).
+- Orchestrator ruling J (post-build-point fix sessions may minimally edit the files that carry the gap) pending Alfian.

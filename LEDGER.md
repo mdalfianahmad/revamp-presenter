@@ -3,7 +3,7 @@
 Regenerate after every merge with:
 `python3 scripts/coverage_check.py PRD.md tests src src-tauri`
 
-Checksum as of 4 December 2026: 267 of 288 criteria covered (after session 10). The 21 uncovered are all `[manual]` and are tracked in `docs/MANUAL-CHECKS.md`, not here.
+Checksum as of 4 December 2026: 267 of 288 criteria covered (after session 11). The 21 uncovered are all `[manual]` and are tracked in `docs/MANUAL-CHECKS.md`, not here.
 
 | Session | PR | Merged | Criteria closed | Open |
 |---|---|---|---|---|
@@ -17,3 +17,4 @@ Checksum as of 4 December 2026: 267 of 288 criteria covered (after session 10). 
 | 8 | [#8](https://github.com/mdalfianahmad/revamp-presenter/pull/8) | 2026-12-04 | 20: US-037-AC1–AC6, US-038-AC1–AC4, US-039-AC1–AC7, US-028-AC1, US-028-AC7, US-014-AC5 | manual: US-037-AC7, US-039-AC8 |
 | 9 | [#9](https://github.com/mdalfianahmad/revamp-presenter/pull/9) | 2026-12-04 | 23: US-044-AC1–AC3, US-045-AC1–AC9, US-046-AC1–AC4, US-046-AC7, US-047-AC1, US-047-AC2, US-047-AC4, US-047-AC6, US-048-AC1, US-048-AC2 | manual: US-044-AC4–AC6, US-046-AC5, US-046-AC6, US-047-AC3, US-047-AC5, US-048-AC3 |
 | 10 | [#10](https://github.com/mdalfianahmad/revamp-presenter/pull/10) | 2026-12-04 | 2: US-005-AC1, US-005-AC2 (coverage fix at the build point, authorized by Alfian) | none |
+| 11 | [#11](https://github.com/mdalfianahmad/revamp-presenter/pull/11) | 2026-12-04 | 0 new: US-043-AC5 extended to the audience window (offline slide images), post-build-point fix | none |
