@@ -950,3 +950,12 @@ Branch `session/20-qasidah-upload-search`, head d39ddb2 at start (`git pull` up 
 - Gate run (once, after the last code change): `sha256sum -c data/SHA256SUMS` 7 OK, `assets/qasidah/SHA256SUMS` 1 OK; typecheck, lint, build, build:contract exit 0; Vitest 85/85 files, 980/980; Playwright 332 passed (166 Chromium, 166 WebKit); `xvfb-run -a cargo test --workspace` 135 passed, 0 failed; coverage 267/288, 21 uncovered all `[manual]`, same set as main.
 - No existing assertion changed (no ruling F). Manual checks: none new (the S20 steps in `docs/MANUAL-CHECKS.md` cover add/remove).
 - Touched files: `.gitignore`, `docs/QASIDAH.md`, `src/presenting/validate.ts`, `src/qasidah/AddQasidah.tsx`, `src/qasidah/QasidahView.tsx`, `src/qasidah/added.ts`, `src/platform/bridge.ts`, `src/platform/memory.ts`, `src/platform/tauri.ts`, `src-tauri/core/src/pdf_store.rs`, `src-tauri/src/pdf_store.rs`, `tests/unit/s20-qasidah-search.test.tsx`, `tests/unit/s20-qasidah-add.test.tsx`, `tests/browser/s20-qasidah.spec.ts`, `tests/repo/s20-qasidah-switch.test.ts`, `NOTES.md`.
+
+## Accepted review findings, session 20 (orchestrator, 5 December 2026)
+#23: gate 100%, CI 47438699052 green; review DO NOT MERGE (added-qasidah search test passed with added qasidahs unfiltered) → one recovery round (b312eca, CI 47443786674 green) fixing it plus six non-blocking items → re-review MERGE.
+- S20 · PR #23 · `src/qasidah/added.ts:81,111`: when the save itself returns CONFIG-NEWER (a newer app wrote the config meanwhile) the undo is skipped: on Add a tile stays that fails with QASIDAH-FILE until restart; on Remove the tile disappears but the record stays on disk. Rare.
+- S20 · PR #23 · `src-tauri/src/pdf_store.rs:64`: no test covers reading the `x-qasidah-taken` header (nor `taken.join(",")` in `src/platform/tauri.ts:124`); core and memory levels are tested.
+- S20 · PR #23 · `tests/repo/s20-qasidah-switch.test.ts:103`: "step 4 runs cargo test" check passes even with the command removed (the explanation paragraph also contains it). Doc currently correct.
+- S20 · PR #23 · PRD "Shared contracts" pdf payload now also takes `added: <id>`; new config key `qasidah.added`; codes QASIDAH-ADD/REMOVE/FILE appended. PRD table not amended — Alfian to decide.
+- S20 · PR #23 · Shipping a new master PDF breaks tests pinning the current PDF's facts (size, 80 entries, named pages); `docs/QASIDAH.md` step 4 lists them; a Claude session does that release.
+- S20 · PR #23 · The recovery session posted a summary comment on the PR (not requested by the orchestrator).
