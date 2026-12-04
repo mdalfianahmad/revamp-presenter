@@ -87,7 +87,8 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             screenshot::screenshot_capture,
             screenshot::clipboard_write_png,
             lifecycle::update_info,
-            lifecycle::update_feed
+            lifecycle::update_feed,
+            lifecycle::update_install
         ])
         .setup(|app| {
             app_files::register(app)?;
@@ -107,6 +108,8 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     build_app(tauri::Builder::default())
+        .plugin(lifecycle::updater_plugin())
+        .manage(lifecycle::UpdaterRegistered)
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

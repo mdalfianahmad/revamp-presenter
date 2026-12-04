@@ -31,6 +31,7 @@ fn main() {
             "clipboard_write_png",
             "update_info",
             "update_feed",
+            "update_install",
         ]),
     ))
     .expect("failed to run tauri-build");

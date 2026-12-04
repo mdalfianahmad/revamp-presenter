@@ -106,6 +106,8 @@ export interface MemoryInstall {
   total?: number | null;
   /** Fail after the chunks with this message (for example `UPDATE-SIGNATURE: ...`). */
   error?: string;
+  /** Stop after the chunks until `releaseInstall` (to see the progress shown meanwhile). */
+  hold?: boolean;
 }
 
 /** Session 9: the modelled updater (see `MemoryOptions.update`). */
@@ -220,6 +222,8 @@ export interface MemoryBridge {
   answerPendingFeed(text: string): void;
   /** Session 9 test control: how the next `updateInstall` calls go. */
   setUpdateInstall(install: MemoryInstall): void;
+  /** Session 9 test control: let a held `updateInstall` finish. */
+  releaseInstall(): void;
   /** Session 9: updates installed (then the app restarts into them), in order: the feed version. */
   updateInstalls(): string[];
   /** Session 9: how many times the app quit (`appQuit`, or a host close while idle). */
@@ -390,6 +394,7 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
   let feedRequests = 0;
   const pendingFeeds: ((text: string) => void)[] = [];
   const installed: string[] = [];
+  const heldInstalls: (() => void)[] = [];
   let quits = 0;
   const quitListeners = new Set<() => void>();
   const runningVersion = () => updateOptions().version ?? packageVersion;
@@ -657,6 +662,7 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
         downloaded += chunk;
         onProgress({ downloaded, total: plan.total ?? null });
       }
+      if (plan.hold) await new Promise<void>((resolve) => heldInstalls.push(resolve));
       if (plan.error) throw new Error(plan.error);
       mutations.push("updateInstall");
       const version = feedText(currentFeed());
@@ -764,6 +770,9 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
     },
     setUpdateInstall: (install) => {
       installAnswer = install;
+    },
+    releaseInstall: () => {
+      for (const resolve of heldInstalls.splice(0)) resolve();
     },
     updateInstalls: () => [...installed],
     appQuits: () => quits,

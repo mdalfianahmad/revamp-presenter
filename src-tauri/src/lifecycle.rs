@@ -4,10 +4,17 @@
 //! OS-specific (docs/PLATFORM.md): updates install in the app on Windows only (PRD 8.6,
 //! US-046-AC7), decided with `cfg!(windows)` in `can_install`.
 
-use presenter_core::lifecycle::{feed_fetch_error, feed_status_error, pubkey_configured, UPDATE_CHECK_TIMEOUT};
+use presenter_core::lifecycle::{feed_fetch_error, feed_status_error, presenting, pubkey_configured, UPDATE_CHECK_TIMEOUT};
 use presenter_core::windows::HOST_LABEL;
 use serde_json::{json, Value};
+use std::time::Duration;
+use tauri::ipc::Channel;
+use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Manager, Runtime, Webview};
+use tauri_plugin_updater::{Error as UpdaterError, Update, UpdaterExt};
+
+/// How long the update download may take before it counts as failed (US-046-AC2).
+pub const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// The updater settings in tauri.conf.json (`plugins.updater`), if any.
 fn updater_config<R: Runtime>(app: &AppHandle<R>) -> Option<Value> {
@@ -66,6 +73,99 @@ pub fn update_feed<R: Runtime>(webview: Webview<R>) -> Result<String, String> {
     host_only(&webview)?;
     let url = configured_feed(updater_config(webview.app_handle()).as_ref())?;
     fetch_feed(&url, true)
+}
+
+/// The `audience` field of the last published presenting state.
+pub fn audience_now<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
+    let snapshot = app.try_state::<crate::PresentingSnapshot>()?;
+    let state = snapshot.0.lock().ok()?;
+    state.as_ref()?.get("audience")?.as_str().map(str::to_string)
+}
+
+/// Why an install may not start now, if it may not: presenting (US-046-AC1), a platform that
+/// does not install in the app (US-046-AC7), or no updater key in the app.
+pub fn install_refusal<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
+    if presenting(audience_now(app).as_deref()) {
+        return Some("UPDATE-BUSY: stop presenting to update".into());
+    }
+    if !can_install() {
+        return Some("UPDATE-UNSUPPORTED: updates install in the app on Windows only".into());
+    }
+    if let Err(e) = configured_feed(updater_config(app).as_ref()) {
+        return Some(e);
+    }
+    app.try_state::<UpdaterRegistered>().is_none().then(|| "UPDATE-NOT-CONFIGURED: the updater is not running in this build".into())
+}
+
+/// The updater's error as the host shows it: a signature that does not verify against the app's
+/// public key is `UPDATE-SIGNATURE` (US-046-AC3); anything else is `UPDATE-DOWNLOAD` (US-046-AC2).
+pub fn updater_error(e: &UpdaterError) -> String {
+    match e {
+        UpdaterError::Minisign(_)
+        | UpdaterError::Base64(_)
+        | UpdaterError::SignatureUtf8(_)
+        | UpdaterError::SignedVersionMismatch { .. }
+        | UpdaterError::MissingSignedVersion => format!("UPDATE-SIGNATURE: {e}"),
+        _ => format!("UPDATE-DOWNLOAD: {e}"),
+    }
+}
+
+/// Download the update and verify its signature; `progress` gets the bytes so far and the
+/// total. Nothing is installed here: a file that fails is dropped (US-046-AC2, AC3).
+pub async fn download_verified(update: &Update, mut progress: impl FnMut(u64, Option<u64>)) -> Result<Vec<u8>, String> {
+    let mut downloaded = 0u64;
+    update
+        .download(
+            |chunk, total| {
+                downloaded += chunk as u64;
+                progress(downloaded, total);
+            },
+            || {},
+        )
+        .await
+        .map_err(|e| updater_error(&e))
+}
+
+/// Check, download, verify, install. On Windows the installer then replaces the app and starts
+/// the new version (passive mode, `plugins.updater.windows.installMode`).
+async fn install_update<R: Runtime>(app: &AppHandle<R>, progress: impl FnMut(u64, Option<u64>)) -> Result<(), String> {
+    let download = |e: UpdaterError| updater_error(&e);
+    let updater = app.updater_builder().timeout(DOWNLOAD_TIMEOUT).build().map_err(download)?;
+    let update = updater
+        .check()
+        .await
+        .map_err(download)?
+        .ok_or("UPDATE-DOWNLOAD: the feed offers no newer version")?;
+    let bytes = download_verified(&update, progress).await?;
+    if let Some(refusal) = install_refusal(app) {
+        return Err(refusal);
+    }
+    update.install(bytes).map_err(|e| updater_error(&e))?;
+    app.restart()
+}
+
+/// "Install and restart" (US-046). Host window only.
+#[tauri::command]
+pub async fn update_install<R: Runtime>(webview: Webview<R>, on_progress: Channel<Value>) -> Result<(), String> {
+    host_only(&webview)?;
+    let app = webview.app_handle().clone();
+    if let Some(refusal) = install_refusal(&app) {
+        return Err(refusal);
+    }
+    install_update(&app, |downloaded, total| {
+        let _ = on_progress.send(json!({ "downloaded": downloaded, "total": total }));
+    })
+    .await
+}
+
+/// Marks that the updater plugin is registered (`run` registers it with `updater_plugin`; test
+/// builds do not, and `update_install` then refuses instead of reaching for it).
+pub struct UpdaterRegistered;
+
+/// The updater plugin, for `run` (production). It needs `plugins.updater` in the config, which
+/// the test contexts do not have, so `build_app` does not register it.
+pub fn updater_plugin<R: Runtime>() -> TauriPlugin<R, tauri_plugin_updater::Config> {
+    tauri_plugin_updater::Builder::new().build()
 }
 
 #[cfg(test)]
@@ -149,5 +249,142 @@ mod tests {
         assert_eq!(answer["version"], app.package_info().version.to_string());
         assert_eq!(answer["canInstall"], can_install());
         assert!(ask(presenter_core::windows::AUDIENCE_LABEL).is_err());
+    }
+
+    // Contract test for `tauri-plugin-updater` (US-004-AC6), with the updater project's own
+    // published test vectors: a throwaway public key, and the signature of the payload `test`
+    // for version 2.0.0. No key is generated or read here.
+    const TEST_PUBLIC_KEY: &str = "untrusted comment: minisign public key: A49EF4746FA6E6D7\nRWTX5qZvdPSepDGWg2bz8n6ArQnBMwgQK1geVosorcbLzcunD+KJ+cYe";
+    const TEST_SIGNATURE: &str = "untrusted comment: signature from tauri secret key\nRUTX5qZvdPSepPF2zsjvP/L/TQtBLRnWRvaq+4omK1UEugtQp/USrGiI1v762sDy3id3aor7bRC9ETyeot6lMHHrWoZ5hjUM1Qc=\ntrusted comment: timestamp:1791649051\tfile:payload\tversion:2.0.0\nDDq2CLOEl5cQmC2eJRHlnZPVViOZsu1CjpPKQoei4A/XBfkDqGO0B+QMrcrHgEQ5qV3mne75tdFWhJpqUXh9AA==";
+
+    fn b64(text: &str) -> String {
+        const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let mut out = String::new();
+        for c in text.as_bytes().chunks(3) {
+            let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+            for i in 0..4 {
+                out.push(if i <= c.len() { T[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+            }
+        }
+        out
+    }
+
+    /// A local server: `/latest.json` answers `feed`, `/pkg` answers `package` (raw HTTP bytes).
+    fn update_server(feed: impl Fn(&str) -> String + Send + 'static, package: Vec<u8>) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let base2 = base.clone();
+        std::thread::spawn(move || {
+            for mut s in listener.incoming().flatten() {
+                let mut buf = [0u8; 4096];
+                let n = s.read(&mut buf).unwrap_or(0);
+                let request = String::from_utf8_lossy(&buf[..n]).to_string();
+                if request.starts_with("GET /latest.json") {
+                    let body = feed(&base2);
+                    let _ = s.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes());
+                } else {
+                    let _ = s.write_all(&package);
+                }
+            }
+        });
+        format!("{base}/latest.json")
+    }
+
+    fn package(status: &str, body: &[u8], claimed_length: usize) -> Vec<u8> {
+        let mut r = format!("HTTP/1.1 {status}\r\nContent-Type: application/octet-stream\r\nContent-Length: {claimed_length}\r\nConnection: close\r\n\r\n").into_bytes();
+        r.extend_from_slice(body);
+        r
+    }
+
+    fn feed_json(version: &'static str) -> impl Fn(&str) -> String {
+        move |base| {
+            json!({
+                "version": version,
+                "notes": "test",
+                "pub_date": "2026-12-01T08:00:00Z",
+                "platforms": { "windows-x86_64": { "url": format!("{base}/pkg"), "signature": b64(TEST_SIGNATURE) } }
+            })
+            .to_string()
+        }
+    }
+
+    /// The app with the updater configured (test key, local feed), as the lifecycle plugin sets it up.
+    fn update_for(feed_url: &str) -> Result<Option<Update>, String> {
+        use tauri::test::{mock_builder, mock_context, noop_assets};
+        let mut context = mock_context(noop_assets());
+        context.config_mut().plugins.0.insert("updater".into(), json!({ "pubkey": b64(TEST_PUBLIC_KEY), "endpoints": [feed_url] }));
+        let mut app = crate::build_app(mock_builder())
+            .plugin(updater_plugin())
+            .manage(UpdaterRegistered)
+            .build(context)
+            .expect("app builds");
+        #[allow(deprecated)]
+        app.run_iteration(|_, _| {});
+        assert!(app.package_info().version < "2.0.0".parse().unwrap(), "the mock app runs a version below the test release");
+        let updater = app.updater_builder().target("windows-x86_64").no_proxy().build().map_err(|e| updater_error(&e))?;
+        tauri::async_runtime::block_on(updater.check()).map_err(|e| updater_error(&e))
+    }
+
+    fn download(update: &Update) -> (Result<Vec<u8>, String>, Vec<(u64, Option<u64>)>) {
+        let mut seen = Vec::new();
+        let r = tauri::async_runtime::block_on(download_verified(update, |d, t| seen.push((d, t))));
+        (r, seen)
+    }
+
+    #[test]
+    fn us_046_ac3_a_file_whose_signature_does_not_verify_is_refused_with_update_signature() {
+        // US-046-AC3
+        // The genuine file verifies: the check and download work end to end.
+        let good = update_for(&update_server(feed_json("2.0.0"), package("200 OK", b"test", 4))).unwrap().expect("2.0.0 is offered");
+        assert_eq!(good.version, "2.0.0");
+        let (bytes, _) = download(&good);
+        assert_eq!(bytes.unwrap(), b"test");
+        // A changed file: refused, nothing handed on to install.
+        let tampered = update_for(&update_server(feed_json("2.0.0"), package("200 OK", b"tampered", 8))).unwrap().unwrap();
+        let (r, _) = download(&tampered);
+        assert!(r.as_ref().unwrap_err().starts_with("UPDATE-SIGNATURE: "), "{r:?}");
+        // The genuine file announced as another version (a replayed signature): refused.
+        let replayed = update_for(&update_server(feed_json("2.0.1"), package("200 OK", b"test", 4))).unwrap().unwrap();
+        let (r, _) = download(&replayed);
+        assert!(r.as_ref().unwrap_err().starts_with("UPDATE-SIGNATURE: "), "{r:?}");
+        // `install` checks again before it runs anything.
+        let e = good.install(b"tampered").unwrap_err();
+        assert!(updater_error(&e).starts_with("UPDATE-SIGNATURE: "), "{e}");
+    }
+
+    #[test]
+    fn us_046_ac2_progress_is_reported_and_a_failed_or_cut_off_download_is_update_download() {
+        // US-046-AC2
+        let good = update_for(&update_server(feed_json("2.0.0"), package("200 OK", b"test", 4))).unwrap().unwrap();
+        let (r, seen) = download(&good);
+        assert!(r.is_ok());
+        assert_eq!(seen.last(), Some(&(4, Some(4))));
+        for failing in [package("500 Internal Server Error", b"", 0), package("200 OK", b"te", 4)] {
+            let update = update_for(&update_server(feed_json("2.0.0"), failing)).unwrap().unwrap();
+            let (r, _) = download(&update);
+            assert!(r.as_ref().unwrap_err().starts_with("UPDATE-DOWNLOAD: "), "{r:?}");
+        }
+        // No server: the check itself fails, as a download failure, and nothing changes.
+        let closed = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+        let failed = update_for(&format!("http://{closed}/latest.json")).err().expect("the check fails");
+        assert!(failed.starts_with("UPDATE-DOWNLOAD: "), "{failed}");
+    }
+
+    #[test]
+    fn us_046_ac1_no_install_starts_while_live_or_black() {
+        // US-046-AC1
+        use tauri::test::{mock_builder, mock_context, noop_assets};
+        let mut app = crate::build_app(mock_builder()).build(mock_context(noop_assets())).expect("app builds");
+        #[allow(deprecated)]
+        app.run_iteration(|_, _| {});
+        let set = |audience: &str| *app.state::<crate::PresentingSnapshot>().0.lock().unwrap() = Some(json!({ "audience": audience }));
+        for audience in ["live", "black"] {
+            set(audience);
+            assert_eq!(install_refusal(app.handle()).as_deref(), Some("UPDATE-BUSY: stop presenting to update"), "{audience}");
+        }
+        set("idle");
+        let idle = install_refusal(app.handle()).unwrap();
+        assert!(!idle.starts_with("UPDATE-BUSY"), "{idle}");
+        assert!(idle.starts_with(if can_install() { "UPDATE-NOT-CONFIGURED" } else { "UPDATE-UNSUPPORTED" }), "{idle}");
     }
 }

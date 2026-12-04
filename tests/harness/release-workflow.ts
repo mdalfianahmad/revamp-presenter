@@ -101,3 +101,36 @@ export function stepsThatRun(job: Job, ctx: RunContext): Step[] {
 export function jobRuns(job: Job, ctx: RunContext): boolean {
   return evalIf(job.if, ctx, {});
 }
+
+/** The two signing secrets the Windows workflow may read (PRD 8.6, US-046-AC4). */
+export const SIGNING_SECRETS = ["TAURI_SIGNING_PRIVATE_KEY", "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"] as const;
+
+/**
+ * Places where `wf` could expose a signing secret, as "job/step: reason". A secret may appear only
+ * as the whole value of an `env:` entry of the same name (the signed build), or in the
+ * key-presence expression `secrets.TAURI_SIGNING_PRIVATE_KEY != ''`; never in a `run:` script,
+ * a `with:` input, a job or workflow `env:`, or an `if:`. No step may turn on shell tracing.
+ */
+export function secretLeaks(wf: ReleaseWorkflow): string[] {
+  const out: string[] = [];
+  const mentions = (text: unknown) => /secrets\.|TAURI_SIGNING_PRIVATE_KEY/.test(JSON.stringify(text ?? ""));
+  if (mentions(wf.env)) out.push("workflow env");
+  for (const [jobName, job] of Object.entries(wf.jobs)) {
+    if (mentions(job.env)) out.push(`${jobName}: job env`);
+    if (mentions(job.if)) out.push(`${jobName}: job if`);
+    job.steps.forEach((step, i) => {
+      const where = `${jobName}/${step.id ?? step.name ?? i}`;
+      if (mentions(step.run)) out.push(`${where}: run`);
+      if (/set -x|set -o xtrace|ACTIONS_STEP_DEBUG/.test(step.run ?? "")) out.push(`${where}: tracing`);
+      if (mentions(step.with)) out.push(`${where}: with`);
+      if (mentions(step.if)) out.push(`${where}: if`);
+      for (const [name, value] of Object.entries(step.env ?? {})) {
+        if (!mentions(value)) continue;
+        const exact = SIGNING_SECRETS.some((s) => name === s && value.trim() === `\${{ secrets.${s} }}`);
+        const presence = /^\$\{\{\s*secrets\.TAURI_SIGNING_PRIVATE_KEY\s*!=\s*''\s*\}\}$/.test(value.trim());
+        if (!exact && !presence) out.push(`${where}: env ${name}`);
+      }
+    });
+  }
+  return out;
+}

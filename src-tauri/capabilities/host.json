@@ -33,6 +33,7 @@
     "allow-screenshot-capture",
     "allow-clipboard-write-png",
     "allow-update-info",
-    "allow-update-feed"
+    "allow-update-feed",
+    "allow-update-install"
   ]
 }
