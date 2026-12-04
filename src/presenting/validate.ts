@@ -13,6 +13,14 @@ const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInt
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isStrList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isStr);
 
+/**
+ * Session 11: a slides payload may carry `sources`, what the audience draws for each image: the
+ * host's cached copy as a `data:image/...` URL, or the image's own address. Same length as
+ * `images`; anything else refuses the whole payload.
+ */
+const validSlideSources = (s: unknown, images: string[]): boolean =>
+  s === undefined || (isStrList(s) && s.length === images.length && s.every((v, i) => v === images[i] || v.startsWith("data:image/")));
+
 const PDF_SLOTS = ["remind", "btb-zikir", "btb-dua"];
 const IDLE_SCREENS: IdleScreen[] = ["none", "revamp", "relite", "btb"];
 
@@ -20,7 +28,10 @@ function validPayload(kind: unknown, p: unknown): boolean {
   if (!isObj(p)) return false;
   switch (kind) {
     case "slides":
-      return isStrList(p.images) && p.images.length > 0 && isInt(p.index) && p.index >= 0 && p.index < p.images.length;
+      return (
+        isStrList(p.images) && p.images.length > 0 && isInt(p.index) && p.index >= 0 && p.index < p.images.length &&
+        validSlideSources(p.sources, p.images)
+      );
     case "pdf":
       return (
         isStr(p.slot) && PDF_SLOTS.includes(p.slot) && isInt(p.pageCount) && p.pageCount > 0 && isInt(p.page) &&
