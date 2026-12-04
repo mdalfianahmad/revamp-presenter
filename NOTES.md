@@ -625,3 +625,10 @@ First review: DO NOT MERGE (US-044-AC2 About card proxy), fixed in recovery. Sec
 - S9 · PR #9 · `store.install` shows UPDATE-DOWNLOAD for every non-signature install error (UPDATE-BUSY, UPDATE-UNSUPPORTED, UPDATE-NOT-CONFIGURED), unreachable from the UI today.
 - S9 · PR #9 · Cost: US-044-AC2 builds the app crate a second time; CI Vitest step about 2 min 17 s, whole run about 7.5 min.
 - Orchestrator ruling I (vitest pool for cargo-building tests) pending Alfian. The session 5 flaky tests listed under session 8 are fixed in PR #9.
+
+## Accepted review findings, session 10 (orchestrator, 4 December 2026)
+Review: MERGE. NON-BLOCKING findings accepted:
+- S10 · PR #10 · Two commits for one story (tests and MANUAL-CHECKS in 8c6e3ca, NOTES.md in 6970948); both start with US-005.
+- S10 · PR #10 · `tests/repo/us-005-spikes.test.ts:102` (US-005-AC2) reads the first "Result" sentence mentioning JSON for status and content type, without tying it to the `?format=json` fetch; a future rewording could fool it. Not a proxy today.
+- S10 · PR #10 · Checkers live in the test file, not `tests/harness/spikes.ts`, because of the brief's three-file scope.
+- S10 · PR #10 · PR description footer differs from the required attribution lines (cosmetic).
