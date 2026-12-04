@@ -29,10 +29,22 @@ async function openGrid(page: Page, viewport = { width: 1280, height: 800 }) {
 
 const snapshot = (page: Page) => page.evaluate(() => (window as unknown as { __REVAMP_MEMORY__: { snapshot(): unknown } }).__REVAMP_MEMORY__.snapshot());
 
-/** An image's natural size and the share of its sampled pixels that are not near-black. */
-const drawn = (page: Page, selector: string) =>
+/**
+ * An image's natural size and the share of its sampled pixels that are not near-black. The page
+ * images are JPEG (always opaque), so a fully transparent read (alpha 0) means WebKit had not drawn
+ * the image into the canvas yet: the read is repeated until opaque, as in us-017-pdf.spec.ts
+ * (S18, ruling E2: synchronisation only; the checks on the opaque read are unchanged).
+ */
+const drawn = async (page: Page, selector: string) => {
+  let last: Awaited<ReturnType<typeof readDrawn>> | undefined;
+  await expect.poll(async () => (last = await readDrawn(page, selector)).alpha).toBe(255);
+  return last!;
+};
+const readDrawn = (page: Page, selector: string) =>
   page.locator(selector).evaluate(async (i: HTMLImageElement) => {
     if (!i.complete) await new Promise((r) => i.addEventListener("load", r, { once: true }));
+    // WebKit can report a large data-URL image complete before it is decoded (S18, ruling E2).
+    await i.decode();
     const c = document.createElement("canvas");
     c.width = i.naturalWidth;
     c.height = i.naturalHeight;
