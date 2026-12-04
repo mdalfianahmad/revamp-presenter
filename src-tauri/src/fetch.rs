@@ -10,7 +10,7 @@
 use presenter_core::windows::HOST_LABEL;
 use serde_json::{json, Value};
 use std::time::Duration;
-use tauri::{Runtime, WebviewWindow};
+use tauri::{Runtime, Webview};
 
 /// How long one page fetch may take, connection and body together (US-011-AC7).
 pub const FETCH_TIMEOUT: Duration = Duration::from_secs(15);
@@ -73,8 +73,8 @@ pub fn fetch_page(url: &str, timeout: Duration, use_env_proxy: bool) -> Result<P
 
 /// GET a resource page. Host window only. Runs off the main thread.
 #[tauri::command(async)]
-pub fn page_fetch<R: Runtime>(window: WebviewWindow<R>, url: String) -> Result<Value, String> {
-    if window.label() != HOST_LABEL {
+pub fn page_fetch<R: Runtime>(webview: Webview<R>, url: String) -> Result<Value, String> {
+    if webview.label() != HOST_LABEL || webview.window().label() != HOST_LABEL {
         return Err("DENIED: only the host window may fetch pages".into());
     }
     let r = fetch_page(&url, FETCH_TIMEOUT, true)?;

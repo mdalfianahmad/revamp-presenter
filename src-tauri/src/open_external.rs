@@ -6,7 +6,7 @@ use presenter_core::windows::HOST_LABEL;
 use std::ffi::OsStr;
 use std::io;
 use std::process::Command;
-use tauri::{Runtime, WebviewWindow};
+use tauri::{Runtime, Webview};
 
 /// The OS program that opens a link in the default browser.
 pub fn opener() -> &'static str {
@@ -45,8 +45,8 @@ pub fn open_with(program: impl AsRef<OsStr>, url: &str) -> io::Result<std::proce
 }
 
 #[tauri::command]
-pub fn open_external<R: Runtime>(window: WebviewWindow<R>, url: String) -> Result<(), String> {
-    if window.label() != HOST_LABEL {
+pub fn open_external<R: Runtime>(webview: Webview<R>, url: String) -> Result<(), String> {
+    if webview.label() != HOST_LABEL || webview.window().label() != HOST_LABEL {
         return Err("DENIED: only the host window may use this command".into());
     }
     open_with(opener(), &url).map(|_| ()).map_err(|e| format!("OPEN-URL: {e}"))

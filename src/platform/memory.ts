@@ -3,7 +3,28 @@
  * call in `mutations`, so a test can prove that something did NOT change state.
  */
 import type { AudienceBridge, AudienceViewport, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot, Unsubscribe } from "./bridge";
+import type { SunnahEvent, SunnahSurfaceSpec, SurfaceBounds, WindowCapture } from "./bridge";
 import { fetchBundled, isHttpsLink } from "./bundled";
+import { isAllowedNavigation, isAllowedUrl } from "../sunnah/hosts";
+
+/**
+ * Session 8: how the modelled Sunnah surface's page loads end: `finish` (started, then
+ * finished), `stall` (started, never finished; `sunnahFinishLoad` ends it).
+ */
+export type MemorySunnahLoad = "finish" | "stall";
+
+/** Session 8: the modelled Sunnah surface as it is now. It always lives in the host window. */
+export interface MemorySunnahSurface {
+  window: "host";
+  url: string;
+  bounds: SurfaceBounds;
+  script: string;
+  allowedHosts: string[];
+  visible: boolean;
+}
+
+/** Session 8: a capture as browser tests write it before the page loads (PNG in base64). */
+export type MemoryCaptureSource = Omit<WindowCapture, "png"> & { base64: string };
 
 /** Session 5: a page as the in-memory bridge serves it, or the failure it simulates. */
 export type MemoryPage = PageResponse | { error: "offline" | "timeout" };
@@ -58,6 +79,14 @@ export interface MemoryOptions {
    * fallback window its own size, no window null.
    */
   audienceViewport?: AudienceViewport | null;
+  /** Session 8: how Sunnah page loads end (default `finish`). */
+  sunnahLoad?: MemorySunnahLoad;
+  /**
+   * Session 8: what `captureWindow` answers, or the failure it simulates. When this is not given
+   * it is read from `window.__REVAMP_MEMORY_CAPTURE__` at call time (browser tests); with
+   * neither, the capture fails with `SHOT-CAPTURE`.
+   */
+  capture?: WindowCapture | { error: string };
 }
 
 export interface MemoryBridge {
@@ -123,6 +152,35 @@ export interface MemoryBridge {
   seedCachePage(url: string, fetchedAt: string, body: string): void;
   /** Session 7: every link `openExternal` was asked to open, in order (refused ones included). */
   externalOpens(): string[];
+  /** Session 8: the Sunnah surface now, or null when there is none (a copy). */
+  sunnahSurface(): MemorySunnahSurface | null;
+  /** Session 8: how many times a Sunnah surface was created. */
+  sunnahOpens(): number;
+  /** Session 8: every page load that finished in the surface, with the script injected after it. */
+  sunnahLoads(): Array<{ url: string; script: string }>;
+  /** Session 8: every navigation the surface blocked, by URL. */
+  sunnahBlocked(): string[];
+  /**
+   * Session 8 test control: the person follows a link in the surface. A URL whose host is not
+   * allowed is blocked (and reported); otherwise it loads. False when there is no surface or the
+   * navigation was blocked.
+   */
+  sunnahNavigate(url: string): boolean;
+  /** Session 8 test control: how later loads end. */
+  setSunnahLoad(load: MemorySunnahLoad): void;
+  /** Session 8 test control: finish a stalled load now. False when none is pending. */
+  sunnahFinishLoad(): boolean;
+  /**
+   * Session 8: the Sunnah and screenshot bridge calls in order (`captureWindow`,
+   * `sunnahSetVisible:false`, ...), so a test can check the order of the screenshot flow.
+   */
+  platformCalls(): string[];
+  /** Session 8 test control: what the next and later `captureWindow` calls answer. */
+  setCapture(capture: WindowCapture | { error: string }): void;
+  /** Session 8: the PNGs put on the clipboard, in order. */
+  clipboardPngs(): Uint8Array[];
+  /** Session 8 test control: the next `clipboardWritePng` fails. */
+  failNextClipboardWrite(): void;
 }
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
@@ -203,6 +261,46 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
   const imageFetches: string[] = [];
   let killCache: "page" | "image" | "state" | "any" | null = null;
   const opened: string[] = [];
+  let sunnah: MemorySunnahSurface | null = null;
+  let sunnahOpenCount = 0;
+  let sunnahLoadMode: MemorySunnahLoad = options.sunnahLoad ?? "finish";
+  let sunnahPending: string | null = null;
+  const sunnahLoadLog: Array<{ url: string; script: string }> = [];
+  const sunnahBlockedLog: string[] = [];
+  const sunnahListeners = new Set<(e: SunnahEvent) => void>();
+  const calls: string[] = [];
+  let captureAnswer: WindowCapture | { error: string } | undefined = options.capture;
+  const clipboard: Uint8Array[] = [];
+  let failClipboard = false;
+  const emitSunnah = (event: SunnahEvent) => {
+    // Delivered after the call that caused it returns, as the native events are.
+    queueMicrotask(() => {
+      for (const l of [...sunnahListeners]) l(structuredClone(event));
+    });
+  };
+  /** Models the native side: the page starts loading; when it finishes, the current script is injected. */
+  const sunnahFinish = () => {
+    if (!sunnah || sunnahPending === null) return false;
+    const url = sunnahPending;
+    sunnahPending = null;
+    sunnahLoadLog.push({ url, script: sunnah.script });
+    emitSunnah({ type: "load", phase: "finished", url });
+    return true;
+  };
+  const sunnahLoadUrl = (url: string) => {
+    if (!sunnah) return;
+    sunnah.url = url;
+    sunnahPending = url;
+    emitSunnah({ type: "load", phase: "started", url });
+    if (sunnahLoadMode === "finish") sunnahFinish();
+  };
+  const captureFor = (): WindowCapture | { error: string } | undefined => {
+    if (captureAnswer) return captureAnswer;
+    const global = (globalThis as { __REVAMP_MEMORY_CAPTURE__?: MemoryCaptureSource }).__REVAMP_MEMORY_CAPTURE__;
+    if (!global) return undefined;
+    const { base64, ...rest } = global;
+    return { ...rest, png: fromBase64(base64) };
+  };
   /** Models `Cache::write_atomic`: a killed write leaves a temporary file and the old copy. */
   const killCacheWrite = (kind: "page" | "image" | "state", name: string) => {
     if (killCache === null || (killCache !== "any" && killCache !== kind)) return;
@@ -417,6 +515,58 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       if (!isHttpsLink(url)) throw new Error("OPEN-URL: only https links are opened");
       mutations.push("openExternal");
     },
+    // Session 8: models `src-tauri/src/sunnah.rs`: one surface, always in the host window.
+    sunnahOpen: async (spec: SunnahSurfaceSpec) => {
+      calls.push("sunnahOpen");
+      if (!isAllowedUrl(spec.url, spec.allowedHosts)) throw new Error("SUNNAH-NAV: the address is not an allowed host");
+      sunnahOpenCount++;
+      sunnahPending = null;
+      sunnah = {
+        window: "host",
+        url: spec.url,
+        bounds: { ...spec.bounds },
+        script: spec.script,
+        allowedHosts: [...spec.allowedHosts],
+        visible: spec.visible,
+      };
+      sunnahLoadUrl(spec.url);
+    },
+    sunnahSetBounds: async (bounds: SurfaceBounds) => {
+      calls.push("sunnahSetBounds");
+      if (sunnah) sunnah.bounds = { ...bounds };
+    },
+    sunnahSetVisible: async (visible: boolean) => {
+      calls.push(`sunnahSetVisible:${visible}`);
+      if (sunnah) sunnah.visible = visible;
+    },
+    sunnahSetScript: async (script: string) => {
+      calls.push("sunnahSetScript");
+      if (sunnah) sunnah.script = script;
+    },
+    sunnahClose: async () => {
+      calls.push("sunnahClose");
+      sunnah = null;
+      sunnahPending = null;
+    },
+    onSunnahEvent: async (listener: (event: SunnahEvent) => void): Promise<Unsubscribe> => {
+      sunnahListeners.add(listener);
+      return () => sunnahListeners.delete(listener);
+    },
+    captureWindow: async (): Promise<WindowCapture> => {
+      calls.push("captureWindow");
+      const answer = captureFor();
+      if (!answer) throw new Error("SHOT-CAPTURE: no capture in the in-memory bridge");
+      if ("error" in answer) throw new Error(answer.error);
+      return { ...structuredClone(answer), png: new Uint8Array(answer.png) };
+    },
+    clipboardWritePng: async (png: Uint8Array) => {
+      calls.push("clipboardWritePng");
+      if (failClipboard) {
+        failClipboard = false;
+        throw new Error("SHOT-COPY: the clipboard refused the image");
+      }
+      clipboard.push(new Uint8Array(png));
+    },
   });
 
   return {
@@ -475,5 +625,31 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       cachePageFiles.set(url, JSON.stringify({ url, fetchedAt, body: JSON.parse(body) }));
     },
     externalOpens: () => [...opened],
+    sunnahSurface: () => (sunnah ? structuredClone(sunnah) : null),
+    sunnahOpens: () => sunnahOpenCount,
+    sunnahLoads: () => structuredClone(sunnahLoadLog),
+    sunnahBlocked: () => [...sunnahBlockedLog],
+    sunnahNavigate: (url) => {
+      if (!sunnah) return false;
+      if (!isAllowedNavigation(url, sunnah.allowedHosts)) {
+        sunnahBlockedLog.push(url);
+        emitSunnah({ type: "blocked", url });
+        return false;
+      }
+      sunnahLoadUrl(url);
+      return true;
+    },
+    setSunnahLoad: (load) => {
+      sunnahLoadMode = load;
+    },
+    sunnahFinishLoad: () => sunnahFinish(),
+    platformCalls: () => [...calls],
+    setCapture: (capture) => {
+      captureAnswer = capture;
+    },
+    clipboardPngs: () => clipboard.map((c) => new Uint8Array(c)),
+    failNextClipboardWrite: () => {
+      failClipboard = true;
+    },
   };
 }

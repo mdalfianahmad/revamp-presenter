@@ -14,15 +14,15 @@ use presenter_core::windows::HOST_LABEL;
 use serde_json::{json, Value};
 use std::time::Duration;
 use tauri::ipc::Response;
-use tauri::{Manager, Runtime, State, WebviewWindow};
+use tauri::{Manager, Runtime, State, Webview};
 
 /// The most bytes one image may have; a larger answer is a failure, not a partial copy.
 pub const IMAGE_MAX_BYTES: u64 = 40 * 1024 * 1024;
 /// The folder under app data where the cache lives.
 pub const CACHE_DIR: &str = "offline-cache";
 
-fn host_only<R: Runtime>(window: &WebviewWindow<R>) -> Result<(), String> {
-    if window.label() == HOST_LABEL {
+fn host_only<R: Runtime>(webview: &Webview<R>) -> Result<(), String> {
+    if webview.label() == HOST_LABEL && webview.window().label() == HOST_LABEL {
         Ok(())
     } else {
         Err("DENIED: only the host window may use this command".into())
@@ -85,8 +85,8 @@ fn map_error(e: ureq::Error) -> String {
 }
 
 #[tauri::command]
-pub fn cache_page_get<R: Runtime>(window: WebviewWindow<R>, cache: State<'_, Cache>, url: String) -> Result<Option<String>, String> {
-    host_only(&window)?;
+pub fn cache_page_get<R: Runtime>(webview: Webview<R>, cache: State<'_, Cache>, url: String) -> Result<Option<String>, String> {
+    host_only(&webview)?;
     cache.get_page(&url).map_err(|e| e.to_string())
 }
 
@@ -98,8 +98,8 @@ fn now_iso() -> String {
 
 /// Store `body` (JSON text from the page code) for `url`, stamped with the fetch date. Answers the date.
 #[tauri::command]
-pub fn cache_page_put<R: Runtime>(window: WebviewWindow<R>, cache: State<'_, Cache>, url: String, body: String) -> Result<Value, String> {
-    host_only(&window)?;
+pub fn cache_page_put<R: Runtime>(webview: Webview<R>, cache: State<'_, Cache>, url: String, body: String) -> Result<Value, String> {
+    host_only(&webview)?;
     let fetched_at = now_iso();
     let record = page_record(&url, &fetched_at, &body).map_err(|e| e.to_string())?;
     cache.put_page(&url, &record).map_err(|e| e.to_string())?;
@@ -108,8 +108,8 @@ pub fn cache_page_put<R: Runtime>(window: WebviewWindow<R>, cache: State<'_, Cac
 
 /// The stored image file raw (`<content type>\n<bytes>`), or an empty body when there is none.
 #[tauri::command]
-pub fn cache_image_get<R: Runtime>(window: WebviewWindow<R>, cache: State<'_, Cache>, url: String) -> Result<Response, String> {
-    host_only(&window)?;
+pub fn cache_image_get<R: Runtime>(webview: Webview<R>, cache: State<'_, Cache>, url: String) -> Result<Response, String> {
+    host_only(&webview)?;
     let found = cache.get_image(&url).map_err(|e| e.to_string())?;
     Ok(Response::new(match found {
         Some(StoredImage { content_type, bytes }) => [content_type.as_bytes(), b"\n", &bytes].concat(),
@@ -119,30 +119,30 @@ pub fn cache_image_get<R: Runtime>(window: WebviewWindow<R>, cache: State<'_, Ca
 
 /// Fetch an image and store it (temporary file, then rename). Runs off the main thread.
 #[tauri::command(async)]
-pub fn cache_image_fetch<R: Runtime>(window: WebviewWindow<R>, cache: State<'_, Cache>, url: String) -> Result<Value, String> {
-    host_only(&window)?;
+pub fn cache_image_fetch<R: Runtime>(webview: Webview<R>, cache: State<'_, Cache>, url: String) -> Result<Value, String> {
+    host_only(&webview)?;
     let image = fetch_image(&url, FETCH_TIMEOUT, true)?;
     cache.put_image(&url, &image.content_type, &image.bytes).map_err(|e| e.to_string())?;
     Ok(json!({ "contentType": image.content_type, "bytes": image.bytes.len() }))
 }
 
 #[tauri::command]
-pub fn cache_stats<R: Runtime>(window: WebviewWindow<R>, cache: State<'_, Cache>) -> Result<Value, String> {
-    host_only(&window)?;
+pub fn cache_stats<R: Runtime>(webview: Webview<R>, cache: State<'_, Cache>) -> Result<Value, String> {
+    host_only(&webview)?;
     let s = cache.stats();
     Ok(json!({ "pages": s.pages, "images": s.images, "bytes": s.bytes }))
 }
 
 #[tauri::command]
-pub fn cache_state_get<R: Runtime>(window: WebviewWindow<R>, cache: State<'_, Cache>) -> Result<Option<String>, String> {
-    host_only(&window)?;
+pub fn cache_state_get<R: Runtime>(webview: Webview<R>, cache: State<'_, Cache>) -> Result<Option<String>, String> {
+    host_only(&webview)?;
     cache.get_state().map_err(|e| e.to_string())
 }
 
 /// Store the "last prepared" body (JSON text), stamped with the date and time. Answers the stamp.
 #[tauri::command]
-pub fn cache_state_put<R: Runtime>(window: WebviewWindow<R>, cache: State<'_, Cache>, body: String) -> Result<Value, String> {
-    host_only(&window)?;
+pub fn cache_state_put<R: Runtime>(webview: Webview<R>, cache: State<'_, Cache>, body: String) -> Result<Value, String> {
+    host_only(&webview)?;
     let prepared_at = now_iso();
     let record = state_record(&prepared_at, &body).map_err(|e| e.to_string())?;
     cache.put_state(&record).map_err(|e| e.to_string())?;

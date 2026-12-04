@@ -154,6 +154,71 @@ export interface HostBridge extends AudienceBridge {
    * starting `OPEN-URL` for anything that is not an https link, without starting anything.
    */
   openExternal(url: string): Promise<void>;
+  /**
+   * Session 8: open the Sunnah surface (US-037): a separate web surface inside the host window,
+   * over `spec.bounds`, loading `spec.url` (SPIKES.md (b): a child webview, or an owned window
+   * when that cannot be made). There is at most one; opening again replaces it. `spec.script` runs
+   * before the page's scripts and again after each page load; navigation to a host not in
+   * `spec.allowedHosts` is blocked and reported as a `blocked` event. The surface gets no app
+   * API (US-014-AC5). Rejects with a message starting `SUNNAH-NAV` (URL not allowed, nothing
+   * opened) or `SUNNAH-SURFACE` (it could not be made).
+   */
+  sunnahOpen(spec: SunnahSurfaceSpec): Promise<void>;
+  /** Session 8: move or resize the Sunnah surface (CSS pixels of the host page). No-op without one. */
+  sunnahSetBounds(bounds: SurfaceBounds): Promise<void>;
+  /** Session 8: show or hide the Sunnah surface without reloading it. No-op without one. */
+  sunnahSetVisible(visible: boolean): Promise<void>;
+  /** Session 8: the script used from the next page load on (US-037-AC3). No-op without a surface. */
+  sunnahSetScript(script: string): Promise<void>;
+  /** Session 8: close the Sunnah surface. No-op without one. */
+  sunnahClose(): Promise<void>;
+  /** Session 8: page loads and blocked navigations of the Sunnah surface. */
+  onSunnahEvent(listener: (event: SunnahEvent) => void): Promise<Unsubscribe>;
+  /**
+   * Session 8: capture the host window as the person sees it, Sunnah surface included
+   * (US-039-AC1; SPIKES.md (c)). Rejects with a message starting `SHOT-CAPTURE` when the window
+   * cannot be captured (for example no Screen Recording permission on macOS).
+   */
+  captureWindow(): Promise<WindowCapture>;
+  /** Session 8: put a PNG on the system clipboard as an image (US-039-AC4). Rejects with `SHOT-COPY`. */
+  clipboardWritePng(png: Uint8Array): Promise<void>;
+}
+
+/** Session 8: a rectangle in CSS pixels of the host page (its top left is the window's content origin). */
+export interface SurfaceBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Session 8: what `sunnahOpen` needs. */
+export interface SunnahSurfaceSpec {
+  url: string;
+  bounds: SurfaceBounds;
+  /** Evaluated in the surface before page scripts and after each load (the hide stylesheet). */
+  script: string;
+  allowedHosts: string[];
+  /** Start shown or hidden (the view shows it once the first load has finished). */
+  visible: boolean;
+}
+
+/** Session 8: what the Sunnah surface reports to the host page. */
+export type SunnahEvent =
+  | { type: "load"; phase: "started" | "finished"; url: string }
+  | { type: "blocked"; url: string };
+
+/**
+ * Session 8: a capture of the host window. `png` is the whole captured image; the window's
+ * content (the host page) is the `inner` rectangle placed at `inner - outer` inside it. All
+ * positions and sizes are physical pixels; `scale` is the window's scale factor.
+ */
+export interface WindowCapture {
+  png: Uint8Array;
+  scale: number;
+  image: { width: number; height: number };
+  outer: { x: number; y: number };
+  inner: { x: number; y: number; width: number; height: number };
 }
 
 /** Session 7: a size in CSS pixels. */

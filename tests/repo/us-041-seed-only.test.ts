@@ -5,10 +5,12 @@ import { join } from "node:path";
 import { findSeedLiterals, seededStrings } from "../harness/seed-scan";
 
 describe("US-041-AC8: resource labels and URLs live in the seed and nowhere else in src/", () => {
+  // Timeout budget only (ruling E2): the scan parses each script once per seeded label (24 x 142 files),
+  // 1.5 s alone and up to about 3 s under the full suite here, over the 5 s default on a CI runner.
   test("US-041-AC8: no seeded URL or seeded label is written as a literal in src/ outside src/config/seed.ts", () => {
     const found = findSeedLiterals("src", ["config/seed.ts"]);
     expect(found).toEqual([]);
-  });
+  }, 30_000);
 
   test("US-041-AC8: the scan knows the seeded strings (it is not scanning for nothing)", () => {
     const { urls, labels } = seededStrings();

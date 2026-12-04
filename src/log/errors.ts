@@ -34,6 +34,12 @@ export const ERROR_SENTENCES = {
   "QURAN-DATA": "Quran data failed its check. Reinstall the app.",
   // Session 7: the system browser could not be opened for a credit link (US-027-AC1).
   "OPEN-URL": "The link could not be opened in the browser.",
+  // Session 8: the Sunnah surface (US-037-AC4).
+  "SUNNAH-NAV": "This address is not allowed in hadith search.",
+  "SUNNAH-OFFLINE": "Hadith search needs internet.",
+  "SUNNAH-LOAD": "sunnah.com did not load.",
+  "SHOT-CAPTURE": "Could not capture the window. On Mac, allow Screen Recording for Revamp Presenter in System Settings.",
+  "SHOT-COPY": "Could not copy the selection.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SENTENCES;

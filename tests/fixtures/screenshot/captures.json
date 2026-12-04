@@ -1,0 +1,74 @@
+{
+  "1": {
+    "file": "capture-1.png",
+    "scale": 1,
+    "image": {
+      "width": 200,
+      "height": 148
+    },
+    "outer": {
+      "x": 40,
+      "y": 30
+    },
+    "inner": {
+      "x": 40,
+      "y": 58,
+      "width": 200,
+      "height": 120
+    }
+  },
+  "1.25": {
+    "file": "capture-1_25.png",
+    "scale": 1.25,
+    "image": {
+      "width": 250,
+      "height": 185
+    },
+    "outer": {
+      "x": 40,
+      "y": 30
+    },
+    "inner": {
+      "x": 40,
+      "y": 65,
+      "width": 250,
+      "height": 150
+    }
+  },
+  "1.5": {
+    "file": "capture-1_5.png",
+    "scale": 1.5,
+    "image": {
+      "width": 300,
+      "height": 222
+    },
+    "outer": {
+      "x": 40,
+      "y": 30
+    },
+    "inner": {
+      "x": 40,
+      "y": 72,
+      "width": 300,
+      "height": 180
+    }
+  },
+  "2": {
+    "file": "capture-2.png",
+    "scale": 2,
+    "image": {
+      "width": 400,
+      "height": 296
+    },
+    "outer": {
+      "x": 40,
+      "y": 30
+    },
+    "inner": {
+      "x": 40,
+      "y": 86,
+      "width": 400,
+      "height": 240
+    }
+  }
+}

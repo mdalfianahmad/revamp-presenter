@@ -16,6 +16,7 @@ import { HostShell } from "./shell/HostShell";
 import { PageView } from "../pages/PageView";
 import { PdfView } from "../pdf/PdfView";
 import { QuranView } from "../quran/QuranView";
+import { SunnahView } from "../sunnah/SunnahView";
 
 export const HOME_ROUTE_ID = "home";
 
@@ -34,6 +35,8 @@ export const routes: RouteDef[] = [
   { id: "view:pdf", component: PdfView },
   // Session 7: the Quran view (whole surah, juz, pick verses).
   { id: "view:quran", component: QuranView },
+  // Session 8: the embedded sunnah.com view.
+  { id: "view:sunnah", component: SunnahView },
 ];
 
 export function findRoute(id: string): RouteDef | undefined {
