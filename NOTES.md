@@ -180,6 +180,7 @@ Forks a session decided without asking (PRD 9.5). One line each: session, decisi
 - S16 · While black the preview draws nothing, so live text could not be measured and every scroll step (keys, bar, wheel) was a silent no-op for text while black. `Preview.tsx` now lays the live text out hidden (`.preview__measure`, visibility hidden, outside `[data-audience-screen]`) only while black, so scrolling text works while black as US-030-AC7 says. Reverse: remove that block.
 - S16 · Centring (Alfian's request): the live page centres every content block (title h1, hadith p, Arabic h2, transliteration p, translation p); the 7 `text-align:left` rules on that page belong to site-wide footer and other pages' blocks. So every text block (p, h1-h6, li, blockquote) is centred, lists with their markers inside. One stylesheet `src/text/page-text.css`, class `PAGE_TEXT_CLASS` from `src/text/page-text.ts`, on the host text body and the audience text column; the host's `text-align: start` rule was removed (its `unicode-bidi: plaintext` stays). Reverse: drop the class from the two elements.
 - S16 · Ruling F (named in the PR): `tests/unit/us-013-real-text-page.test.tsx:84` asserted `item.render` is `"text"` (ruling K); Alfian's decision makes it `"auto"`, so it now asserts exactly `toBe("auto")` (review of PR #17 asked for the exact value instead of "auto or text"). The tag "Page" before the fetch and the text view after are unchanged. Installed apps keep `text` until Settings, Resource links, "Restore default list" (config migrations keep stored values; there is no seed migration).
+- S18 · Wheel flake root cause (b), a product defect: the driver applied one bounded step per frame, but each step reached the bridge only when React later rendered and ran the publishing effect; on a busy page the next frame came first and React batched two frame steps into one render, so the audience was given one state two steps ahead (a jump). Fixed in `src/presenting/PresentingProvider.tsx` (ruling J: the file that carries the defect, not `wheel.ts`, whose driver was correct): the wheel step dispatch runs in `flushSync`, so each step is rendered and published inside its own frame. The browser test is unchanged. Reverse: drop the `flushSync` wrapper (the flake comes back).
 
 ## Sandbox facts
 What the cloud sandbox could and could not do (browsers, Rust build, network). Session 1 fills this in.
@@ -803,3 +804,11 @@ First review: DO NOT MERGE (wheel driver kept input past the end and swallowed r
 
 ## Working with Alfian (orchestrator, 4 December 2026)
 - Alfian · 4 December 2026 · PREFERENCE: when he must do something himself, give terminal commands (e.g. `gh secret set`, `gh api`), not browser click-paths. Never ask him to paste or upload private keys or passwords; give a command that sends them straight from his machine to GitHub.
+
+### S18: wheel-scroll WebKit flake (recovery)
+
+Branch `fix/s18-wheel-flake`, created from origin/main 4392907 (= origin/main at start).
+- Repro: `tests/browser/s16-wheel-scroll.spec.ts:89`, WebKit, `--repeat-each=40 --workers=4`: 16 of 40 failed at line 116 (0.0322 or 0.0483 against 0.0161, two or three frame steps); with 2 workers 0 of 20.
+- Evidence: a throwaway probe counted `publishPresenting` calls in the 400 px phase (63 frame steps to the end). Before: 16 of 40 runs published 61 or 62 times (two steps merged into one publish), 30 of 40 showed a sample step over the limit. After: 40 of 40 runs published 63 times, 0 over the limit.
+- Red first: `tests/unit/s18-wheel-publish.test.tsx` (manual frame source, React outside `act`): two frames back to back left the bridge at 0 after frame 1 and gave one publish for two steps (1, expected 2). Green with `flushSync`.
+- Proof: the test 50/50 in WebKit and 20/20 in Chromium (4 workers); s16 wheel, audience wheel, US-030 and the wheel contract specs once, 24/24.

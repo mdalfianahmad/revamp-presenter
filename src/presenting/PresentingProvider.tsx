@@ -7,6 +7,7 @@
  * because the host navigated (US-010-AC5).
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useHostBridge } from "../app/shell/bridge-context";
 import { useConfigState } from "../config/react";
 import { useLogger } from "../log/react";
@@ -182,7 +183,9 @@ export function PresentingProvider({ children }: { children: ReactNode }) {
         const metrics = measureLiveText();
         const { next, more } = wheelStep(current, viewports, metrics);
         if (next !== current) {
-          dispatch({ type: "wheel", viewports, metrics });
+          // Rendered and published in this frame (S18): left to React's own task, a step could
+          // be batched with the next frame's and reach the audience as one jump.
+          flushSync(() => dispatch({ type: "wheel", viewports, metrics }));
           stateRef.current = next;
         }
         return more;
