@@ -10,8 +10,8 @@ Result column: write Pass or Fail and the date.
 |---|---|---|
 | US-001-AC5 | On macOS, launching the built app shows both windows. Alfian, after session 1. | |
 | US-001-AC6 | On Windows, launching the installed app shows both windows. Alfian, after the first Windows build. | |
-| US-005-AC1 | `SPIKES.md` has one entry per spike (a) to (f) with: what was tried, the result, the decision, and what remains `[manual]`. | |
-| US-005-AC2 | Spike (a) records the HTTP status and content type of `https://www.revamp.sg/doa-before-studying?format=json` as fetched from the session, and saves one HTML and (if available) one JSON response as test fixtures; if the session's network cannot reach the site, the entry says so and names the step for Alfian to capture the fixtures. | |
+| US-005-AC1 | `SPIKES.md` has one entry per spike (a) to (f) with: what was tried, the result, the decision, and what remains `[manual]`. (now automated, see tests/repo/us-005-spikes.test.ts) | |
+| US-005-AC2 | Spike (a) records the HTTP status and content type of `https://www.revamp.sg/doa-before-studying?format=json` as fetched from the session, and saves one HTML and (if available) one JSON response as test fixtures; if the session's network cannot reach the site, the entry says so and names the step for Alfian to capture the fixtures. (now automated, see tests/repo/us-005-spikes.test.ts) | |
 | US-005-AC6 | Alfian runs the scripts for (b), (c), (d) on his Mac at the build point and records pass or fail per step. | |
 
 Steps (added by session 1):
