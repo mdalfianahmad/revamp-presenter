@@ -59,6 +59,7 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         .manage(windows::AudienceGuard::default())
         .manage(sunnah::SunnahState::default())
         .manage(screenshot::ClipboardState::default())
+        .plugin(lifecycle::plugin())
         .invoke_handler(tauri::generate_handler![
             presenting_get,
             presenting_publish,
@@ -88,7 +89,8 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             screenshot::clipboard_write_png,
             lifecycle::update_info,
             lifecycle::update_feed,
-            lifecycle::update_install
+            lifecycle::update_install,
+            lifecycle::app_quit
         ])
         .setup(|app| {
             app_files::register(app)?;
@@ -108,6 +110,7 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     build_app(tauri::Builder::default())
+        .plugin(lifecycle::single_instance())
         .plugin(lifecycle::updater_plugin())
         .manage(lifecycle::UpdaterRegistered)
         .run(tauri::generate_context!())

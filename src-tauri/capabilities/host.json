@@ -34,6 +34,7 @@
     "allow-clipboard-write-png",
     "allow-update-info",
     "allow-update-feed",
-    "allow-update-install"
+    "allow-update-install",
+    "allow-app-quit"
   ]
 }

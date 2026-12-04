@@ -4,14 +4,18 @@
 //! OS-specific (docs/PLATFORM.md): updates install in the app on Windows only (PRD 8.6,
 //! US-046-AC7), decided with `cfg!(windows)` in `can_install`.
 
-use presenter_core::lifecycle::{feed_fetch_error, feed_status_error, presenting, pubkey_configured, UPDATE_CHECK_TIMEOUT};
-use presenter_core::windows::HOST_LABEL;
+use presenter_core::lifecycle::{feed_fetch_error, feed_status_error, host_close, presenting, pubkey_configured, HostClose, UPDATE_CHECK_TIMEOUT};
+use presenter_core::windows::{AUDIENCE_LABEL, HOST_LABEL};
 use serde_json::{json, Value};
 use std::time::Duration;
 use tauri::ipc::Channel;
-use tauri::plugin::TauriPlugin;
-use tauri::{AppHandle, Manager, Runtime, Webview};
+use tauri::plugin::{Builder as PluginBuilder, TauriPlugin};
+use tauri::{AppHandle, Emitter, Manager, Runtime, Webview, WindowEvent};
 use tauri_plugin_updater::{Error as UpdaterError, Update, UpdaterExt};
+
+/// Sent to the host page when its window is closed while the audience is live or black.
+/// Must equal `QUIT_REQUESTED_EVENT` in `src/platform/tauri.ts`.
+pub const QUIT_REQUESTED_EVENT: &str = "lifecycle://quit-requested";
 
 /// How long the update download may take before it counts as failed (US-046-AC2).
 pub const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
@@ -75,11 +79,16 @@ pub fn update_feed<R: Runtime>(webview: Webview<R>) -> Result<String, String> {
     fetch_feed(&url, true)
 }
 
-/// The `audience` field of the last published presenting state.
-pub fn audience_now<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
+/// The last published presenting state (held in memory only; never written to disk).
+pub fn presenting_now<R: Runtime>(app: &AppHandle<R>) -> Option<Value> {
     let snapshot = app.try_state::<crate::PresentingSnapshot>()?;
     let state = snapshot.0.lock().ok()?;
-    state.as_ref()?.get("audience")?.as_str().map(str::to_string)
+    state.clone()
+}
+
+/// The `audience` field of the last published presenting state.
+pub fn audience_now<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
+    presenting_now(app)?.get("audience")?.as_str().map(str::to_string)
 }
 
 /// Why an install may not start now, if it may not: presenting (US-046-AC1), a platform that
@@ -166,6 +175,60 @@ pub struct UpdaterRegistered;
 /// the test contexts do not have, so `build_app` does not register it.
 pub fn updater_plugin<R: Runtime>() -> TauriPlugin<R, tauri_plugin_updater::Config> {
     tauri_plugin_updater::Builder::new().build()
+}
+
+/// Quit: the audience window closes with the app (US-047-AC1). Nothing is saved on the way out;
+/// presenting state lives only in memory, so the next start is idle (US-047-AC6).
+pub fn quit<R: Runtime>(app: &AppHandle<R>) {
+    if let Some(audience) = app.get_webview_window(AUDIENCE_LABEL) {
+        let _ = audience.destroy();
+    }
+    app.exit(0);
+}
+
+/// "Quit" in the host page's quit question (US-047-AC2). Host window only.
+#[tauri::command]
+pub fn app_quit<R: Runtime>(webview: Webview<R>) -> Result<(), String> {
+    host_only(&webview)?;
+    quit(webview.app_handle());
+    Ok(())
+}
+
+/// Area J's window hooks: closing the host window quits while idle, and asks the host page first
+/// while the audience is live or black (US-047-AC1, AC2).
+pub fn plugin<R: Runtime>() -> TauriPlugin<R> {
+    PluginBuilder::new("lifecycle")
+        .on_window_ready(|window| {
+            if window.label() != HOST_LABEL {
+                return;
+            }
+            let app = window.app_handle().clone();
+            window.on_window_event(move |event| {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    match host_close(audience_now(&app).as_deref()) {
+                        HostClose::Quit => quit(&app),
+                        HostClose::Confirm => {
+                            let _ = app.emit_to(HOST_LABEL, QUIT_REQUESTED_EVENT, ());
+                        }
+                    }
+                }
+            });
+        })
+        .build()
+}
+
+/// One running app (US-047, a manual criterion): a second start hands over to the first, which shows and focuses
+/// its host window, and exits without opening any window. Registered in `run` only: on Linux it
+/// uses the session bus, and test processes must not hand over to each other.
+pub fn single_instance<R: Runtime>() -> TauriPlugin<R> {
+    tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+        if let Some(host) = app.get_webview_window(HOST_LABEL) {
+            let _ = host.unminimize();
+            let _ = host.show();
+            let _ = host.set_focus();
+        }
+    })
 }
 
 #[cfg(test)]

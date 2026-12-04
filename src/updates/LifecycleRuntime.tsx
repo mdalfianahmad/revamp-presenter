@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useConfigState } from "../config/react";
+import { QuitConfirm } from "./QuitConfirm";
 import { useUpdates } from "./react";
 import { UpdateBanner } from "./UpdateBanner";
 import "./updates.css";
@@ -7,7 +8,7 @@ import "./updates.css";
 /**
  * Area J in the host window (mounted in `ShellApp` under ruling C): the update check at start
  * when `updates.checkOnStart` is true (US-045-AC1; once per window, in the background), the
- * update banner and the quit question.
+ * update banner and the quit question (US-047-AC2).
  */
 export function LifecycleRuntime() {
   const { store } = useUpdates();
@@ -20,6 +21,7 @@ export function LifecycleRuntime() {
   return (
     <>
       <UpdateBanner />
+      <QuitConfirm />
     </>
   );
 }
