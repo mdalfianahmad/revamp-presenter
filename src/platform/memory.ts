@@ -4,6 +4,8 @@
  */
 import type { AudienceBridge, AudienceViewport, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot, Unsubscribe } from "./bridge";
 import type { SunnahEvent, SunnahSurfaceSpec, SurfaceBounds, WindowCapture } from "./bridge";
+import type { UpdateInfo, UpdateProgress } from "./bridge";
+import { version as packageVersion } from "../../package.json";
 import { fetchBundled, isHttpsLink } from "./bundled";
 import { isAllowedNavigation, isAllowedUrl } from "../sunnah/hosts";
 
@@ -87,6 +89,35 @@ export interface MemoryOptions {
    * neither, the capture fails with `SHOT-CAPTURE`.
    */
   capture?: WindowCapture | { error: string };
+  /**
+   * Session 9: the modelled updater. When this is not given it is read from
+   * `window.__REVAMP_MEMORY_UPDATE__` at call time (browser tests of the production bundle); with
+   * neither, the app runs the package.json version, can install, and the feed offers nothing newer.
+   */
+  update?: MemoryUpdate;
+}
+
+/** Session 9: what `updateFeed` answers: the feed's text, a failure, or no answer (yet). */
+export type MemoryFeed = { text: string } | { error: string } | { pending: true };
+
+/** Session 9: how `updateInstall` goes: progress chunks (bytes), then success or an error. */
+export interface MemoryInstall {
+  chunks?: number[];
+  total?: number | null;
+  /** Fail after the chunks with this message (for example `UPDATE-SIGNATURE: ...`). */
+  error?: string;
+}
+
+/** Session 9: the modelled updater (see `MemoryOptions.update`). */
+export interface MemoryUpdate {
+  /** The running version (default: package.json's). Tests use fixture versions (US-045-AC9). */
+  version?: string;
+  /** Whether updates install in the app (Windows). Default true. */
+  canInstall?: boolean;
+  /** Default: a feed naming the running version (nothing newer). */
+  feed?: MemoryFeed;
+  /** Default: two chunks of 50 bytes out of 100, then success. */
+  install?: MemoryInstall;
 }
 
 export interface MemoryBridge {
@@ -181,6 +212,24 @@ export interface MemoryBridge {
   clipboardPngs(): Uint8Array[];
   /** Session 8 test control: the next `clipboardWritePng` fails. */
   failNextClipboardWrite(): void;
+  /** Session 9: how many times the update feed was requested. */
+  updateFeedRequests(): number;
+  /** Session 9 test control: what later `updateFeed` calls answer. */
+  setUpdateFeed(feed: MemoryFeed): void;
+  /** Session 9 test control: answer every feed request still waiting (a late answer). */
+  answerPendingFeed(text: string): void;
+  /** Session 9 test control: how the next `updateInstall` calls go. */
+  setUpdateInstall(install: MemoryInstall): void;
+  /** Session 9: updates installed (then the app restarts into them), in order: the feed version. */
+  updateInstalls(): string[];
+  /** Session 9: how many times the app quit (`appQuit`, or a host close while idle). */
+  appQuits(): number;
+  /**
+   * Session 9 test control: the person closes the host window. As the native side does: while
+   * the audience is idle the app quits (`quit`); while live or black the window stays open and
+   * the host page is asked to confirm (`asked`).
+   */
+  requestHostClose(): "quit" | "asked";
 }
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
@@ -331,6 +380,29 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       return () => listeners.delete(listener);
     },
   });
+
+  // Session 9: the modelled updater and quit handling.
+  type UpdateWindow = Window & { __REVAMP_MEMORY_UPDATE__?: MemoryUpdate };
+  const updateOptions = (): MemoryUpdate =>
+    options.update ?? (typeof window !== "undefined" ? (window as UpdateWindow).__REVAMP_MEMORY_UPDATE__ : undefined) ?? {};
+  let feedAnswer: MemoryFeed | undefined;
+  let installAnswer: MemoryInstall | undefined;
+  let feedRequests = 0;
+  const pendingFeeds: ((text: string) => void)[] = [];
+  const installed: string[] = [];
+  let quits = 0;
+  const quitListeners = new Set<() => void>();
+  const runningVersion = () => updateOptions().version ?? packageVersion;
+  const presentingMode = () => {
+    const mode = state && typeof state === "object" ? (state as { audience?: unknown }).audience : undefined;
+    return typeof mode === "string" ? mode : "idle";
+  };
+  const feedText = (feed: MemoryFeed | undefined): string | null => (feed && "text" in feed ? feed.text : null);
+  const currentFeed = (): MemoryFeed =>
+    feedAnswer ??
+    updateOptions().feed ?? {
+      text: JSON.stringify({ version: runningVersion(), notes: "", pub_date: "2026-01-01T00:00:00Z", platforms: {} }),
+    };
 
   const host: HostBridge = Object.freeze({
     ...audience,
@@ -567,6 +639,38 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       }
       clipboard.push(new Uint8Array(png));
     },
+    updateInfo: async (): Promise<UpdateInfo> => ({ version: runningVersion(), canInstall: updateOptions().canInstall ?? true }),
+    updateFeed: (): Promise<string> => {
+      feedRequests++;
+      const feed = currentFeed();
+      if ("pending" in feed) return new Promise<string>((resolve) => pendingFeeds.push(resolve));
+      if ("error" in feed) return Promise.reject(new Error(feed.error));
+      return Promise.resolve(feed.text);
+    },
+    updateInstall: async (onProgress: (progress: UpdateProgress) => void): Promise<void> => {
+      if (!(updateOptions().canInstall ?? true)) throw new Error("UPDATE-UNSUPPORTED: updates install on Windows only");
+      if (presentingMode() !== "idle") throw new Error("UPDATE-BUSY: stop presenting first");
+      const plan = installAnswer ?? updateOptions().install ?? { chunks: [50, 50], total: 100 };
+      let downloaded = 0;
+      for (const chunk of plan.chunks ?? []) {
+        await Promise.resolve();
+        downloaded += chunk;
+        onProgress({ downloaded, total: plan.total ?? null });
+      }
+      if (plan.error) throw new Error(plan.error);
+      mutations.push("updateInstall");
+      const version = feedText(currentFeed());
+      installed.push(version ? String((JSON.parse(version) as { version?: unknown }).version) : "");
+    },
+    onQuitRequested: async (listener: () => void): Promise<Unsubscribe> => {
+      quitListeners.add(listener);
+      return () => quitListeners.delete(listener);
+    },
+    appQuit: async () => {
+      mutations.push("appQuit");
+      quits++;
+      audienceWindow = null;
+    },
   });
 
   return {
@@ -650,6 +754,27 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
     clipboardPngs: () => clipboard.map((c) => new Uint8Array(c)),
     failNextClipboardWrite: () => {
       failClipboard = true;
+    },
+    updateFeedRequests: () => feedRequests,
+    setUpdateFeed: (feed) => {
+      feedAnswer = feed;
+    },
+    answerPendingFeed: (text) => {
+      for (const resolve of pendingFeeds.splice(0)) resolve(text);
+    },
+    setUpdateInstall: (install) => {
+      installAnswer = install;
+    },
+    updateInstalls: () => [...installed],
+    appQuits: () => quits,
+    requestHostClose: () => {
+      if (presentingMode() === "idle") {
+        quits++;
+        audienceWindow = null;
+        return "quit";
+      }
+      for (const l of [...quitListeners]) l();
+      return "asked";
     },
   };
 }

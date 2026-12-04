@@ -13,6 +13,7 @@ pub mod cache;
 pub mod open_external;
 pub mod sunnah;
 pub mod screenshot;
+pub mod lifecycle;
 
 use presenter_core::windows::{startup_windows, AUDIENCE_LABEL, HOST_LABEL};
 use serde_json::Value;
@@ -84,7 +85,9 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             sunnah::sunnah_set_script,
             sunnah::sunnah_close,
             screenshot::screenshot_capture,
-            screenshot::clipboard_write_png
+            screenshot::clipboard_write_png,
+            lifecycle::update_info,
+            lifecycle::update_feed
         ])
         .setup(|app| {
             app_files::register(app)?;

@@ -4,6 +4,7 @@ import { detailFromError } from "../../../log/errors";
 import { useLogger } from "../../../log/react";
 import { ABOUT_STRINGS } from "./strings";
 import { TanzilCredits } from "./Credits";
+import { AboutUpdates } from "./AboutUpdates";
 
 /**
  * Settings card "About". Session 2 builds "Open log folder" only; the update controls and
@@ -24,6 +25,7 @@ export function AboutCard() {
   return (
     <div className="card" data-card="about">
       <h2>{ABOUT_STRINGS.title}</h2>
+      <AboutUpdates />
       <button type="button" className="button" onClick={openFolder}>
         {ABOUT_STRINGS.openLog}
       </button>

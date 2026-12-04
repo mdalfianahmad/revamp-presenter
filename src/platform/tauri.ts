@@ -1,11 +1,15 @@
 /** Tauri implementation of the bridge. The only module that imports `@tauri-apps/*`. */
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow, Window } from "@tauri-apps/api/window";
 import type { SunnahEvent, SunnahSurfaceSpec, SurfaceBounds, WindowCapture } from "./bridge";
 import type { AudienceBridge, AudienceViewport, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot } from "./bridge";
+import type { UpdateInfo, UpdateProgress } from "./bridge";
 import { fetchBundled } from "./bundled";
+
+/** Session 9: must equal `QUIT_REQUESTED_EVENT` in `src-tauri/src/lifecycle.rs`. */
+export const QUIT_REQUESTED_EVENT = "lifecycle://quit-requested";
 
 /** Must equal `PRESENTING_EVENT` in `src-tauri/src/lib.rs`. */
 export const PRESENTING_EVENT = "presenting://state";
@@ -98,5 +102,15 @@ export function createTauriHostBridge(): HostBridge {
     // Session 8: `src-tauri/src/screenshot.rs`, host window only. The PNG goes as a raw IPC body.
     captureWindow,
     clipboardWritePng: (png: Uint8Array) => invoke<void>("clipboard_write_png", png),
+    // Session 9: `src-tauri/src/lifecycle.rs`, host window only. Install progress comes over a channel.
+    updateInfo: () => invoke<UpdateInfo>("update_info"),
+    updateFeed: () => invoke<string>("update_feed"),
+    updateInstall: (onProgress: (progress: UpdateProgress) => void) => {
+      const channel = new Channel<UpdateProgress>();
+      channel.onmessage = onProgress;
+      return invoke<void>("update_install", { onProgress: channel });
+    },
+    onQuitRequested: (listener: () => void) => listen<null>(QUIT_REQUESTED_EVENT, () => listener()),
+    appQuit: () => invoke<void>("app_quit"),
   });
 }

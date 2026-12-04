@@ -31,6 +31,8 @@
     "allow-sunnah-set-script",
     "allow-sunnah-close",
     "allow-screenshot-capture",
-    "allow-clipboard-write-png"
+    "allow-clipboard-write-png",
+    "allow-update-info",
+    "allow-update-feed"
   ]
 }

@@ -11,6 +11,7 @@ CLAUDE.md: OS-specific code (anything under `#[cfg(target_os = ...)]`, `#[cfg(wi
 | `src-tauri/src/screenshot.rs` | macOS, Windows, Linux | Own-window capture: `xcap` on macOS and Windows (macOS Screen Recording permission, SPIKES.md (c)); on Linux a composition of WebKitGTK snapshots of the host page and the Sunnah surface, the whole host window's content (`xcap` needs PipeWire on Linux). Any capture failure is `SHOT-CAPTURE` on every platform, with no fallback (US-039-AC7). Chosen with `#[cfg(target_os)]` on its two `capture` modules; the clipboard (`arboard`) is the same everywhere | Session 8 |
 | `src-tauri/src/open_folder.rs` | macOS, Windows, Linux | Opens the log folder in the OS file manager: `open` (macOS), `explorer` (Windows), `xdg-open` (Linux), chosen with `#[cfg(target_os)]` | Session 2 |
 | `src-tauri/src/open_external.rs` | macOS, Windows, Linux | Opens an https link in the system browser: `open` (macOS), `explorer` (Windows), `xdg-open` (Linux), chosen with `#[cfg(target_os)]` | Session 7 |
+| `src-tauri/src/lifecycle.rs` | Windows | Updates install in the app on Windows only (PRD 8.6, US-046-AC7): `can_install` is `cfg!(windows)`; on macOS the banner only reports the new version. The update check, quit handling and single-instance guard are the same everywhere | Session 9 |
 
 Pure logic stays in `src-tauri/core/` and has no OS-specific code.
 

@@ -8,3 +8,4 @@ pub mod config_store;
 pub mod log;
 pub mod pdf_store;
 pub mod cache;
+pub mod lifecycle;

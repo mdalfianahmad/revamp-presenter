@@ -20,6 +20,7 @@ import "./shell.css";
 import { DisplayRuntime } from "../../displays/DisplayRuntime";
 import { QuranRuntime } from "../../quran/QuranRuntime";
 import { ScreenshotRuntime } from "../../screenshot/ScreenshotRuntime";
+import { LifecycleRuntime } from "../../updates/LifecycleRuntime";
 
 // Session 3: the rail's Present/Stop and Black buttons, the live status and the audience preview.
 registerSlot("railPresent", RailPresent);
@@ -49,6 +50,7 @@ function Layout() {
         <Outlet />
         <QuranRuntime />
         <ScreenshotRuntime />
+        <LifecycleRuntime />
       </div>
     </div>
   );
