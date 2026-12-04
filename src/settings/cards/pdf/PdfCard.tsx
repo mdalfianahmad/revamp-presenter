@@ -12,25 +12,11 @@ import type { PdfSlot } from "../../../config/schema";
 import { detailFromError } from "../../../log/errors";
 import { useLogger } from "../../../log/react";
 import { PDF_ACCEPT } from "../../../pdf/limits";
-import { openPdf } from "../../../pdf/pdfjs";
+import { readablePdf } from "../../../pdf/readable";
 import { formatPicked, PDF_SLOTS, slotLabel } from "../../../pdf/slots";
 import { PDF_STRINGS as S } from "../../../pdf/strings";
 import { fillMessage } from "../../../slides/strings";
 import "./pdf-card.css";
-
-const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
-
-async function readablePdf(bytes: Uint8Array): Promise<boolean> {
-  if (!PDF_MAGIC.every((b, i) => bytes[i] === b)) return false;
-  try {
-    const doc = await openPdf(bytes);
-    const ok = doc.pageCount > 0;
-    doc.destroy();
-    return ok;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Open the OS file dialog filtered to PDFs. The `<input type="file">` is made for this one pick

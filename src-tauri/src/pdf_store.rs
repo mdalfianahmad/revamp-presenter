@@ -5,6 +5,7 @@
 //! `pdf_save` takes the file's bytes as the raw request body (no JSON number array) and the slot
 //! and the file to keep in the `x-pdf-slot` and `x-pdf-keep` headers. It answers once the copy is
 //! complete; the page records the slot only then (US-016-AC2). `pdf_read` answers raw bytes.
+//! Session 20: `qasidah_pdf_add` and `qasidah_pdf_remove`, the same store for qasidahs added in the app.
 
 use presenter_core::pdf_store::{iso_utc, PdfStore, PDF_DIR};
 use presenter_core::windows::HOST_LABEL;
@@ -48,6 +49,27 @@ pub fn pdf_save<R: Runtime>(webview: Webview<R>, store: State<'_, PdfStore>, req
 pub fn pdf_read<R: Runtime>(webview: Webview<R>, store: State<'_, PdfStore>, file: String) -> Result<Response, String> {
     host_only(&webview)?;
     store.read(&file).map(Response::new).map_err(|e| e.to_string())
+}
+
+/// Session 20 (Alfian's request, 5 December 2026): copy a PDF for a qasidah added in the app. Raw
+/// request body, as `pdf_save`; answers once the copy is complete, and the page records the
+/// qasidah only then (the US-016-AC2 rule).
+#[tauri::command]
+pub fn qasidah_pdf_add<R: Runtime>(webview: Webview<R>, store: State<'_, PdfStore>, request: Request<'_>) -> Result<Value, String> {
+    host_only(&webview)?;
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err("PDF-SAVE: the file must be sent as raw bytes".into());
+    };
+    let file = store.save_added(bytes).map_err(|e| e.to_string())?;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    Ok(json!({ "file": file, "picked": iso_utc(now) }))
+}
+
+/// Session 20: delete an added qasidah's copy (only `qasidah-<n>.pdf` names).
+#[tauri::command]
+pub fn qasidah_pdf_remove<R: Runtime>(webview: Webview<R>, store: State<'_, PdfStore>, file: String) -> Result<(), String> {
+    host_only(&webview)?;
+    store.remove_added(&file).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -120,5 +142,36 @@ mod tests {
         let app = started_app();
         let refused = invoke(&app, HOST_LABEL, "pdf_read", InvokeBody::Json(json!({ "file": "../config.json" })), "");
         assert!(refused.unwrap_err().to_string().contains("PDF-MISSING"));
+    }
+
+    // No PRD criterion: Alfian's request, 5 December 2026: add a qasidah from a PDF
+    #[test]
+    fn s20_the_audience_window_cannot_add_or_remove_a_qasidah_pdf() {
+        let app = started_app();
+        let add = invoke(&app, AUDIENCE_LABEL, "qasidah_pdf_add", InvokeBody::Raw(b"%PDF-1.4".to_vec()), "");
+        assert!(add.unwrap_err().to_string().contains("DENIED"));
+        let remove = invoke(&app, AUDIENCE_LABEL, "qasidah_pdf_remove", InvokeBody::Json(json!({ "file": "qasidah-1.pdf" })), "");
+        assert!(remove.unwrap_err().to_string().contains("DENIED"));
+    }
+
+    // No PRD criterion: Alfian's request, 5 December 2026: add a qasidah from a PDF (US-016-AC3)
+    #[test]
+    fn s20_the_host_adding_bytes_that_are_not_a_pdf_gets_pdf_invalid() {
+        // US-016-AC3
+        let app = started_app();
+        let refused = invoke(&app, HOST_LABEL, "qasidah_pdf_add", InvokeBody::Raw(b"GIF89a".to_vec()), "");
+        assert!(refused.unwrap_err().to_string().contains("PDF-INVALID"));
+        let json_body = invoke(&app, HOST_LABEL, "qasidah_pdf_add", InvokeBody::Json(json!({ "bytes": [37, 80, 68, 70, 45] })), "");
+        assert!(json_body.unwrap_err().to_string().contains("PDF-SAVE"));
+    }
+
+    // No PRD criterion: Alfian's request, 5 December 2026: remove an added qasidah
+    #[test]
+    fn s20_removing_a_name_that_is_not_an_added_qasidah_is_refused() {
+        let app = started_app();
+        for bad in ["remind-1.pdf", "../config.json", "config.json", "qasidah-1.pdf/../../x", "/etc/passwd", ""] {
+            let refused = invoke(&app, HOST_LABEL, "qasidah_pdf_remove", InvokeBody::Json(json!({ "file": bad })), "");
+            assert!(refused.unwrap_err().to_string().contains("PDF-MISSING: not a stored PDF name"), "{bad}");
+        }
     }
 }

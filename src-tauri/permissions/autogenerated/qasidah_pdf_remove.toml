@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-qasidah-pdf-remove"
+description = "Enables the qasidah_pdf_remove command without any pre-configured scope."
+commands.allow = ["qasidah_pdf_remove"]
+
+[[permission]]
+identifier = "deny-qasidah-pdf-remove"
+description = "Denies the qasidah_pdf_remove command without any pre-configured scope."
+commands.deny = ["qasidah_pdf_remove"]

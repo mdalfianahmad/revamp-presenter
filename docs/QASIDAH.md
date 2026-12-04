@@ -1,0 +1,76 @@
+# Adding qasidahs
+
+There are two ways to add a qasidah. Pick by who needs it.
+
+| Way | Who gets it | How |
+|---|---|---|
+| In the app ("Add qasidah") | Only the laptop where you add it | One PDF is one qasidah. Below, part 1. |
+| By software update (a new bundled master PDF) | Every laptop, after it installs the update | A new master PDF replaces the bundled one in a release. Below, part 2. |
+
+## Part 1. Add a qasidah in the app
+
+1. Press **Qasidah** in the rail, then **Add qasidah** (next to the search field).
+2. Choose the PDF. The whole PDF is the qasidah: it opens at page 1 and ends at its last page. A PDF holding several qasidahs is the release path (part 2), not this.
+3. Type its name as you want it listed (required) and, if you like, its Arabic name. Both are shown exactly as typed.
+4. Press **Add**. The PDF is copied into the app's own folder first; the qasidah is listed only once the copy is complete. A file that is not a PDF the app can open is refused (code `PDF-INVALID`) and nothing is added.
+
+Added qasidahs come after the bundled ones, in the order you added them, tagged **Added**. Open and Send work as for the bundled ones. **Remove** (under the qasidah, asked once) deletes it from the list and deletes its copied PDF. Added qasidahs stay through app updates (they live in the app's data folder, like the slide PDFs).
+
+## Part 2. Ship new qasidahs to every laptop (software update)
+
+The app bundles one master PDF (`assets/qasidah/`). A new qasidah ships as a **new master PDF file with a new file name** that replaces the bundled one in a release. The old file is never edited; it is removed in the same release. (Why one file and not several side by side: see `NOTES.md`, session 20, "Decisions for Alfian".)
+
+What the new master PDF needs (the current one already has all of this):
+
+- index pages titled "Qasidahs (" within the first 12 pages, with a link on each qasidah's thumbnail to that qasidah's first page; the grid lists the qasidahs in that order;
+- bookmarks (the PDF outline): one top-level bookmark per qasidah, at its first page; its title is the name shown in the grid;
+- optionally the Arabic title as text on each qasidah's first page (shown above the name);
+- a qasidah with no index link can still be listed by its bookmark title: add the title to `OUTLINE_ADDITIONS` in `scripts/gen_qasidah_index.py` (today: "Prayer for Palestine").
+
+Commands, from the repository folder, in Terminal (macOS) or Git Bash (Windows). Replace `NEW.pdf` with the new file's name (letters, digits, `.`, `-`, `_`; no spaces).
+
+### Step 1. A branch and the new file
+
+```sh
+git checkout main && git pull && git checkout -b qasidah/new-master
+cp ~/Downloads/NEW.pdf assets/qasidah/NEW.pdf
+```
+
+### Step 2. Point the app at the new file, and remove the old one
+
+```sh
+node scripts/switch-qasidah-pdf.mjs NEW.pdf
+git rm assets/qasidah/OLD.pdf
+```
+
+The first command changes the file name in every file that names the bundled PDF and nothing else; it prints those files and the old name ("was ..."). It refuses, changing nothing, if `assets/qasidah/NEW.pdf` is missing, is not a PDF, or already is the bundled file. In the second, `OLD.pdf` is that old name (today `Mawlid_Recharge_Revamp_MASTER_updated_05.06.26.pdf`): it removes the old PDF from the repository.
+
+### Step 3. Regenerate the qasidah list and the checksum
+
+```sh
+python3 -m pip install --user pypdf==6.17.0
+python3 -I scripts/gen_qasidah_index.py
+(cd assets/qasidah && shasum -a 256 NEW.pdf > SHA256SUMS)
+```
+
+On Windows Git Bash use `sha256sum NEW.pdf > SHA256SUMS` in the last line. The generator prints how many qasidahs it found; it stops with a message if an `OUTLINE_ADDITIONS` title is not a bookmark in the new PDF (edit that list, then run it again).
+
+### Step 4. Run the tests
+
+```sh
+npm ci && npm test
+```
+
+Some tests pin facts of the current master PDF, chosen when it was added, and fail for a new one until they are updated with the new PDF's facts in the same pull request. These are expected to fail: the byte size in `src-tauri/src/bundled_pdf.rs` (`9_254_678`) and in the "Bundled Qasidah PDF present" manual check; the 79 index-linked qasidahs and "Prayer for Palestine" last in `tests/unit/s17-qasidah.test.tsx` and `tests/repo/s17-qasidah-index.test.ts`; the qasidahs and pages named in `tests/unit/s17-qasidah.test.tsx`, `tests/browser/s17-qasidah.spec.ts` (page 169 of "Ahmad Ya Habibi") and the session 20 search tests (`alayka-bi-taqwallah`, `abki-ala-al-quds`, `ahmad-ya-habibi`). Updating them is a session's job: open a Claude Code session with this file and the failing test names. Every other test must pass.
+
+### Step 5. Version, pull request, tag
+
+Bump `"version"` in `package.json` as in `docs/RELEASE.md` ("Each release", step 1), then:
+
+```sh
+npm install --package-lock-only
+git add -A && git commit -m "New qasidah master PDF" && git push -u origin qasidah/new-master
+gh api repos/mdalfianahmad/revamp-presenter/pulls -f title="New qasidah master PDF" -f head=qasidah/new-master -f base=main
+```
+
+Merge the pull request once its checks are green, then tag `main` (`docs/RELEASE.md`, step 2; you push the tag). Laptops get the new qasidahs at their next update. The installer grows or shrinks by the difference in PDF size.

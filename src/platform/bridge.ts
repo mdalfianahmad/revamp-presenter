@@ -229,6 +229,19 @@ export interface HostBridge extends AudienceBridge {
    * window only, read only. Rejects with a message starting `BUNDLE-MISSING` when it is not there.
    */
   readPackagedPdf(source: BundledPdfSource): Promise<Uint8Array>;
+  /**
+   * Session 20 (Alfian's request, 5 December 2026): copy the PDF of a qasidah added in the app into
+   * the app-data PDF store (the `pdfSave` machinery, US-016-AC2) under a new `qasidah-<n>.pdf` name,
+   * through a temporary file and a rename; no other stored file is touched. Answers once the copy is
+   * complete (the caller records the qasidah only then); read it back with `pdfRead`. Rejects with
+   * `PDF-INVALID` when the bytes are not a PDF and `PDF-SAVE` when the copy fails, leaving no file.
+   */
+  qasidahPdfAdd(bytes: Uint8Array): Promise<PdfSaved>;
+  /**
+   * Session 20: delete an added qasidah's copy (`qasidah-<n>.pdf` names only; one already gone is
+   * not an error). Rejects with `PDF-MISSING` for any other name and `PDF-SAVE` when it cannot delete.
+   */
+  qasidahPdfRemove(file: string): Promise<void>;
 }
 
 /** Session 9: see `HostBridge.updateInfo`. */

@@ -50,6 +50,10 @@ export const ERROR_SENTENCES = {
   "RESOURCES-LOAD": "The resource library did not load.",
   // Session 17: the Qasidah PDF bundled with the app could not be read or opened.
   "QASIDAH-PDF": "The qasidah slides could not be opened. Reinstall the app.",
+  // Session 20 (Alfian's request, 5 December 2026): qasidahs added in the app from a PDF.
+  "QASIDAH-ADD": "The PDF could not be copied, so no qasidah was added.",
+  "QASIDAH-REMOVE": "The qasidah could not be removed.",
+  "QASIDAH-FILE": "This added qasidah's PDF could not be opened. Remove it and add it again.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SENTENCES;

@@ -26,6 +26,7 @@ import { BundledPdfView } from "./BundledPdfView";
 import { failedPageImage, pageImages, type PageImages } from "./pages";
 import { openPdf } from "./pdfjs";
 import { PDF_SLOTS, slotLabel } from "./slots";
+import { findAdded } from "../qasidah/added";
 import { PDF_STRINGS as S } from "./strings";
 import "./pdf.css";
 
@@ -49,7 +50,11 @@ function PdfPage({ images, n, thumb, failed, onFail }: { images: PageImages; n: 
   return src ? <img src={src} alt="" draggable={false} /> : null;
 }
 
-function PdfSlides({ doc, slot, title }: { doc: PdfDoc; slot: PdfSlot; title: string }) {
+/** What a sent payload names: a slot, or (session 20) a qasidah added in the app. */
+type PdfOrigin = { slot: PdfSlot } | { added: string };
+
+function PdfSlides({ doc, origin, title }: { doc: PdfDoc; origin: PdfOrigin; title: string }) {
+  const slot = "slot" in origin ? origin.slot : origin.added;
   const logger = useLogger();
   const images = useMemo(() => pageImages(doc), [doc]);
   const [index, setIndex] = useState(0);
@@ -95,7 +100,7 @@ function PdfSlides({ doc, slot, title }: { doc: PdfDoc; slot: PdfSlot; title: st
       onIndexChange={setIndex}
       renderSlide={(i) => <PdfPage key={i} images={images} n={i + 1} failed={failed[i + 1]} onFail={fail} />}
       renderThumb={(i) => <PdfPage images={images} n={i + 1} thumb failed={failed[i + 1]} onFail={fail} />}
-      sendContent={all && pageOk ? (i) => ({ kind: "pdf", title, payload: { slot, pageCount: doc.pageCount, page: i + 1, pages: [...all] } }) : null}
+      sendContent={all && pageOk ? (i) => ({ kind: "pdf", title, payload: { ...origin, pageCount: doc.pageCount, page: i + 1, pages: [...all] } }) : null}
     />
   );
 }
@@ -106,9 +111,76 @@ function PdfSlides({ doc, slot, title }: { doc: PdfDoc; slot: PdfSlot; title: st
  */
 export function PdfView() {
   const nav = useNav();
-  const params = nav.current.params as { source?: string; page?: number } | undefined;
+  const params = nav.current.params as { source?: string; page?: number; added?: string } | undefined;
   if (params?.source !== undefined) return <BundledPdfView source={params.source} startPage={Number(params.page ?? 1)} />;
+  if (params?.added !== undefined) return <AddedPdfView id={String(params.added)} />;
   return <SlotPdfView />;
+}
+
+/**
+ * Session 20 (Alfian's request, 5 December 2026): a qasidah added in the app from a PDF. Its copy is
+ * read from the PDF store and shown as a slot's PDF is: from page 1, every page, sent whole. A record
+ * or copy that cannot be opened shows QASIDAH-FILE, with Send unavailable.
+ */
+function AddedPdfView({ id }: { id: string }) {
+  const nav = useNav();
+  const bridge = useHostBridge();
+  const logger = useLogger();
+  const { config } = useConfigState();
+  const record = findAdded(config, id);
+  const file = record?.file ?? null;
+  const [opened, setOpened] = useState<{ file: string; shown: Shown } | null>(null);
+  const [missing] = useState(() => (file === null ? logger.report("QASIDAH-FILE", { node: id }) : null));
+  const shown: Shown =
+    missing !== null || file === null
+      ? { status: "error", code: "PDF-MISSING", message: missing ?? userMessage("QASIDAH-FILE") }
+      : opened?.file === file
+        ? opened.shown
+        : { status: "loading" };
+
+  useEffect(() => {
+    if (!file) return;
+    let live = true;
+    let doc: PdfDoc | null = null;
+    bridge
+      .pdfRead(file)
+      .then(openPdf)
+      .then(
+        (result) => {
+          doc = result;
+          if (live) setOpened({ file, shown: { status: "ready", doc: result } });
+          else result.destroy();
+        },
+        (e: unknown) => {
+          if (live) setOpened({ file, shown: { status: "error", code: "PDF-MISSING", message: logger.report("QASIDAH-FILE", { ...detailFromError(e), node: id }) } });
+        },
+      );
+    return () => {
+      live = false;
+      doc?.destroy();
+    };
+    // Opened once per file.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bridge, file]);
+
+  const title = record?.transliteration ?? nav.current.label ?? "";
+  return (
+    <section className="pdf-view" {...viewAttrs(nav.current)} data-pdf-state={shown.status} data-pdf-added={id}>
+      <div className="pdf-view__head">
+        <h1 className="pdf-view__title">{title}</h1>
+      </div>
+      {shown.status === "loading" && <p className="pdf-view__loading">{S.loading}</p>}
+      {shown.status === "error" && (
+        <div className="pdf-view__failure">
+          <p role="alert" className="pdf-view__error" data-pdf-error>
+            {shown.message}
+          </p>
+          <SendUnavailable />
+        </div>
+      )}
+      {shown.status === "ready" && file && <PdfSlides key={file} doc={shown.doc} origin={{ added: id }} title={title} />}
+    </section>
+  );
 }
 
 function SlotPdfView() {
@@ -182,7 +254,7 @@ function SlotPdfView() {
           <SendUnavailable />
         </div>
       )}
-      {shown.status === "ready" && slot && <PdfSlides key={file} doc={shown.doc} slot={slot} title={title} />}
+      {shown.status === "ready" && slot && <PdfSlides key={file} doc={shown.doc} origin={{ slot }} title={title} />}
     </section>
   );
 }

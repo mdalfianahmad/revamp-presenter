@@ -16,6 +16,10 @@ use std::sync::Mutex;
 pub const SLOTS: [&str; 3] = ["remind", "btb-zikir", "btb-dua"];
 /// The folder under app data where copies live.
 pub const PDF_DIR: &str = "pdfs";
+/// Session 20 (Alfian's request, 5 December 2026): the name prefix of a qasidah PDF added in the
+/// app (`qasidah-<n>.pdf`). Not a slot: any number of them live side by side, each kept until it
+/// is removed.
+pub const ADDED_PREFIX: &str = "qasidah";
 const PDF_HEADER: &[u8] = b"%PDF-";
 
 #[derive(Debug, PartialEq, Eq)]
@@ -63,14 +67,23 @@ pub fn is_pdf_header(bytes: &[u8]) -> bool {
     bytes.starts_with(PDF_HEADER)
 }
 
-/// `<slot>-<n>.pdf` with a known slot and a decimal `n`.
+/// Session 20: `qasidah-<n>.pdf` with a decimal `n`.
+pub fn is_added_file_name(name: &str) -> bool {
+    name.strip_prefix(ADDED_PREFIX)
+        .and_then(|r| r.strip_prefix('-'))
+        .and_then(|r| r.strip_suffix(".pdf"))
+        .is_some_and(|n| !n.is_empty() && n.len() <= 12 && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// `<slot>-<n>.pdf` with a known slot and a decimal `n`; session 20: or an added qasidah's name.
 pub fn is_store_file_name(name: &str) -> bool {
-    SLOTS.iter().any(|slot| {
-        name.strip_prefix(slot)
-            .and_then(|r| r.strip_prefix('-'))
-            .and_then(|r| r.strip_suffix(".pdf"))
-            .is_some_and(|n| !n.is_empty() && n.len() <= 12 && n.bytes().all(|b| b.is_ascii_digit()))
-    })
+    is_added_file_name(name)
+        || SLOTS.iter().any(|slot| {
+            name.strip_prefix(slot)
+                .and_then(|r| r.strip_prefix('-'))
+                .and_then(|r| r.strip_suffix(".pdf"))
+                .is_some_and(|n| !n.is_empty() && n.len() <= 12 && n.bytes().all(|b| b.is_ascii_digit()))
+        })
 }
 
 /// UTC ISO-8601 (`YYYY-MM-DDTHH:MM:SS.000Z`) for seconds since the Unix epoch.
@@ -121,13 +134,20 @@ impl PdfStore {
             return Err(PdfError::Invalid);
         }
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let name = self.copy_new(slot, bytes, keep)?;
+        self.prune(slot, &name, keep);
+        Ok(name)
+    }
+
+    /// Copy `bytes` to a new `<prefix>-<n>.pdf` (temporary file, sync, rename); the caller holds the lock.
+    fn copy_new(&self, prefix: &str, bytes: &[u8], keep: Option<&str>) -> Result<String, PdfError> {
         let io = |e: io::Error| PdfError::Io(e.to_string());
         fs::create_dir_all(&self.dir).map_err(io)?;
         let mut n = 1u64;
-        while self.dir.join(format!("{slot}-{n}.pdf")).exists() || (keep == Some(&format!("{slot}-{n}.pdf"))) {
+        while self.dir.join(format!("{prefix}-{n}.pdf")).exists() || (keep == Some(&format!("{prefix}-{n}.pdf"))) {
             n += 1;
         }
-        let name = format!("{slot}-{n}.pdf");
+        let name = format!("{prefix}-{n}.pdf");
         let tmp = self.dir.join(format!("{name}.tmp"));
         let mut file = fs::File::create(&tmp).map_err(io)?;
         let half = bytes.len() / 2;
@@ -138,7 +158,6 @@ impl PdfStore {
         drop(file);
         self.step(CopyStep::TempWritten).map_err(io)?;
         fs::rename(&tmp, self.dir.join(&name)).map_err(io)?;
-        self.prune(slot, &name, keep);
         Ok(name)
     }
 
@@ -152,6 +171,47 @@ impl PdfStore {
             if of_slot && name != new_name && Some(name.as_str()) != keep {
                 let _ = fs::remove_file(entry.path());
             }
+        }
+    }
+
+    /// Session 20: copy an added qasidah's PDF under a new name and return that name once the copy
+    /// is complete. No other stored file is touched, except leftover temporary added copies.
+    pub fn save_added(&self, bytes: &[u8]) -> Result<String, PdfError> {
+        if !is_pdf_header(bytes) {
+            return Err(PdfError::Invalid);
+        }
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        // Leftover temporary files of an earlier add that was cut off.
+        if let Ok(entries) = fs::read_dir(&self.dir) {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if name.strip_suffix(".tmp").is_some_and(is_added_file_name) {
+                    let _ = fs::remove_file(entry.path());
+                }
+            }
+        }
+        self.copy_new(ADDED_PREFIX, bytes, None).inspect_err(|_| {
+            // A copy that failed (not a killed process) leaves no partial file behind.
+            if let Ok(entries) = fs::read_dir(&self.dir) {
+                for entry in entries.flatten() {
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    if name.strip_suffix(".tmp").is_some_and(is_added_file_name) {
+                        let _ = fs::remove_file(entry.path());
+                    }
+                }
+            }
+        })
+    }
+
+    /// Session 20: delete an added qasidah's copy. Only added names; a copy already gone is not an error.
+    pub fn remove_added(&self, name: &str) -> Result<(), PdfError> {
+        if !is_added_file_name(name) {
+            return Err(PdfError::Name(name.into()));
+        }
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        match fs::remove_file(self.dir.join(name)) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(PdfError::Io(e.to_string())),
+            _ => Ok(()),
         }
     }
 
@@ -262,6 +322,83 @@ mod tests {
             assert!(matches!(store.read(bad), Err(PdfError::Name(_))), "{bad}");
         }
         assert!(matches!(store.save("../x", &pdf("a"), None), Err(PdfError::Slot(_))));
+    }
+
+    // No PRD criterion: Alfian's request, 5 December 2026: add a qasidah from a PDF (US-016-AC2 machinery)
+    #[test]
+    fn s20_added_qasidah_copies_under_new_names_side_by_side_and_reads_back() {
+        // US-016-AC2
+        let dir = temp_dir("added");
+        let store = PdfStore::new(dir.clone());
+        let slot = store.save("remind", &pdf("slot"), None).unwrap();
+        let a = store.save_added(&pdf("a")).unwrap();
+        let b = store.save_added(&pdf("b")).unwrap();
+        assert_eq!(a, "qasidah-1.pdf");
+        assert_eq!(b, "qasidah-2.pdf");
+        assert_eq!(store.read(&a).unwrap(), pdf("a"));
+        assert_eq!(store.read(&b).unwrap(), pdf("b"));
+        // Each added copy is kept (unlike a slot's), and slot copies are not touched either way.
+        store.save("remind", &pdf("slot2"), Some(&slot)).unwrap();
+        assert!(names_in(&dir).contains(&a) && names_in(&dir).contains(&b));
+        assert!(names_in(&dir).contains(&slot));
+        assert!(is_added_file_name(&a) && is_store_file_name(&a));
+        for bad in ["qasidah-.pdf", "qasidah-1.PDF", "qasidah-x.pdf", "../qasidah-1.pdf", "qasidah-1.pdf.tmp", "remind-1.pdf", "qasidah", ""] {
+            assert!(!is_added_file_name(bad), "{bad}");
+        }
+    }
+
+    // No PRD criterion: Alfian's request, 5 December 2026: add a qasidah from a PDF (US-016-AC3)
+    #[test]
+    fn s20_added_qasidah_that_is_not_a_pdf_is_refused_and_nothing_is_written() {
+        // US-016-AC3
+        let dir = temp_dir("added-invalid");
+        let store = PdfStore::new(dir.clone());
+        assert_eq!(store.save_added(b"GIF89a not a pdf"), Err(PdfError::Invalid));
+        assert_eq!(store.save_added(b""), Err(PdfError::Invalid));
+        assert!(names_in(&dir).is_empty());
+    }
+
+    // No PRD criterion: Alfian's request, 5 December 2026: add a qasidah from a PDF (US-016-AC2)
+    #[test]
+    fn s20_added_qasidah_copy_killed_midway_leaves_no_new_pdf_and_the_next_add_clears_the_temp() {
+        // US-016-AC2
+        for step in [CopyStep::TempHalfWritten, CopyStep::TempWritten] {
+            let dir = temp_dir("added-killed");
+            let first = PdfStore::new(dir.clone()).save_added(&pdf("old")).unwrap();
+            let store = PdfStore::with_step_hook(dir.clone(), move |at| if at == step { Err(io::Error::other("killed")) } else { Ok(()) });
+            assert!(store.save_added(&pdf("new")).is_err());
+            // No new PDF and no partial file; the earlier copy is untouched.
+            assert_eq!(names_in(&dir), vec![first.clone()]);
+            // A process killed midway leaves its temporary file: the next add clears it.
+            fs::write(dir.join("qasidah-7.pdf.tmp"), b"%PDF-half").unwrap();
+            assert_eq!(PdfStore::new(dir.clone()).read(&first).unwrap(), pdf("old"));
+            let next = PdfStore::new(dir.clone()).save_added(&pdf("again")).unwrap();
+            let mut want = vec![first.clone(), next];
+            want.sort();
+            assert_eq!(names_in(&dir), want);
+        }
+    }
+
+    // No PRD criterion: Alfian's request, 5 December 2026: remove an added qasidah
+    #[test]
+    fn s20_removing_an_added_qasidah_deletes_only_its_copy_and_refuses_other_names() {
+        let dir = temp_dir("added-remove");
+        let store = PdfStore::new(dir.clone());
+        let slot = store.save("btb-dua", &pdf("slot"), None).unwrap();
+        let a = store.save_added(&pdf("a")).unwrap();
+        let b = store.save_added(&pdf("b")).unwrap();
+        store.remove_added(&a).unwrap();
+        let mut want = vec![b.clone(), slot.clone()];
+        want.sort();
+        assert_eq!(names_in(&dir), want);
+        assert!(store.read(&a).unwrap_err().to_string().starts_with("PDF-MISSING"));
+        // Already gone: not an error (a second press, or a file removed by hand).
+        store.remove_added(&a).unwrap();
+        fs::write(dir.join("config.json"), b"{}").unwrap();
+        for bad in [slot.as_str(), "../config.json", "config.json", "qasidah-2.pdf/../config.json", "qasidah-x.pdf", "/etc/passwd", ""] {
+            assert!(matches!(store.remove_added(bad), Err(PdfError::Name(_))), "{bad}");
+        }
+        assert!(names_in(&dir).contains(&slot) && names_in(&dir).contains(&b) && names_in(&dir).contains(&"config.json".to_string()));
     }
 
     #[test]

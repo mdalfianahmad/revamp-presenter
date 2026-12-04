@@ -26,11 +26,16 @@ const PDF_SLOTS = ["remind", "btb-zikir", "btb-dua"];
 /** Session 17: the bundled PDFs a `pdf` payload may name instead of a slot. */
 const BUNDLED_PDF_SOURCES: string[] = [QASIDAH_PDF.source];
 
-/** A pdf payload names exactly one of: a slot, or a bundled source with the first page of the range it holds. */
+/**
+ * A pdf payload names exactly one of: a slot, or a bundled source with the first page of the range it
+ * holds, or (session 20) a qasidah added in the app by its id.
+ */
 const validPdfOrigin = (p: Obj): boolean =>
-  p.source === undefined
-    ? isStr(p.slot) && PDF_SLOTS.includes(p.slot)
-    : p.slot === undefined && isStr(p.source) && BUNDLED_PDF_SOURCES.includes(p.source) && isInt(p.firstPage) && p.firstPage >= 1;
+  p.added !== undefined
+    ? p.slot === undefined && p.source === undefined && p.firstPage === undefined && isStr(p.added) && p.added.length > 0
+    : p.source === undefined
+      ? isStr(p.slot) && PDF_SLOTS.includes(p.slot)
+      : p.slot === undefined && isStr(p.source) && BUNDLED_PDF_SOURCES.includes(p.source) && isInt(p.firstPage) && p.firstPage >= 1;
 const IDLE_SCREENS: IdleScreen[] = ["none", "revamp", "relite", "btb"];
 
 function validPayload(kind: unknown, p: unknown): boolean {

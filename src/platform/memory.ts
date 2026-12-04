@@ -161,7 +161,10 @@ export interface MemoryBridge {
   setPage(url: string, page: MemoryPage): void;
   /** Session 5: the stored PDFs now, by file name (copies). Temporary files end in `.tmp`. */
   pdfFiles(): Record<string, Uint8Array>;
-  /** Session 5 test control: the next `pdfSave` is killed after half the temporary file is written. */
+  /**
+   * Session 5 test control: the next `pdfSave` is killed after half the temporary file is written.
+   * Session 20: or the next `qasidahPdfAdd` fails midway (its temporary file is removed).
+   */
   killNextPdfCopy(): void;
   /** Session 5 test control: delete a stored PDF (as if removed from disk). */
   removePdf(file: string): void;
@@ -702,6 +705,27 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       const bytes = Object.prototype.hasOwnProperty.call(options.bundled, QASIDAH_PDF.path) ? options.bundled[QASIDAH_PDF.path] : undefined;
       if (!bytes) throw new Error("BUNDLE-MISSING: no such bundled file");
       return new Uint8Array(bytes);
+    },
+    // Session 20: models `PdfStore::save_added` and `remove_added` (`presenter_core::pdf_store`).
+    qasidahPdfAdd: async (bytes: Uint8Array): Promise<PdfSaved> => {
+      if (!hasPdfHeader(bytes)) throw new Error("PDF-INVALID: not a PDF file");
+      mutations.push("qasidahPdfAdd");
+      for (const name of [...pdfs.keys()]) if (/^qasidah-\d+\.pdf\.tmp$/.test(name)) pdfs.delete(name);
+      let n = 1;
+      while (pdfs.has(`qasidah-${n}.pdf`)) n++;
+      const file = `qasidah-${n}.pdf`;
+      if (killPdf) {
+        // A copy that fails midway: its temporary file is removed and no stored name is made.
+        killPdf = false;
+        throw new Error("PDF-SAVE: copy failed before it completed");
+      }
+      pdfs.set(file, new Uint8Array(bytes));
+      return { file, picked: clock.now().toISOString() };
+    },
+    qasidahPdfRemove: async (file: string): Promise<void> => {
+      if (!/^qasidah-\d{1,12}\.pdf$/.test(file)) throw new Error("PDF-MISSING: not a stored PDF name");
+      mutations.push("qasidahPdfRemove");
+      pdfs.delete(file);
     },
   });
 

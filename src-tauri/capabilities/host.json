@@ -36,6 +36,8 @@
     "allow-update-feed",
     "allow-update-install",
     "allow-app-quit",
-    "allow-bundled-pdf-read"
+    "allow-bundled-pdf-read",
+    "allow-qasidah-pdf-add",
+    "allow-qasidah-pdf-remove"
   ]
 }
