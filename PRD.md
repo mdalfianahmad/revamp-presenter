@@ -784,7 +784,7 @@ As the host, I want to blank or end the presentation instantly, so that I contro
 As the host, I want to see what the room sees without turning around, so that I can trust the screen.
 
 - `US-032-AC1` — The status text reads "Display ready", "Live", "Audience: black" or "No display" matching state, with a dot that is red only when live and not black.
-- `US-032-AC2` — The preview in the top bar renders the audience state at 16:9 and updates within 500 ms of any state change.
+- `US-032-AC2` — The live preview renders the audience state at 16:9 and updates within 500 ms of any state change; it sits in the side panel while live and the panel is expanded, and in the top bar when idle or the panel is collapsed.
 - `US-032-AC3` — The preview shows the idle screen when idle and solid black when black.
 - `US-032-AC4` — The preview is rendered from Presenting state, not from a capture of the audience window.
 
