@@ -6,3 +6,6 @@
 .status__caption { font-size: 12px; color: var(--color-text-muted); white-space: nowrap; }
 .preview { position: relative; flex-shrink: 0; box-sizing: content-box; overflow: hidden; border-radius: 6px; border: 1px solid var(--color-border-strong); background: var(--color-audience-bg); }
 .preview__stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+/* Session 13: while live or black the preview is larger and reaches up beside the control bar (sizes in presenting/limits.ts). */
+.preview-anchor { position: relative; align-self: stretch; display: flex; align-items: center; }
+.preview--live { position: absolute; right: 0; }
