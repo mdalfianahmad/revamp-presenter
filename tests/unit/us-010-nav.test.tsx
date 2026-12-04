@@ -60,6 +60,15 @@ describe("US-010 Back, breadcrumb and rail", () => {
     expect(document.querySelector('[data-rail="logo"] img')?.getAttribute("src")).toContain("revamp");
   });
 
+  test("US-010-AC3: as amended (4 December 2026), the rail shows logo, Home, Present, Black, Screenshot, Quran, Sunnah, Resources, Qasidah, then Settings, top to bottom, with the labels from config", async () => {
+    await renderShell();
+    // The amended entries carry `data-rail-entry`; the PRD rail of the first version keeps `data-rail`.
+    const all = Array.from(document.querySelectorAll("[data-rail], [data-rail-entry]"));
+    const ids = all.map((e) => e.getAttribute("data-rail") ?? `entry:${e.getAttribute("data-rail-entry")}`);
+    expect(ids).toEqual(["logo", "home", "present", "black", "screenshot", "quran", "sunnah", "entry:resources", "entry:qasidah", "settings"]);
+    expect(all.slice(1).map((e) => e.textContent)).toEqual(["Home", "Present", "Black", "Screenshot", "Quran", "Sunnah", "Resources", "Qasidah", "Settings"]);
+  });
+
   test("US-010-AC3: the rail Home button goes to Home from anywhere", async () => {
     await renderShell();
     click("REVAMP");

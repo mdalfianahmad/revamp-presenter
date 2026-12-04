@@ -87,12 +87,36 @@ mod tests {
     // No PRD criterion: Alfian's request, 4 December 2026 — Qasidah
     #[test]
     fn s17_qasidah_a_name_that_is_not_a_bundled_source_is_refused_even_for_the_host() {
+        // Refused by the name lookup itself (this message), never by a missing file.
+        const REFUSED: &str = "BUNDLE-MISSING: no bundled PDF named";
         let app = started_app();
         for name in ["../config.json", "assets/qasidah/Mawlid_Recharge_Revamp_MASTER_updated_05.06.26.pdf", "remind", ""] {
             let refused = invoke(&app, HOST_LABEL, name).unwrap_err();
             assert!(refused.to_string().contains("BUNDLE-MISSING"), "{name}: {refused}");
+            assert!(refused.to_string().contains(REFUSED), "{name}: {refused}");
         }
         assert_eq!(read_from(&repo(), "../PRD.md").unwrap_err().split(':').next(), Some("BUNDLE-MISSING"));
+
+        // Review of PR #19 (S18): every name below is a real, readable file under (or next to) the
+        // resource folder, so only the lookup can refuse it.
+        let tmp = std::env::temp_dir().join(format!("s17-bundled-pdf-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let resources = tmp.join("resources");
+        let pdf_rel = resource_path("qasidah").unwrap();
+        std::fs::create_dir_all(resources.join(pdf_rel).parent().unwrap()).unwrap();
+        std::fs::write(resources.join(pdf_rel), b"%PDF-bundled").unwrap();
+        std::fs::write(resources.join("secret.pdf"), b"%PDF-secret").unwrap();
+        std::fs::write(resources.join("remind"), b"%PDF-remind").unwrap();
+        std::fs::write(tmp.join("outside.pdf"), b"%PDF-outside").unwrap();
+        let absolute = resources.join("secret.pdf").to_string_lossy().into_owned();
+        for name in ["secret.pdf", "./secret.pdf", "../outside.pdf", "assets/../secret.pdf", pdf_rel, "remind", absolute.as_str()] {
+            assert!(std::fs::metadata(resources.join(name)).is_ok(), "{name} names a real file");
+            let refused = read_from(&resources, name).unwrap_err();
+            assert!(refused.starts_with(REFUSED), "{name}: {refused}");
+        }
+        // The one bundled source still reads its file there.
+        assert_eq!(read_from(&resources, "qasidah").unwrap(), b"%PDF-bundled");
+        std::fs::remove_dir_all(&tmp).unwrap();
     }
 
     // No PRD criterion: Alfian's request, 4 December 2026 — Qasidah
