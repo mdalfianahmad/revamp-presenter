@@ -13,6 +13,10 @@ async function open(page: Page, s: unknown) {
   }, s);
   await page.goto("/");
   await page.locator("[data-preview]").waitFor();
+  // Ruling E2 (session 14): every seed here is live or black. Since the live preview panel, the
+  // idle top-bar preview drawn before the host restores the seeded state is replaced by the
+  // panel's one, so wait for the live state (the control bar) before measuring the preview.
+  await page.locator("[data-control-bar]").waitFor();
 }
 const snapshot = (page: Page) =>
   page.evaluate(() => (window as unknown as { __REVAMP_MEMORY__: { snapshot(): { audience: string; live: { payload: { scroll: number } } } } }).__REVAMP_MEMORY__.snapshot());

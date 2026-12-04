@@ -25,4 +25,6 @@ export const PRESENTING_STRINGS = {
     none: "No display",
   },
   previewLabel: "Audience preview",
+  /** The live preview panel (session 14) and its collapse/expand control. */
+  panel: { label: "Live preview", collapse: "Hide preview", expand: "Show preview" },
 } as const;

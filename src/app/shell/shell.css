@@ -1,7 +1,9 @@
 /* Host shell layout: rail 92 px, top bar 72 px (US-049-AC2 proportions, design/Main.dc.html). */
 .shell { display: flex; height: 100%; min-width: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-ui); }
 .shell__main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.outlet { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.outlet { flex: 1; display: flex; min-height: 0; }
+/* Session 14: the view column; the live preview panel (src/host/preview/LivePanel.tsx) docks to its right. */
+.outlet__view { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 
 .rail { width: 92px; flex-shrink: 0; box-sizing: border-box; background: var(--color-rail); border-right: 1px solid var(--color-border); display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 4px; overflow-y: auto; }
 .rail__logo { width: 48px; height: 48px; border-radius: 50%; background: var(--color-tile-cream); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; flex-shrink: 0; overflow: hidden; }
@@ -17,7 +19,7 @@
 .topbar__back { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--color-border-strong); background: transparent; color: var(--color-text); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .topbar__back:focus-visible { outline: 3px solid var(--color-text); outline-offset: 2px; }
 .topbar__spacer { flex: 1; }
-.topbar__slot { display: flex; align-items: center; align-self: stretch; }
+.topbar__slot { display: flex; align-items: center; }
 
 .notice { margin: 12px 40px 0; padding: 10px 16px; border-radius: 10px; background: var(--color-brand-strong); color: var(--color-paper); font-size: 14px; }
 

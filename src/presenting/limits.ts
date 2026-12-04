@@ -28,27 +28,40 @@ export const AUDIENCE_REFERENCE = { width: 1280, height: 720 } as const;
 /** Host preview box in the top bar (16:9, design/Main.dc.html). */
 export const PREVIEW_SIZE = { width: 112, height: 63 } as const;
 
-/**
- * Host preview while live or black (session 13, Alfian's request of 4 December 2026: "the live
- * preview can be bigger"). It fills the band the control bar (56 px plus its 1 px border,
- * controlbar.css) and the top bar (72 px, US-049-AC2) form at their right end: 117 + 2 border
- * px of the 128 px between the window top and the top bar's bottom border, 4 px from the top
- * and LIVE_PREVIEW_INSET_PX from the bottom. 16:9 like the audience reference. Idle keeps
- * PREVIEW_SIZE (design/Main.dc.html).
- */
-export const LIVE_PREVIEW_SIZE = { width: 208, height: 117 } as const;
-
-/** Gap between the live preview's bottom edge and the top bar's bottom border. */
-export const LIVE_PREVIEW_INSET_PX = 5;
-
 /** Border of the preview box on each side (preview.css). */
 export const PREVIEW_BORDER_PX = 1;
 
 /**
- * Room the control bar keeps free at its right end for the live preview, so it never covers a
- * control: the top bar's side padding (28 px, shell.css), the preview and its borders, a 12 px gap.
+ * The live preview panel (session 14, Alfian's request of 4 December 2026: "let's try giving live
+ * preview a larger panel"). While live or black the preview sits in its own panel docked on the
+ * right of the content area, below the top bar. Its preview width (16:9, so every width is a
+ * multiple of 16 and the height a whole number) steps down with the window width: the first step
+ * whose `minWindowWidth` the window reaches. 448x252 at 1280 wide leaves the content view 709 px;
+ * 256x144 at the host minimum (HOST_MIN_WINDOW, 1024x600) leaves it 645 px, the narrowest at
+ * which the Quran view's controls fit in three rows and its verse list keeps about 140 px.
  */
-export const LIVE_PREVIEW_RESERVE_PX = 28 + LIVE_PREVIEW_SIZE.width + 2 * PREVIEW_BORDER_PX + 12;
+export const LIVE_PANEL_PREVIEW_STEPS = [
+  { minWindowWidth: 1920, width: 576 },
+  { minWindowWidth: 1600, width: 512 },
+  { minWindowWidth: 1280, width: 448 },
+  { minWindowWidth: 1152, width: 384 },
+  { minWindowWidth: 0, width: 256 },
+] as const;
+
+/** The panel's preview size for a host window width (16:9 like AUDIENCE_REFERENCE). */
+export function livePanelPreviewSize(windowWidth: number): { width: number; height: number } {
+  const step = LIVE_PANEL_PREVIEW_STEPS.find((s) => windowWidth >= s.minWindowWidth) ?? LIVE_PANEL_PREVIEW_STEPS[LIVE_PANEL_PREVIEW_STEPS.length - 1];
+  return { width: step.width, height: (step.width * AUDIENCE_REFERENCE.height) / AUDIENCE_REFERENCE.width };
+}
+
+/** Inner padding of the live preview panel on each side, and its left rule. */
+export const LIVE_PANEL_PADDING_PX = 14;
+export const LIVE_PANEL_RULE_PX = 1;
+
+/** The panel's outer width for a preview width: preview, its borders, padding and the rule. */
+export function livePanelWidth(previewWidth: number): number {
+  return previewWidth + 2 * PREVIEW_BORDER_PX + 2 * LIVE_PANEL_PADDING_PX + LIVE_PANEL_RULE_PX;
+}
 
 /** Smallest host window (US-049-AC4). */
 export const HOST_MIN_WINDOW = { width: 1024, height: 600 } as const;
