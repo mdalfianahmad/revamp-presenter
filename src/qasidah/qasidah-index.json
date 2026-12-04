@@ -565,7 +565,18 @@
       "arabic": "ذَاكَ الْعَظِيم ُ",
       "startPage": 1170,
       "endPage": 1181
+    },
+    {
+      "id": "prayer-for-palestine",
+      "transliteration": "Prayer for Palestine",
+      "arabic": null,
+      "startPage": 1182,
+      "endPage": 1203,
+      "addedFrom": "outline"
     }
+  ],
+  "outlineAdditions": [
+    "Prayer for Palestine"
   ],
   "sections": [
     {

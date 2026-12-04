@@ -1,6 +1,6 @@
 /**
  * The Qasidah view (session 17, Alfian's request of 4 December 2026): a grid of buttons, one per
- * qasidah the bundled PDF's index pages link to (`./index.ts`), each with its Arabic name (when the
+ * qasidah the bundled PDF's index pages link to, then the named outline additions (`./index.ts`), each with its Arabic name (when the
  * PDF has it as text) and its transliteration, exactly as stored. A button opens the PDF slide
  * view (`view:pdf`, the bundled source) at that qasidah's first page. A menu, like a hub: no
  * "Send to screen" here.

@@ -71,13 +71,26 @@ describe(`${NAME} view`, () => {
     await shell();
     openGrid();
     await waitFor(() => expect(document.querySelector('[data-view="qasidah"]')).not.toBeNull());
-    expect(entries.length).toBe(79);
+    // The 79 qasidahs the index pages link, then Alfian's addition of 4 December 2026 (one, last).
+    expect(entries.filter((e) => !("addedFrom" in e)).length).toBe(79);
     expect(tiles().map((t) => t.getAttribute("data-qasidah-id"))).toEqual(entries.map((e) => e.id));
     expect(tiles().map((t) => Number(t.getAttribute("data-start-page")))).toEqual(entries.map((e) => e.startPage));
     expect(document.querySelector(".qasidah-view__title")?.textContent).toBe("Qasidah");
     expect(crumbs()).toEqual(["Home", "Qasidah"]);
     // A menu, like a hub: no Send to screen.
     expect(sendButton()).toBeNull();
+  });
+
+  test(`${NAME}: Alfian's decision of 4 December 2026: the last button is "Prayer for Palestine" (no index-page link), opening its outline section's first page`, async () => {
+    await shell();
+    openGrid();
+    const last = tiles()[tiles().length - 1];
+    expect(last.getAttribute("data-qasidah-id")).toBe("prayer-for-palestine");
+    expect(last.querySelector("[data-qasidah-transliteration]")!.textContent).toBe("Prayer for Palestine");
+    const section = index.sections.find((s) => s.title === "Prayer for Palestine")!;
+    expect(Number(last.getAttribute("data-start-page"))).toBe(section.startPage);
+    fireEvent.click(last);
+    await waitFor(() => expect(counter()).toBe(`${section.startPage} / ${PAGES}`));
   });
 
   test(`${NAME}: each button shows the Arabic name byte-equal to the stored string and the transliteration as stored; no Arabic element when none is stored`, async () => {

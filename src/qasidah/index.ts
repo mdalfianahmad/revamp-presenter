@@ -15,6 +15,8 @@ export interface QasidahEntry {
   startPage: number;
   /** Last page of its outline section. */
   endPage: number;
+  /** "outline" for a section no index page links, added by name (Alfian, 4 December 2026); listed last. */
+  addedFrom?: "outline";
 }
 
 export interface PdfSection {
@@ -23,8 +25,8 @@ export interface PdfSection {
   endPage: number;
 }
 
-/** Every qasidah the PDF's index pages link to, in index order. */
-export const QASIDAHS: readonly QasidahEntry[] = data.entries;
+/** Every qasidah the PDF's index pages link to, in index order, then the named outline additions. */
+export const QASIDAHS: readonly QasidahEntry[] = data.entries as QasidahEntry[];
 
 /** Every top-level outline section of the PDF, in page order, covering every page once. */
 export const PDF_SECTIONS: readonly PdfSection[] = data.sections;

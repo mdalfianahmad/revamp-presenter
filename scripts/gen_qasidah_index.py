@@ -21,6 +21,10 @@ Where each field comes from (the PDF is read only, never changed):
 - arabic: the lines of the target page's text layer (pypdf `extract_text`) that hold Arabic
   letters, joined with a line break, exactly as extracted: no trimming, normalising or re-ordering
   (PRD "Text rule"). null when the page has no Arabic text.
+- outline additions (Alfian, 4 December 2026): the outline sections named in OUTLINE_ADDITIONS,
+  which no index page links, are added after the linked qasidahs, in that order, marked
+  "addedFrom": "outline". startPage and endPage are the outline section's own range; the
+  transliteration is its outline title; arabic as above, from its first page.
 - sections: every top-level outline section with its page range (what "Send to screen" sends a
   range of), and unlinkedSections: the outline sections no index link points to.
 """
@@ -38,6 +42,9 @@ OUT = "src/qasidah/qasidah-index.json"
 INDEX_HEADING = re.compile(r"Qasidahs\s*\(")
 # Index pages are within the front matter; looking this far is enough and keeps the scan short.
 FRONT_PAGES = 12
+# Outline sections no index page links that are still listed as qasidahs (Alfian, 4 December 2026),
+# by outline title, in the order they are appended after the index-linked ones.
+OUTLINE_ADDITIONS = ["Prayer for Palestine"]
 ARABIC = re.compile("[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]")
 
 
@@ -132,6 +139,27 @@ def main():
         })
 
     linked = {e["startPage"] for e in entries}
+    for title in OUTLINE_ADDITIONS:
+        found = [s for s in sections if s["title"] == title]
+        if len(found) != 1:
+            sys.exit(f"outline addition {title!r}: {len(found)} outline sections with that title")
+        section = found[0]
+        if section["startPage"] in linked:
+            sys.exit(f"outline addition {title!r} is already linked from the index pages")
+        base = slug(section["title"])
+        ident, k = base, 2
+        while ident in ids:
+            ident, k = f"{base}-{k}", k + 1
+        ids.add(ident)
+        entries.append({
+            "id": ident,
+            "transliteration": section["title"],
+            "arabic": arabic_of(reader, section["startPage"]),
+            "startPage": section["startPage"],
+            "endPage": section["endPage"],
+            "addedFrom": "outline",
+        })
+
     unlinked = [s for s in sections if s["startPage"] not in linked and s["startPage"] > last_index]
     out = {
         "generatedBy": f"scripts/gen_qasidah_index.py with pypdf {pypdf.__version__}",
@@ -139,6 +167,7 @@ def main():
         "pdf": {"file": PDF, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data), "pages": total},
         "indexPages": index_pages,
         "entries": entries,
+        "outlineAdditions": OUTLINE_ADDITIONS,
         "sections": sections,
         "unlinkedSections": unlinked,
         "notes": notes,

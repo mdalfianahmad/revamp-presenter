@@ -56,8 +56,35 @@ describe(`${NAME} index generated from the bundled PDF`, () => {
     const lastIndexPage = Math.max(...index.indexPages);
     const qasidahLinks = targets.filter((t) => t > lastIndexPage);
     expect(targets.length - qasidahLinks.length).toBe(2 * index.indexPages.length);
-    expect(index.entries.length).toBe(qasidahLinks.length);
-    expect(index.entries.map((e) => e.startPage)).toEqual(qasidahLinks);
+    // Alfian, 4 December 2026: the outline additions named in the script follow the linked qasidahs.
+    const linked = index.entries.filter((e) => !("addedFrom" in e));
+    expect(linked.length).toBe(qasidahLinks.length);
+    expect(linked.map((e) => e.startPage)).toEqual(qasidahLinks);
+    expect(index.entries.slice(0, linked.length)).toEqual(linked);
+  }, 60_000);
+
+  test(`${NAME}: Alfian's decision of 4 December 2026: "Prayer for Palestine", which no index page links, is added last, at its outline section's first and last page in the PDF`, async () => {
+    expect(index.outlineAdditions).toEqual(["Prayer for Palestine"]);
+    const outline = (await doc.getOutline()) as Array<{ title: string; dest: unknown }>;
+    const starts: { title: string; start: number }[] = [];
+    for (const item of outline) {
+      const dest = typeof item.dest === "string" ? await doc.getDestination(item.dest) : (item.dest as unknown[]);
+      const ref = dest![0] as { num: number; gen: number };
+      starts.push({ title: item.title, start: (await doc.getPageIndex(ref)) + 1 });
+    }
+    starts.sort((a, b) => a.start - b.start);
+    const added = index.entries.filter((e) => "addedFrom" in e);
+    expect(index.entries.slice(-added.length)).toEqual(added);
+    expect(added.map((e) => e.transliteration)).toEqual(index.outlineAdditions);
+    for (const e of added) {
+      expect((e as { addedFrom?: string }).addedFrom).toBe("outline");
+      const i = starts.findIndex((s) => s.title === e.transliteration);
+      expect(i, e.transliteration).toBeGreaterThanOrEqual(0);
+      expect(e.startPage).toBe(starts[i].start);
+      expect(e.endPage).toBe(i + 1 < starts.length ? starts[i + 1].start - 1 : doc.numPages);
+      // No index page links it (otherwise it would be in the linked list).
+      expect(index.entries.filter((x) => x.startPage === e.startPage)).toHaveLength(1);
+    }
   }, 60_000);
 
   test(`${NAME}: the index pages are the PDF's "Qasidahs" pages`, async () => {
