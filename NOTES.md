@@ -682,3 +682,12 @@ Post-build-point fix, requested by Alfian. Review: MERGE. NON-BLOCKING findings 
 - S11 · PR #11 · The audience shows the SLIDE-IMG sentence and code to the room, and the audience page writes no log line. Alfian to confirm the wording.
 - S11 · PR #11 · PR body gives the coverage command without `src` (same result with it).
 - Orchestrator ruling J (post-build-point fix sessions may minimally edit the files that carry the gap) pending Alfian.
+
+## Accepted review findings, session 12 (orchestrator, 4 December 2026)
+Post-build-point fix requested by Alfian. First review: DO NOT MERGE (`decide.ts` contradicted US-011-AC4); recovery applied orchestrator ruling K (item 9 seeded `text`) and reverted `decide.ts`. Re-review: MERGE. NON-BLOCKING findings accepted:
+- S12 · PR #13 · PR description cites stale line numbers in `tests/unit/us-013-real-text-page.test.tsx` (tests are at :102, :109, :117, :137) and quotes the coverage command without `src` (same result).
+- S12 · PR #13 · NOTES.md "Session 12" log block still describes the reverted `decide.ts` change and the removed US-009-AC5 tests; the "Session 12 fix" block and the RESOLVED note correct it.
+- S12 · PR #13 · `tests/unit/us-013-real-text-page.test.tsx:102` uses US-009-AC1 for the seed-link check; the ID fits loosely.
+- S12 · PR #13 · `tests/unit/us-024-basmalah.test.tsx:21` (US-024-AC1, session 7) renders 112 surahs and timed out at 5 s once on CI; passed on re-run. Needs a follow-up fix (unrelated to this PR).
+- S12 · PR #13 · PR footer was rewritten by the tool chain, not the session.
+- Orchestrator ruling K (seed render mode corrected from live-site evidence; the one restating assertion updated) pending Alfian. Installed apps keep the old links until Settings → Resource links → "Restore default list".
