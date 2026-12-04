@@ -265,15 +265,19 @@ mod tests {
         let offline = fetch_feed(&format!("http://{closed}/latest.json"), false).unwrap_err();
         assert!(offline.starts_with("UPDATE-OFFLINE: "), "{offline}");
 
-        // The app's own config carries the placeholder key: updates are not configured, and the
-        // check fails without any request (docs/RELEASE.md).
+        // The app's own config carries Alfian's public key (docs/RELEASE.md step 2, set 4 December
+        // 2026): updates are configured and the check goes to the release feed.
         let conf: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         let updater = &conf["plugins"]["updater"];
         assert_eq!(
             updater["endpoints"][0],
             "https://github.com/mdalfianahmad/revamp-presenter/releases/latest/download/latest.json"
         );
-        assert!(configured_feed(Some(updater)).unwrap_err().starts_with("UPDATE-NOT-CONFIGURED"));
+        assert_eq!(configured_feed(Some(updater)).unwrap(), updater["endpoints"][0].as_str().unwrap());
+        // The documented placeholder key still means not configured, and the check fails without
+        // any request.
+        let placeholder = json!({ "pubkey": "CONTENT FROM PUBLICKEY.PEM", "endpoints": [ok] });
+        assert!(configured_feed(Some(&placeholder)).unwrap_err().starts_with("UPDATE-NOT-CONFIGURED"));
         assert!(configured_feed(None).unwrap_err().starts_with("UPDATE-NOT-CONFIGURED"));
         // With a key in the shape `tauri signer generate` writes (the updater project's public test key).
         let with_key = json!({
