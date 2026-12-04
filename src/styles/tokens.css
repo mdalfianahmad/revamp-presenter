@@ -56,3 +56,8 @@
   --color-tile-cream-pressed: #e8dfce;
   --radius-tile: 28px;
 }
+
+/* Added by session 13: programme logos blend into the cream plate behind them (Alfian, 4 December 2026; src/nav/logo-blend.css). */
+:root {
+  --logo-blend-mode: multiply;
+}
