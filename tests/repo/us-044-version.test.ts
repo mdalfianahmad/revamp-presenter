@@ -3,7 +3,7 @@
 // literal (US-045-AC9, CLAUDE.md).
 import { afterEach, describe, expect, test } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { installerFileName, releaseAssetUrl, resolveAppVersion, tauriInstallerFileName } from "../../src/updates/release";
@@ -32,6 +32,36 @@ function bumpedCopy(version: string): string {
   return root;
 }
 
+/**
+ * A temporary copy of the whole app crate (src-tauri without its build output, and the data files
+ * its bundle resources name), with package.json bumped: enough for cargo to build the app as
+ * `run` does from that copy.
+ */
+function bumpedProjectCopy(version: string): string {
+  const root = bumpedCopy(version);
+  const skip = new Set([resolve("src-tauri/target"), resolve("src-tauri/gen")]);
+  cpSync("src-tauri", join(root, "src-tauri"), { recursive: true, filter: (src) => !skip.has(resolve(src)) });
+  cpSync("data", join(root, "data"), { recursive: true });
+  return root;
+}
+
+/** The Rust test that asks `update_info` (the About card's version) in a built app. */
+const ABOUT_CARD_TEST = "us_044_ac2_the_about_card_version_from_update_info_is_the_package_json_version";
+
+/**
+ * Build and run that Rust test in the copy. Its own target folder keeps the copy's build apart
+ * from the project's (the crates have the same names and relative paths). The folder is in the
+ * system temp folder, outside src-tauri/target, so CI's Rust cache does not store a second build;
+ * it is reused between local runs, so only the first run compiles the dependencies.
+ */
+function aboutCardVersion(root: string) {
+  return spawnSync(
+    "cargo",
+    ["test", "--locked", "--manifest-path", join(root, "src-tauri/Cargo.toml"), "--test", "us_044_version", "--", "--exact", ABOUT_CARD_TEST, "--nocapture"],
+    { encoding: "utf8", env: { ...process.env, CARGO_TARGET_DIR: join(tmpdir(), "revamp-presenter-us-044-target") }, timeout: 1_500_000, maxBuffer: 64 * 1024 * 1024 },
+  );
+}
+
 /** Run the release script as the workflow does: `node --experimental-strip-types <cli> ...`. */
 function cli(args: string[], cwd: string) {
   return spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", CLI, ...args], { cwd, encoding: "utf8" });
@@ -49,14 +79,21 @@ describe("US-044 one version, one installer", () => {
   test("US-044-AC2: bumping the version in a temporary copy changes the installer name, the About card version and the update feed together", () => {
     const before = current();
     expect(FIXTURE_VERSION).not.toBe(before);
-    const root = bumpedCopy(FIXTURE_VERSION);
-    const conf = readJson(join(root, "src-tauri/tauri.conf.json"));
+    const root = bumpedProjectCopy(FIXTURE_VERSION);
+    // The crate version stays as it is, and differs from the bumped value: an app that showed
+    // Cargo.toml's version instead of the one source value would fail below.
+    const crateVersion = /^version = "([^"]+)"/m.exec(readFileSync(join(root, "src-tauri/Cargo.toml"), "utf8"))?.[1];
+    expect(crateVersion).toBeTruthy();
+    expect(crateVersion).not.toBe(FIXTURE_VERSION);
 
-    // The app version (what the About card and the updater read at run time: Tauri's
-    // `package_info().version`) is resolved by Tauri from tauri.conf.json `version`, which names
-    // package.json; the Rust test `us_044_ac2_*` in src-tauri/src/lifecycle.rs checks the real build.
-    expect(conf.version).toBe("../package.json");
-    expect(resolveAppVersion(conf, (rel) => readJson(join(root, "src-tauri", rel)))).toBe(FIXTURE_VERSION);
+    // About card: the copy is built with cargo, and the Rust test ABOUT_CARD_TEST in
+    // src-tauri/tests/us_044_version.rs builds the app as `run` does and asks `update_info` (what
+    // the About card shows) as the host window; it prints the answer.
+    const about = aboutCardVersion(root);
+    expect(about.error).toBeUndefined();
+    expect(about.status, about.stderr.slice(-4000)).toBe(0);
+    expect(about.stdout).toMatch(/test result: ok\. 1 passed; 0 failed/);
+    expect(about.stdout).toContain(`US-044-AC2 about-card-version=${FIXTURE_VERSION}\n`);
 
     // Installer name, as the Windows build job names it.
     const name = cli(["installer-name"], root);
@@ -77,7 +114,7 @@ describe("US-044 one version, one installer", () => {
     );
     // The bump touched one value (package.json) and all three followed; tauri.conf.json and the
     // Rust crate version were copied unchanged (the crate version is read by none of them).
-  });
+  }, 1_600_000);
 
   test("US-044-AC2: the version appears as a value only in package.json (no second copy in config, workflows or source)", () => {
     const version = current();
