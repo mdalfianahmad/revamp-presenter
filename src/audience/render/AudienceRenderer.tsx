@@ -13,7 +13,7 @@
  * - idle: by `idleScreen`: `none` is black, otherwise the logo on a cream plate.
  */
 import { seedConfig } from "../../config/seed";
-import { PROGRAMME_LOGOS } from "../../nav/logos";
+import { LOGO_BLEND_CLASS, PROGRAMME_LOGOS } from "../../nav/logos";
 import { AUDIENCE_TEXT_COLUMN_SHARE, AUDIENCE_TEXT_DIVISOR } from "../../presenting/limits";
 import type { IdleScreen } from "../../config/schema";
 import type { AudienceView, LiveContent, SlidesPayload, TextPayload } from "../../presenting/types";
@@ -121,7 +121,7 @@ function Idle({ screen }: { screen: IdleScreen }) {
   if (screen === "none") return null;
   return (
     <div className="audience-plate" data-audience-plate>
-      <img src={PROGRAMME_LOGOS[screen]} alt="" draggable={false} />
+      <img className={LOGO_BLEND_CLASS} src={PROGRAMME_LOGOS[screen]} alt="" draggable={false} />
     </div>
   );
 }

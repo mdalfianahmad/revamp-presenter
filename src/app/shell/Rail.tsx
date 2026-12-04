@@ -1,4 +1,4 @@
-import { PROGRAMME_LOGOS } from "../../nav/logos";
+import { LOGO_BLEND_CLASS, PROGRAMME_LOGOS } from "../../nav/logos";
 import { useNav } from "../../nav/NavProvider";
 import { NAV_STRINGS } from "../../nav/strings";
 import { Icon } from "./icons";
@@ -24,7 +24,7 @@ export function Rail() {
   return (
     <nav aria-label={NAV_STRINGS.railLabel} className="rail">
       <div className="rail__logo" data-rail="logo">
-        <img src={PROGRAMME_LOGOS.revamp} alt="" draggable={false} />
+        <img className={LOGO_BLEND_CLASS} src={PROGRAMME_LOGOS.revamp} alt="" draggable={false} />
       </div>
       <RailButton id="home" onClick={nav.goHome} />
       <hr className="rail__rule" />

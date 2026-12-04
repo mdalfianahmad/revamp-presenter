@@ -1,7 +1,7 @@
 import { useConfigState } from "../config/react";
 import { isMenu } from "../config/schema";
 import { viewAttrs } from "./attrs";
-import { PROGRAMME_LOGOS, PROGRAMME_ORDER } from "./logos";
+import { LOGO_BLEND_CLASS, PROGRAMME_LOGOS, PROGRAMME_ORDER } from "./logos";
 import { NAV_STRINGS } from "./strings";
 import { useNav } from "./NavProvider";
 import "./nav.css";
@@ -35,7 +35,7 @@ export function Home() {
               onClick={() => nav.open(node)}
             >
               <span className="logo-tile__plate">
-                <img src={PROGRAMME_LOGOS[programme]} alt="" draggable={false} />
+                <img className={LOGO_BLEND_CLASS} src={PROGRAMME_LOGOS[programme]} alt="" draggable={false} />
               </span>
               <span className="logo-tile__name">{node.label}</span>
             </button>

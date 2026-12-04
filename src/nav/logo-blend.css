@@ -1,0 +1,9 @@
+/*
+ * The one place a programme logo is blended into the plate behind it (Alfian, 4 December 2026).
+ * `btb.png` and `revamp.png` have a solid white background; multiply turns that white into the
+ * plate colour and leaves the artwork's colours (relite.png is already transparent). The class
+ * name is `LOGO_BLEND_CLASS` in `logo-blend.ts`; the mode is the token `--logo-blend-mode`.
+ */
+.logo-blend {
+  mix-blend-mode: var(--logo-blend-mode);
+}
