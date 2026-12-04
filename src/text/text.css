@@ -52,10 +52,10 @@
   line-height: 1.6;
   color: var(--color-text-soft);
 }
-/* Each block takes its direction from its own text: an Arabic block reads right to left. */
+/* Each block takes its direction from its own text: an Arabic block reads right to left.
+   Alignment (centred) comes from the shared page-text.css (session 16). */
 .text-view__body :is(p, h1, h2, h3, h4, h5, h6, li, blockquote) {
   unicode-bidi: plaintext;
-  text-align: start;
 }
 .text-view__body h1 {
   font-family: var(--font-display);

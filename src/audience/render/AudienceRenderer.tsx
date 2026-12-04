@@ -8,7 +8,8 @@
  *   copy, sent as a data URL), else the image's own address. A slide image that cannot be shown
  *   gives the slide placeholder (the SLIDE-IMG sentence, as the host's slide view shows) instead of a
  *   broken image. Nothing is fetched or looked up here: only the given state is drawn.
- * - text: the content in a centred column; base size = height / 45 x zoom.
+ * - text: the content in a centred column; base size = height / 45 x zoom. Its blocks are centred
+ *   by the shared page-text class, as the host text view's (session 16).
  * - quran: the current page of the verses, paginated at this size (`src/quran/QuranPage.tsx`).
  * - idle: by `idleScreen`: `none` is black, otherwise the logo on a cream plate.
  */
@@ -23,6 +24,7 @@ import { userMessage } from "../../log/errors";
 import { fillMessage } from "../../slides/strings";
 import { useState } from "react";
 import { QuranPage } from "../../quran/QuranPage";
+import { PAGE_TEXT_CLASS } from "../../text/page-text";
 import "./render.css";
 
 /** Idle screen when no state has been published yet: the config default. */
@@ -83,7 +85,7 @@ function TextContent({ payload, width, height }: { payload: TextPayload; width: 
   return (
     <div className="audience-text" data-audience-text-scroller>
       <div
-        className="audience-text__column"
+        className={`audience-text__column ${PAGE_TEXT_CLASS}`}
         data-audience-text-column
         style={{
           fontSize: `${fontSize}px`,
