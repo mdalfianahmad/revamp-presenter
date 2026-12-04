@@ -15,6 +15,7 @@ import { SendToScreen } from "../presenting/SendToScreen";
 import { SCROLL_FRACTION, TEXT_ZOOM } from "../presenting/limits";
 import { fillMessage } from "../slides/strings";
 import { HOST_TEXT_BASE_PX, TEXT_STRINGS as S } from "./strings";
+import { PAGE_TEXT_CLASS } from "./page-text";
 import "./text.css";
 
 const clampZoom = (z: number) => Math.min(TEXT_ZOOM.max, Math.max(TEXT_ZOOM.min, z));
@@ -42,7 +43,7 @@ export function TextView({ title, page }: { title: string; page: ExtractedPage }
       <article className="text-view__article">
         <HostTextColumn>
           {/* Sanitised by the one sanitiser above (US-014); never raw fetched HTML. */}
-          <div className="text-view__body" data-text-body style={{ fontSize: `${(HOST_TEXT_BASE_PX * zoom) / 100}px` }} dangerouslySetInnerHTML={{ __html: html }} />
+          <div className={`text-view__body ${PAGE_TEXT_CLASS}`} data-text-body style={{ fontSize: `${(HOST_TEXT_BASE_PX * zoom) / 100}px` }} dangerouslySetInnerHTML={{ __html: html }} />
         </HostTextColumn>
       </article>
     </div>

@@ -26,13 +26,25 @@ import type { AudienceWindowSpec, MonitorReport } from "../displays/types";
  */
 export type PresentingSnapshot = unknown;
 
-/** What the audience page may do: read and listen. Nothing here changes state. */
+/** What the audience page may do: read, listen, and pass a wheel intent on. Nothing here changes state. */
 export interface AudienceBridge {
   readonly kind: "memory" | "tauri";
   /** The last published presenting state, or null when nothing has been published. */
   requestPresenting(): Promise<PresentingSnapshot | null>;
   /** Called with every newly published presenting state. */
   onPresenting(listener: (state: PresentingSnapshot) => void): Promise<Unsubscribe>;
+  /**
+   * Session 16 (PRD US-001-AC3, its one exception, approved by Alfian on 4 December 2026): pass a
+   * mouse or trackpad wheel intent over live text to the host. It changes no state: the host's
+   * presenting reducer decides. The native side refuses it from any window but the audience.
+   */
+  sendWheel(intent: WheelIntent): Promise<void>;
+}
+
+/** Session 16: a wheel intent from the audience window: `WheelEvent.deltaY` and `deltaMode` as given. */
+export interface WheelIntent {
+  deltaY: number;
+  deltaMode: number;
 }
 
 /** Result of reading `config.json` (US-002). The text is exactly what is stored. */
@@ -208,6 +220,8 @@ export interface HostBridge extends AudienceBridge {
   onQuitRequested(listener: () => void): Promise<Unsubscribe>;
   /** Session 9: quit the app: the audience window closes with it (US-047-AC1, AC2). */
   appQuit(): Promise<void>;
+  /** Session 16: wheel intents the audience window passed on (`AudienceBridge.sendWheel`). */
+  onAudienceWheel(listener: (intent: WheelIntent) => void): Promise<Unsubscribe>;
 }
 
 /** Session 9: see `HostBridge.updateInfo`. */

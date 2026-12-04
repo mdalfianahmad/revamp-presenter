@@ -5,7 +5,7 @@
  * Send copies the content: the live payload is a snapshot, so later changes in a host view
  * cannot reach the audience. Anything that is not one of the five content kinds is refused.
  */
-import { PAGE_STEP_VIEWPORTS, QURAN_SCALE, SCROLL_FRACTION, SCROLL_STEP_VIEWPORTS, TEXT_ZOOM } from "./limits";
+import { PAGE_STEP_VIEWPORTS, QURAN_SCALE, SCROLL_FRACTION, SCROLL_STEP_VIEWPORTS, TEXT_ZOOM, WHEEL } from "./limits";
 import type { TextMetrics } from "./metrics";
 import type { LiveContent, PresentingState } from "./types";
 import { isLiveContent, isPresentingState } from "./validate";
@@ -24,6 +24,11 @@ export type PresentingAction =
   | { type: "page"; delta: 1 | -1 }
   /** Scroll live text by a share of the audience viewport height (negative is up). */
   | { type: "scroll"; viewports: number; metrics: TextMetrics | null }
+  /**
+   * Scroll live text by a wheel or trackpad step, in audience viewport heights (session 16, Alfian's
+   * request of 4 December 2026). Any size, in proportion, at most `WHEEL.maxStepViewports` at once.
+   */
+  | { type: "wheel"; viewports: number; metrics: TextMetrics | null }
   /** Zoom live text or Quran out (-1) or in (+1) by one step. */
   | { type: "zoom"; delta: 1 | -1 }
   /** Black on or off (live and black only). */
@@ -95,6 +100,11 @@ export function presentingReducer(state: PresentingState, action: PresentingActi
     case "scroll":
       if (!(SCROLL_STEPS as readonly number[]).includes(action.viewports)) return state;
       return onLive(state, (live) => scrolled(live, action.viewports, action.metrics));
+    case "wheel": {
+      if (!Number.isFinite(action.viewports) || action.viewports === 0) return state;
+      const viewports = clamp(action.viewports, -WHEEL.maxStepViewports, WHEEL.maxStepViewports);
+      return onLive(state, (live) => scrolled(live, viewports, action.metrics));
+    }
     case "zoom":
       return onLive(state, (live) => zoomed(live, action.delta));
     case "black":

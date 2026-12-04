@@ -6,6 +6,8 @@
 .status__caption { font-size: 12px; color: var(--color-text-muted); white-space: nowrap; }
 .preview { position: relative; flex-shrink: 0; box-sizing: content-box; overflow: hidden; border-radius: 6px; border: 1px solid var(--color-border-strong); background: var(--color-audience-bg); }
 .preview__stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+/* Session 16: the live text laid out unseen while black, only to measure scroll steps. */
+.preview__measure { position: absolute; left: 0; top: 0; visibility: hidden; }
 /* Session 14: the live preview panel docked right of the content area (widths in presenting/limits.ts, set inline). */
 .live-panel { flex-shrink: 0; box-sizing: border-box; padding: 14px; border-left: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; min-height: 0; }
 .live-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

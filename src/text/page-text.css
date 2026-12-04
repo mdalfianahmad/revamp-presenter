@@ -1,0 +1,15 @@
+/*
+ * Text-only resource pages are centred, as the programme website's own pages set them (session 16,
+ * Alfian's request of 4 December 2026; READ item 9's page centres its title, Arabic,
+ * transliteration and translation blocks). The one source for both the host text view and the
+ * audience text renderer (class `PAGE_TEXT_CLASS`, `page-text.ts`). Alignment only: the text is
+ * never changed (PRD "Text rule"), and each block keeps its own direction (Arabic stays
+ * right-to-left).
+ */
+.page-text :is(p, h1, h2, h3, h4, h5, h6, li, blockquote) {
+  text-align: center;
+}
+.page-text :is(ul, ol) {
+  list-style-position: inside;
+  padding-left: 0;
+}

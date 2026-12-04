@@ -79,7 +79,9 @@ describe("S12 seeded links", () => {
 describe("S12 a page without slide images", () => {
   test("US-013-AC4: READ item 9 on the real page (no slide images) opens as text and Send sends kind text with the sanitised content, zoom and scroll 0", async () => {
     const item = readItem(9);
-    expect(item.render).toBe("text");
+    // Ruling F (S16): was `toBe("text")` (ruling K). Alfian decided on 4 December 2026 that item 9 is
+    // seeded `auto`; under US-009-AC5 it reads "Page" until fetched (next lines) and opens as text.
+    expect(item.render).toBe("auto");
     const { mem } = await renderPagesShell({ pages: jsonPage(item.url, SAYYIDUL_JSON) });
     act(() => fireEvent.click(screen.getByRole("button", { name: "REVAMP" })));
     act(() => fireEvent.click(screen.getByRole("button", { name: "READ" })));

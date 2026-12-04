@@ -15,6 +15,7 @@ import { HostKeysContext, isTextField, routeKey, type HostKeyHandler, type HostK
 import { HOST_MIN_WINDOW } from "./limits";
 import { measureLiveText } from "./metrics";
 import { audienceCanExist, useSecondDisplay } from "./screen";
+import { createWheelDriver, isWheelIntent, routeWheel, wheelStep, wheelViewports, type WheelDriver } from "./wheel";
 import type { AudienceView, LiveContent, PresentingState } from "./types";
 
 export interface PresentingApi {
@@ -38,6 +39,14 @@ export interface PresentingApi {
   black(): void;
   stop(): void;
   toggleKeyboard(): void;
+  /**
+   * Session 16: a wheel or trackpad event over the live preview. Drives live text like the
+   * presenting keys (see `wheel.ts`); returns true when it was used (the caller then cancels the
+   * event's own scrolling).
+   */
+  wheel(e: { deltaY: number; deltaMode: number }): boolean;
+  /** True while wheel input is waiting to be applied (shown on the preview as `data-wheel-busy`). */
+  wheelBusy: boolean;
 }
 
 const Ctx = createContext<PresentingApi | null>(null);
@@ -160,10 +169,62 @@ export function PresentingProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [dispatch]);
 
+  // Wheel and trackpad (session 16): summed per animation frame, at most one bounded step a frame.
+  // Each step is worked out on the current state (`wheelStep`, the reducer itself) so the driver
+  // learns at once when the text has reached its end and drops what it cannot follow.
+  const wheelDriver = useRef<WheelDriver | null>(null);
+  const [wheelBusy, setWheelBusy] = useState(false);
+  useEffect(() => {
+    const driver = createWheelDriver(
+      (frame) => requestAnimationFrame(frame),
+      (viewports) => {
+        const current = stateRef.current;
+        const metrics = measureLiveText();
+        const { next, more } = wheelStep(current, viewports, metrics);
+        if (next !== current) {
+          dispatch({ type: "wheel", viewports, metrics });
+          stateRef.current = next;
+        }
+        return more;
+      },
+      setWheelBusy,
+    );
+    wheelDriver.current = driver;
+    return () => {
+      driver.cancel();
+      wheelDriver.current = null;
+    };
+  }, [dispatch]);
+  const wheel = useCallback((e: { deltaY: number; deltaMode: number }) => {
+    const driver = wheelDriver.current;
+    if (!driver || !routeWheel(stateRef.current)) return false;
+    driver.push(wheelViewports(e));
+    return true;
+  }, []);
+
+  // Wheel intents the audience window passes on (US-001-AC3, its exception) go to the same driver.
+  useEffect(() => {
+    let active = true;
+    let stop: (() => void) | undefined;
+    bridge
+      .onAudienceWheel((intent) => {
+        if (active && isWheelIntent(intent)) wheel(intent);
+      })
+      .then((unsubscribe) => {
+        if (active) stop = unsubscribe;
+        else unsubscribe();
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, [bridge, wheel]);
+
   const view = useMemo<AudienceView>(() => ({ ...state, idleScreen }), [state, idleScreen]);
   const api = useMemo<PresentingApi>(
-    () => ({ state, view, screenAvailable, send, canSend, registerSend, pressSend, ...controls }),
-    [state, view, screenAvailable, send, canSend, registerSend, pressSend, controls],
+    () => ({ state, view, screenAvailable, send, canSend, registerSend, pressSend, ...controls, wheel, wheelBusy }),
+    [state, view, screenAvailable, send, canSend, registerSend, pressSend, controls, wheel, wheelBusy],
   );
   return (
     <Ctx.Provider value={api}>

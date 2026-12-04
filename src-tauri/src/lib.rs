@@ -14,6 +14,9 @@ pub mod open_external;
 pub mod sunnah;
 pub mod screenshot;
 pub mod lifecycle;
+pub mod audience_wheel;
+
+pub use audience_wheel::AUDIENCE_WHEEL_EVENT;
 
 use presenter_core::windows::{startup_windows, AUDIENCE_LABEL, HOST_LABEL};
 use serde_json::Value;
@@ -90,7 +93,8 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             lifecycle::update_info,
             lifecycle::update_feed,
             lifecycle::update_install,
-            lifecycle::app_quit
+            lifecycle::app_quit,
+            audience_wheel::audience_wheel
         ])
         .setup(|app| {
             app_files::register(app)?;

@@ -14,7 +14,7 @@ export type { AudienceBridge, HostBridge, PresentingSnapshot, Unsubscribe } from
 type ProbeWindow = Window & {
   __TAURI_INTERNALS__?: unknown;
   __REVAMP_MEMORY_SEED__?: unknown;
-  __REVAMP_MEMORY__?: { snapshot(): unknown; mutationCount(): number };
+  __REVAMP_MEMORY__?: { snapshot(): unknown; mutationCount(): number; audienceWheels(): unknown[] };
 };
 
 export function isTauri(): boolean {
@@ -30,6 +30,8 @@ function pageMemoryBridge(): MemoryBridge {
     w.__REVAMP_MEMORY__ = Object.freeze({
       snapshot: () => mem.snapshot(),
       mutationCount: () => mem.mutations.length,
+      // Session 16: read-only list of the wheel intents the audience page passed on.
+      audienceWheels: () => mem.audienceWheels(),
     });
   }
   return memory;
