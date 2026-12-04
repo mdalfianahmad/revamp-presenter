@@ -26,16 +26,16 @@ const surah = (id: string, label: string, number: number): QuranNode => ({
 /** The 11 itinerary items. Item 7 is the only difference between READ and NOR. */
 function itinerary(prefix: string, seventh: ResourceNode): ResourceNode[] {
   return [
-    page(`${prefix}-01`, "Opening intention and Surah Al-Fatihah", "opening-intention-and-surah-al-fatihah"),
-    slides(`${prefix}-02`, "Azan and doa after Azan", "azan-and-doa-after-azan"),
+    page(`${prefix}-01`, "Opening intention and Surah Al-Fatihah", "opening-intention-before-tadarus-al-quran"),
+    slides(`${prefix}-02`, "Azan and doa after Azan", "doa-after-azan"),
     surah(`${prefix}-03`, "Surah Yasin", 36),
     slides(`${prefix}-04`, "Doa after Surah Yasin", "doa-after-surah-yasin"),
     surah(`${prefix}-05`, "Surah Kahfi", 18),
-    slides(`${prefix}-06`, "Doa after Surah Kahfi", "doa-after-surah-kahfi"),
+    slides(`${prefix}-06`, "Doa after Surah Kahfi", "doa-after-surah-al-kahf"),
     seventh,
     slides(`${prefix}-08`, "Doa after reciting Quran", "doa-after-reciting-quran"),
-    slides(`${prefix}-09`, "Doa Sayyidul Istighfar 3x", "doa-sayyidul-istighfar"),
-    slides(`${prefix}-10`, "Doa for Palestine", "doa-for-palestine"),
+    slides(`${prefix}-09`, "Doa Sayyidul Istighfar 3x", "sayyidul-istighfar"),
+    slides(`${prefix}-10`, "Doa for Palestine", "doaforpalestine2"),
     page(`${prefix}-11`, "Qasidah Rahman Ya Rahman", "qasidah-rahman-ya-rahman"),
   ];
 }
