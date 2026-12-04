@@ -35,7 +35,7 @@ async function indexLinks(pageNumber: number): Promise<number[]> {
 
 beforeAll(async () => {
   bytes = new Uint8Array(readFileSync(PDF_PATH));
-  doc = await pdfjs.getDocument({ data: bytes.slice(), useSystemFonts: false }).promise;
+  doc = await pdfjs.getDocument({ data: bytes.slice(), useSystemFonts: false, verbosity: 0 }).promise;
 }, 60_000);
 
 describe(`${NAME} index generated from the bundled PDF`, () => {
