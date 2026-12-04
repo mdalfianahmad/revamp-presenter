@@ -38,19 +38,6 @@ cairo-rs = "0.22"
 [target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
 xcap = "0.9"
 
-# Session 8 (US-039): spike (c)'s fallback when `xcap` fails, the native snapshot of the Sunnah
-# surface alone (WKWebView `takeSnapshot` on macOS, WebView2 `CapturePreview` on Windows). Already in
-# the build through `tauri`/`wry`; named directly for these calls.
-[target.'cfg(target_os = "macos")'.dependencies]
-block2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSImage", "NSImageRep", "NSBitmapImageRep"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSDictionary", "NSError"] }
-objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-app-kit", "WKWebView", "WKSnapshotConfiguration"] }
-
-[target.'cfg(target_os = "windows")'.dependencies]
-webview2-com = "0.39"
-windows = { version = "0.62", features = ["Win32_System_Com", "Win32_UI_Shell"] }
-
 [profile.release]
 codegen-units = 1
 lto = true

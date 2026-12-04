@@ -3165,20 +3165,14 @@ name = "revamp-presenter"
 version = "0.1.0"
 dependencies = [
  "arboard",
- "block2",
  "cairo-rs",
  "core",
- "objc2-app-kit",
- "objc2-foundation",
- "objc2-web-kit",
  "png",
  "serde_json",
  "tauri",
  "tauri-build",
  "ureq",
  "webkit2gtk",
- "webview2-com",
- "windows",
  "xcap",
 ]
 

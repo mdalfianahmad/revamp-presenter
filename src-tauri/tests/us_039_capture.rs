@@ -11,10 +11,15 @@
 //! - US-039-AC4: Copy puts the cut on the real clipboard as an image of the selection size times
 //!   the scale, all the surface's colour, and the surface comes back; Present sends an `image`
 //!   whose PNG is that cut, and the surface comes back.
+//! - US-039-AC7: with the window capture made to fail (the `CaptureFault` test seam, managed only
+//!   by this test; "permission denied" and another error), the rail's Screenshot button and the
+//!   Sunnah view's "Send to screen" show the SHOT-CAPTURE sentence, draw no overlay, leave the
+//!   surface shown, publish nothing and put nothing on the clipboard.
 //!
 //! macOS and Windows (`xcap`, Screen Recording permission, DPI) are `[manual]` (US-039-AC8).
 
 use presenter_core::windows::HOST_LABEL;
+use revamp_presenter_lib::screenshot::CaptureFault;
 use revamp_presenter_lib::sunnah::{shown, SunnahState};
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
@@ -248,6 +253,46 @@ fn us_039_ac1_the_capture_holds_the_host_page_and_the_sunnah_surface(app: &mut A
     scale
 }
 
+// US-039-AC7
+fn us_039_ac7_a_failed_capture_shows_shot_capture_and_sends_nothing(app: &mut App<Wry>) {
+    const SENTENCE: &str = "Could not capture the window. On Mac, allow Screen Recording for Revamp Presenter in System Settings. Code SHOT-CAPTURE.";
+    const STATE_JS: &str = r##"(() => {
+      if (window.__us039s === undefined) {
+        window.__us039s = "";
+        window.__TAURI_INTERNALS__.invoke("presenting_get").then((s) => (window.__us039s = "S" + JSON.stringify(s)), (e) => (window.__us039s = "ERROR " + e));
+        return "";
+      }
+      const v = window.__us039s;
+      if (v) window.__us039s = undefined;
+      return v;
+    })()"##;
+    let before = wait_host(app, STATE_JS, "presenting state before");
+    assert!(before.starts_with('S'), "{before}");
+    let mut clipboard = arboard::Clipboard::new().expect("a clipboard");
+    clipboard.set_text("us-039-ac7 marker").expect("put text on the clipboard");
+    let starts = [
+        ("xcap: permission denied", r#"(document.querySelector('[data-rail="screenshot"]').click(), "clicked")"#),
+        ("the app's window was not found", r#"(document.querySelector('[data-view="sunnah"] [data-send-to-screen] button').click(), "clicked")"#),
+    ];
+    for (error, start) in starts {
+        *app.state::<CaptureFault>().0.lock().unwrap() = Some(error.to_string());
+        assert_eq!(eval_host(app, start).as_deref(), Some("clicked"));
+        let shown_text = wait_host(app, r#"document.querySelector("[data-shot-message]")?.textContent ?? """#, "the SHOT-CAPTURE message");
+        assert_eq!(shown_text, SENTENCE, "US-039-AC7: the host sees the sentence ({error})");
+        pump(app, Duration::from_millis(300));
+        let overlay = eval_host(app, r#"document.querySelector("[data-shot-overlay]") ? "overlay" : "none""#);
+        assert_eq!(overlay.as_deref(), Some("none"), "US-039-AC7: no overlay is drawn ({error})");
+        assert!(surface_shown(app), "US-039-AC7: the Sunnah surface stays shown ({error})");
+        let after = wait_host(app, STATE_JS, "presenting state after");
+        assert_eq!(after, before, "US-039-AC7: nothing is sent ({error})");
+        assert_eq!(clipboard.get_text().ok().as_deref(), Some("us-039-ac7 marker"), "US-039-AC7: nothing is copied ({error})");
+        // Close the message for the next start.
+        eval_host(app, r#"(document.querySelector(".shot-message__close").click(), "closed")"#);
+        wait_host(app, r#"document.querySelector("[data-shot-message]") ? "" : "gone""#, "the message closed");
+    }
+    *app.state::<CaptureFault>().0.lock().unwrap() = None;
+}
+
 // US-039-AC4 (Copy)
 fn us_039_ac4_copy_puts_the_cut_on_the_clipboard_and_restores_the_surface(app: &mut App<Wry>, scale: f64) {
     start_shot(app);
@@ -312,7 +357,7 @@ fn main() {
 
     let context = tauri::generate_context!();
     serve_dist(&context);
-    let mut app = revamp_presenter_lib::build_app(tauri::Builder::default()).build(context).expect("app builds on the real runtime");
+    let mut app = revamp_presenter_lib::build_app(tauri::Builder::default().manage(CaptureFault::default())).build(context).expect("app builds on the real runtime");
     pump(&mut app, Duration::from_millis(200));
     wait_host(&mut app, r#"document.querySelector('[data-rail="sunnah"]') ? "up" : """#, "the host page");
     eval_host(&mut app, r#"(document.querySelector('[data-rail="sunnah"]').click(), "clicked")"#);
@@ -322,11 +367,13 @@ fn main() {
 
     let scale = us_039_ac1_the_capture_holds_the_host_page_and_the_sunnah_surface(&mut app);
     println!("test us_039_ac1_the_capture_holds_the_host_page_and_the_sunnah_surface ... ok");
+    us_039_ac7_a_failed_capture_shows_shot_capture_and_sends_nothing(&mut app);
+    println!("test us_039_ac7_a_failed_capture_shows_shot_capture_and_sends_nothing ... ok");
     us_039_ac4_copy_puts_the_cut_on_the_clipboard_and_restores_the_surface(&mut app, scale);
     println!("test us_039_ac4_copy_puts_the_cut_on_the_clipboard_and_restores_the_surface ... ok");
     us_039_ac4_present_sends_the_cut_as_an_image_and_restores_the_surface(&mut app, scale);
     println!("test us_039_ac4_present_sends_the_cut_as_an_image_and_restores_the_surface ... ok");
     let _ = std::fs::remove_dir_all(&root);
-    println!("test result: ok. 3 passed; 0 failed");
+    println!("test result: ok. 4 passed; 0 failed");
     std::process::exit(0);
 }
