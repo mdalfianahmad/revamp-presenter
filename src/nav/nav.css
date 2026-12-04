@@ -43,6 +43,15 @@
 .list-row:disabled { cursor: not-allowed; color: var(--color-text-muted); }
 .list-row__note { display: block; font-size: 13px; color: var(--color-text-muted); }
 
+/* Session 19: the Resources list's sections (h2) and subgroups (h3), headings over rows like the
+   itinerary's. Labels are shown as stored (no text-transform). */
+.list__group { display: flex; flex-direction: column; gap: 12px; }
+.list__group--d1 { margin-top: 10px; gap: 16px; }
+.list__group-title { margin: 0; font-weight: 700; }
+.list__group--d1 > .list__group-title { font-size: 26px; letter-spacing: 0.02em; border-bottom: 1px solid var(--color-border); padding-bottom: 8px; }
+.list__group--d2 > .list__group-title { font-size: 17px; color: var(--color-text-muted); }
+.list__missing { margin: 0; font-size: 17px; color: var(--color-text-muted); }
+
 .crumbs ol { display: flex; list-style: none; margin: 0; padding: 0; font-size: 14px; color: var(--color-text-muted); letter-spacing: 0.04em; }
 .crumbs li + li::before { content: "/"; margin: 0 0.7em; color: var(--color-text-dim); }
 .placeholder { flex: 1; padding: 36px 40px; }

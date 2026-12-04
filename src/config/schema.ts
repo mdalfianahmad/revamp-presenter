@@ -16,7 +16,10 @@ export interface NodeBase {
 export interface MenuNode extends NodeBase {
   type: "menu";
   programme?: Programme;
-  /** `hub` (tiles) or `list` (numbered itinerary). A menu with no layout is a hub. */
+  /**
+   * `hub` (tiles) or `list` (numbered itinerary). A menu with no layout is a hub. Session 19: a menu
+   * inside a list is shown in that list as a heading over its own items (the Resources sections).
+   */
   layout?: "hub" | "list";
   children: ResourceNode[];
 }
@@ -97,8 +100,6 @@ export interface AppConfig {
   };
   pdf: { slots: Partial<Record<PdfSlot, PdfSlotRecord>>; [k: string]: unknown };
   sunnah: { url: string; hideSelectors: string[]; allowedHosts: string[]; [k: string]: unknown };
-  /** Session 17: the revamp.sg resources page, embedded like `sunnah` (Alfian, 4 December 2026). */
-  resourcesSite: { url: string; hideSelectors: string[]; allowedHosts: string[]; [k: string]: unknown };
   /** Session 17: rail entries below Sunnah, in order, with their labels. Unknown views are not shown. */
   rail: { entries: RailEntry[]; [k: string]: unknown };
   updates: { checkOnStart: boolean; [k: string]: unknown };

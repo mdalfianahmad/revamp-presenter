@@ -40,6 +40,83 @@ function itinerary(prefix: string, seventh: ResourceNode): ResourceNode[] {
   ];
 }
 
+/**
+ * Session 19 (Alfian, 5 December 2026: "include ONLY the resources inside dua & azkar, and islamic
+ * seasons"): the Resources list the rail entry opens. Sections, subgroups, labels and links are the
+ * site's own (https://www.revamp.sg/resources, 5 December 2026), in site order. Every item is a page
+ * with `render: auto`, like the itinerary pages. A menu inside a list is shown as a heading.
+ */
+export const RESOURCES_LIST_ID = "resources";
+
+const group = (id: string, label: string, children: ResourceNode[]): MenuNode => ({ id, label, type: "menu", children });
+const resource = (label: string, slug: string): PageNode => page(`res-${slug}`, label, slug);
+
+function resourcesList(): MenuNode {
+  return {
+    id: RESOURCES_LIST_ID,
+    label: "Resources",
+    type: "menu",
+    layout: "list",
+    children: [
+      group("res-dua-azkar", "Du'ā` & Ażkār", [
+        group("res-dua", "Du'ā`", [
+          resource("Du'ā` after ażān", "doa-after-azan"),
+          resource("Du'ā` after Reciting Qur`ān", "doa-after-reciting-quran"),
+          resource("Du'ā` after Sūrah al-Kahf", "doa-after-surah-al-kahf"),
+          resource("Du'ā` after Sūrah al-Wāqi'ah", "doa-after-surah-al-waqiah"),
+          resource("Du'ā` after Sūrah Yāsīn", "doa-after-surah-yasin"),
+          resource("Du'ā` at the End of Gatherings", "doa-at-the-end-of-gatherings"),
+          resource("Du'ā` before Studying", "doa-before-studying"),
+          resource("Du'ā` Birrul Wālidaīn — Prayer of Filial Piety to Parents", "the-prayer-of-filial-piety-to-parents"),
+          resource("Du'ā` of Memorisation", "doa-of-memorisation"),
+          resource("Du'ā` Nāṣirī — Prayer of the Oppressed", "doa-nasiri"),
+          resource("Du'ā` for Palestine #1 — Compilation of Ḥabīb 'Umar's", "doaforpalestine1"),
+          resource("Du'ā` for Palestine #2 — Brief", "doaforpalestine2"),
+          resource("Du'ā` for Palestine #3 — by Revamp.sg", "doaforpalestine3"),
+          resource("Du'ā` for Qiyām Prayers", "doa-for-qiyam-prayers"),
+          resource("Du'ā` upon Completing the Qur`ān — Khatamul Qur`ān", "doa-khatam-al-quran"),
+          resource("Du'ā` Qunūt Nāzilah", "doa-qunut-nazilah"),
+        ]),
+        group("res-azkar-wird", "Ażkār & Wird", [
+          resource("Ażkār before Iqāmah", "azkar-before-iqamah"),
+          resource("Ażkār before Ṣubuḥ", "azkar-before-subuh"),
+          resource("Wird Shaykh Abū Bakr Bin Sālim", "wird-shaykh-abu-bakr-bin-salim"),
+        ]),
+        group("res-intentions", "Intentions", [
+          resource("Opening Intention for Gatherings", "opening-intention-for-gatherings"),
+          resource("Opening Intention for Tadārus al-Qur`ān", "opening-intention-before-tadarus-al-quran"),
+        ]),
+        group("res-istighfar", "Istighfār", [
+          resource("Sayyidul Istighfār", "sayyidul-istighfar"),
+          resource("The Rajab Istighfār", "the-rajab-istighfar"),
+        ]),
+        group("res-guides", "Other Recitations & Guides", [
+          resource("Al-Fatihah: Memorise the Meaning — Interactive Learning Guide", "alfatihah-memorisation"),
+          resource("Tahiyyat: Memorise the Meaning — Interactive Learning Guide", "tahiyyat-memorisation"),
+          resource("Itinerary during REad — Tadārus", "read-itinerary"),
+          resource("Tahlīl", "tahlil"),
+        ]),
+      ]),
+      group("res-seasons", "Islamic Seasons", [
+        group("res-muharram", "Muḥarram", [
+          resource("Du'ā` at the Beginning of the New Year", "doa-at-the-beginning-of-the-new-year"),
+          resource("Du'ā` at the End of the Year", "doa-at-the-end-of-the-year"),
+        ]),
+        group("res-shaban", "Sha'bān", [
+          resource("Du'ā` of Niṣfu Sha'bān", "doa-of-nisfu-shaban"),
+        ]),
+        group("res-ramadan", "Ramaḍān", [
+          resource("Ramaḍān Gems", "ramadan-gems"),
+        ]),
+        group("res-zulhijjah", "Żulḥijjah", [
+          resource("Ażkār for the First Ten Days of Żulḥijjah", "azkar-for-the-first-ten-days-of-zul-hijjah"),
+          resource("Takbīr of Eid", "takbir-of-eid"),
+        ]),
+      ]),
+    ],
+  };
+}
+
 export function seedResources(): MenuNode {
   return {
     id: "home",
@@ -105,6 +182,7 @@ export function seedResources(): MenuNode {
           { id: "btb-dua", label: "POST-CLASS DUA", type: "pdf", slot: "btb-dua" },
         ],
       },
+      resourcesList(),
     ],
   };
 }
@@ -121,13 +199,6 @@ export function seedConfig(): AppConfig {
     pdf: { slots: {} },
     sunnah: { url: "https://sunnah.com", hideSelectors: ["#nav-sticky", ".crumbs", "#sidePanel", ".sidePanelContainer", ".banner", "#banner", "#footer", "footer"], allowedHosts: ["sunnah.com"] },
     updates: { checkOnStart: true },
-    // Session 17 (Alfian, 4 December 2026). Hide selectors checked against the page fetched on
-    // 4 December 2026 except the cookie banner, which Squarespace adds by script (NOTES.md).
-    resourcesSite: {
-      url: `${SITE}/resources`,
-      hideSelectors: [".Header", ".Mobile", ".Footer", ".sqs-announcement-bar-dropzone", ".sqs-cookie-banner-v2"],
-      allowedHosts: ["www.revamp.sg", "revamp.sg"],
-    },
     rail: { entries: [{ view: "resources", label: "Resources" }, { view: "qasidah", label: "Qasidah" }] },
   };
 }

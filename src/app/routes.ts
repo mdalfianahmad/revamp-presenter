@@ -17,7 +17,7 @@ import { PageView } from "../pages/PageView";
 import { PdfView } from "../pdf/PdfView";
 import { QuranView } from "../quran/QuranView";
 import { SunnahView } from "../sunnah/SunnahView";
-import { ResourcesView } from "../embed/ResourcesView";
+import { ResourcesView } from "../nav/ResourcesView";
 import { QasidahView } from "../qasidah/QasidahView";
 
 export const HOME_ROUTE_ID = "home";
@@ -39,7 +39,8 @@ export const routes: RouteDef[] = [
   { id: "view:quran", component: QuranView },
   // Session 8: the embedded sunnah.com view.
   { id: "view:sunnah", component: SunnahView },
-  // Session 17: the revamp.sg resources page (embedded like Sunnah) and the Qasidah grid.
+  // Session 17: the Resources view and the Qasidah grid. Session 19: Resources is the native list
+  // (`src/nav/ResourcesView.tsx`), no longer the embedded revamp.sg page.
   { id: "view:resources", component: ResourcesView },
   { id: "view:qasidah", component: QasidahView },
 ];
