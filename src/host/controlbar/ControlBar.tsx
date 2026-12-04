@@ -4,7 +4,7 @@
  * and a 44 px target; the ones that do not apply to the live kind are disabled.
  */
 import { KIND_CONTROLS } from "../../presenting/applies";
-import { LIVE_PREVIEW_RESERVE_PX, SCROLL_STEP_VIEWPORTS } from "../../presenting/limits";
+import { SCROLL_STEP_VIEWPORTS } from "../../presenting/limits";
 import { usePresenting } from "../../presenting/PresentingProvider";
 import { PRESENTING_STRINGS } from "../../presenting/strings";
 import { BlackButton } from "./BlackButton";
@@ -27,7 +27,7 @@ export function ControlBar() {
   if (audience === "idle" || !live) return null;
   const applies = KIND_CONTROLS[live.kind];
   return (
-    <section className="control-bar" data-control-bar aria-label={S.label} style={{ paddingRight: `${LIVE_PREVIEW_RESERVE_PX}px` }}>
+    <section className="control-bar" data-control-bar aria-label={S.label}>
       <span className="control-bar__live">{S.liveTitle}</span>
       <span className="control-bar__title" data-control-bar-title>
         {live.title}

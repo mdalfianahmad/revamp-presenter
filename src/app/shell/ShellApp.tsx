@@ -9,8 +9,7 @@ import type { HostBridge } from "../../platform/bridge";
 import { PresentingProvider } from "../../presenting/PresentingProvider";
 import { ControlBar } from "../../host/controlbar/ControlBar";
 import { RailBlack, RailPresent } from "../../host/controlbar/RailButtons";
-import { Preview } from "../../host/preview/Preview";
-import { StatusDot } from "../../host/preview/StatusDot";
+import { LivePanel, TopBarPreview, TopBarStatus } from "../../host/preview/LivePanel";
 import { registerSlot } from "./slots";
 import { BridgeProvider } from "./bridge-context";
 import { Outlet } from "./Outlet";
@@ -25,8 +24,10 @@ import { LifecycleRuntime } from "../../updates/LifecycleRuntime";
 // Session 3: the rail's Present/Stop and Black buttons, the live status and the audience preview.
 registerSlot("railPresent", RailPresent);
 registerSlot("railBlack", RailBlack);
-registerSlot("status", StatusDot);
-registerSlot("preview", Preview);
+registerSlot("status", TopBarStatus);
+registerSlot("preview", TopBarPreview);
+// Session 14: while live the preview and status move into a panel beside the view.
+registerSlot("livePanel", LivePanel);
 
 function Notice() {
   const { noticeMessage, notice } = useConfigState();

@@ -8,7 +8,7 @@
 // of the control bar and the top bar at the right; idle keeps the design's 112x63.
 import { test, expect } from "../harness/fixtures";
 import type { Page } from "@playwright/test";
-import { HOST_MIN_WINDOW } from "../../src/presenting/limits";
+import { HOST_MIN_WINDOW, livePanelPreviewSize } from "../../src/presenting/limits";
 
 const BEFORE = { width: 112, height: 63 };
 const LIVE = {
@@ -78,11 +78,12 @@ for (const [w, h] of [[1280, 800], [HOST_MIN_WINDOW.width, HOST_MIN_WINDOW.heigh
     expect(Math.abs(m.stage.width - m.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(m.stage.height - m.height)).toBeLessThanOrEqual(1);
     // Inside the window, and never over the content area below the top bar.
-    const outlet = (await page.locator(".outlet").boundingBox())!;
     expect(m.box.x).toBeGreaterThanOrEqual(0);
     expect(m.box.y).toBeGreaterThanOrEqual(0);
     expect(m.box.right).toBeLessThanOrEqual(w);
-    expect(m.box.bottom).toBeLessThanOrEqual(outlet.y);
+    // Narrowed under ruling F (session 14, Alfian's request of 4 December 2026: the live preview has its own panel beside the content view): was `m.box.bottom <= outlet.y`.
+    const view = (await page.locator(".outlet__view").boundingBox())!;
+    expect(m.box.x >= view.x + view.width || m.box.bottom <= view.y).toBe(true);
     for (const sel of CONTROLS) expect(await uncovered(page, sel), sel).toBe("ok");
     // The bar does not need its own scrollbar for that.
     const bar = await page.locator("[data-control-bar]").evaluate((el) => el.scrollWidth - el.clientWidth);
@@ -96,7 +97,8 @@ test("US-032-AC3: the live preview keeps its size while black, and the idle prev
   await open(page, 1280, 800, "black");
   await expect(page.locator("[data-preview] [data-audience-screen]")).toHaveAttribute("data-audience-screen", "black");
   const black = await measure(page);
-  expect([black.width, black.height]).toEqual([208, 117]);
+  // Narrowed under ruling F (session 14, Alfian's request of 4 December 2026: the live preview panel's size at 1280x800): was `[208, 117]`.
+  expect([black.width, black.height]).toEqual([livePanelPreviewSize(1280).width, livePanelPreviewSize(1280).height]);
   for (const sel of CONTROLS) expect(await uncovered(page, sel), sel).toBe("ok");
   await page.locator("[data-control-bar]").getByRole("button", { name: "Stop", exact: true }).click();
   await expect(page.locator("[data-control-bar]")).toHaveCount(0);
