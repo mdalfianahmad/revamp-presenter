@@ -1,0 +1,12 @@
+/* Qasidah grid (session 17): the list page layout of nav.css with tiles in the design's tokens. */
+.qasidah-view { flex: 1; padding: 28px 40px; display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow: auto; }
+.qasidah-view__head { display: flex; align-items: baseline; gap: 16px; }
+.qasidah-view__title { margin: 0; font-size: 36px; font-weight: 700; letter-spacing: 0.03em; }
+.qasidah-view__hint { color: var(--color-text-muted); font-size: 15px; }
+.qasidah-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.qasidah-tile { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 14px 16px; min-height: 96px; border-radius: var(--radius-card); border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); font: inherit; text-align: center; cursor: pointer; }
+.qasidah-tile:hover { background: var(--color-surface-hover); }
+.qasidah-tile:focus-visible { outline: 3px solid var(--color-text); outline-offset: 2px; }
+/* Arabic shown exactly as stored: line breaks and spaces kept. */
+.qasidah-tile__ar { font-family: var(--font-arabic); font-size: 24px; line-height: 1.5; white-space: pre-wrap; }
+.qasidah-tile__tr { font-size: 15px; font-weight: 500; color: var(--color-text-soft); }

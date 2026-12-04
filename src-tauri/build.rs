@@ -34,6 +34,7 @@ fn main() {
             "update_install",
             "app_quit",
             "audience_wheel",
+            "bundled_pdf_read",
         ]),
     ))
     .expect("failed to run tauri-build");

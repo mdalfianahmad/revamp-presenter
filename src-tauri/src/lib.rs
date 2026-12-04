@@ -15,6 +15,7 @@ pub mod sunnah;
 pub mod screenshot;
 pub mod lifecycle;
 pub mod audience_wheel;
+pub mod bundled_pdf;
 
 pub use audience_wheel::AUDIENCE_WHEEL_EVENT;
 
@@ -94,7 +95,8 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             lifecycle::update_feed,
             lifecycle::update_install,
             lifecycle::app_quit,
-            audience_wheel::audience_wheel
+            audience_wheel::audience_wheel,
+            bundled_pdf::bundled_pdf_read
         ])
         .setup(|app| {
             app_files::register(app)?;

@@ -29,6 +29,8 @@ export interface SlideViewerProps {
   stage?: "surface" | "black";
   /** Called whenever the shown slide changes. */
   onIndexChange?(index: number): void;
+  /** Session 17: the slide shown first (0-based; default 0), e.g. a qasidah's first page. */
+  initialIndex?: number;
 }
 
 /** A thumbnail's content, drawn once the thumbnail has scrolled into the strip's view. */
@@ -58,8 +60,8 @@ function LazyThumb({ index, strip, render }: { index: number; strip: React.RefOb
   );
 }
 
-export function SlideViewer({ count, renderSlide, renderThumb, sendContent, stage = "surface", onIndexChange }: SlideViewerProps) {
-  const [index, setIndex] = useState(0);
+export function SlideViewer({ count, renderSlide, renderThumb, sendContent, stage = "surface", onIndexChange, initialIndex = 0 }: SlideViewerProps) {
+  const [index, setIndex] = useState(() => Math.min(Math.max(0, count - 1), Math.max(0, initialIndex)));
   const strip = useRef<HTMLDivElement>(null);
   const last = Math.max(0, count - 1);
   const go = (next: number) => {

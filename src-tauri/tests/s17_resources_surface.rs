@@ -349,6 +349,34 @@ fn s17_resources_leaving_the_view_closes_the_surface_and_the_audience_never_has_
     let _ = host;
 }
 
+/// The Qasidah view's bundled PDF through the real command, from the real host page: the installer's
+/// resource arrives byte for byte, and the audience page is refused. `tauri-build` copies resources
+/// next to the app binary (`target/debug/assets/...`); a test binary's resource folder is its own
+/// folder (`target/debug/deps`), so the file is put there first, at the path the installer uses.
+fn s17_qasidah_the_host_page_reads_the_bundled_pdf_through_the_real_command(app: &mut App<Wry>) {
+    let rel = "assets/qasidah/Mawlid_Recharge_Revamp_MASTER_updated_05.06.26.pdf";
+    let expected = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(rel)).unwrap();
+    let placed = app.path().resource_dir().expect("resource folder").join(rel);
+    if std::fs::read(&placed).ok().as_deref() != Some(&expected[..]) {
+        std::fs::create_dir_all(placed.parent().unwrap()).unwrap();
+        std::fs::write(&placed, &expected).unwrap();
+    }
+    let js = r#"(() => { if (window.__s17pdf === undefined) { window.__s17pdf = ""; window.__TAURI_INTERNALS__.invoke("bundled_pdf_read", { source: "qasidah" }).then((b) => { const u = new Uint8Array(b); let h = 0; for (const x of u) h = (h * 31 + x) >>> 0; window.__s17pdf = u.length + ":" + h; }, (e) => (window.__s17pdf = "refused: " + e)); return ""; } return window.__s17pdf; })()"#;
+    let got = wait(app, "the bundled PDF from the host page", |app| eval_host(app, js).filter(|v| !v.is_empty()));
+    let mut h: u32 = 0;
+    for x in &expected {
+        h = h.wrapping_mul(31).wrapping_add(u32::from(*x));
+    }
+    assert_eq!(got, format!("{}:{}", expected.len(), h), "the host page gets the exact bytes");
+    let js = r#"(() => { if (window.__s17aud === undefined) { window.__s17aud = ""; window.__TAURI_INTERNALS__.invoke("bundled_pdf_read", { source: "qasidah" }).then(() => (window.__s17aud = "ALLOWED"), (e) => (window.__s17aud = "refused: " + e)); return ""; } return window.__s17aud; })()"#;
+    let audience = app.get_webview(AUDIENCE_LABEL).expect("audience page");
+    let aud = wait(app, "the audience page's attempt", |app| {
+        let w = audience.clone();
+        eval_in(app, move |js, cb| w.eval_with_callback(js, cb).expect("evaluate"), js).filter(|v| !v.is_empty())
+    });
+    assert!(aud.starts_with("refused"), "the audience page cannot read it: {aud}");
+}
+
 fn main() {
     let (mut app, ctx) = setup();
     let child = s17_resources_the_view_adds_one_child_webview_to_the_host_window_over_its_area_loading_its_url(&mut app, &ctx);
@@ -361,8 +389,10 @@ fn main() {
     println!("test s17_resources_a_page_in_the_surface_that_calls_app_commands_gets_no_access ... ok");
     s17_resources_leaving_the_view_closes_the_surface_and_the_audience_never_has_one(&mut app);
     println!("test s17_resources_leaving_the_view_closes_the_surface_and_the_audience_never_has_one ... ok");
+    s17_qasidah_the_host_page_reads_the_bundled_pdf_through_the_real_command(&mut app);
+    println!("test s17_qasidah_the_host_page_reads_the_bundled_pdf_through_the_real_command ... ok");
     let _ = std::fs::remove_dir_all(&ctx.root);
-    println!("test result: ok. 5 passed; 0 failed");
+    println!("test result: ok. 6 passed; 0 failed");
     // Exit without tearing down GTK from a test binary.
     std::process::exit(0);
 }

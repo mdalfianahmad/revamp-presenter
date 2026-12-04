@@ -48,6 +48,8 @@ export const ERROR_SENTENCES = {
   "RESOURCES-NAV": "This address is not allowed in the resource library.",
   "RESOURCES-OFFLINE": "The resource library needs internet.",
   "RESOURCES-LOAD": "The resource library did not load.",
+  // Session 17: the Qasidah PDF bundled with the app could not be read or opened.
+  "QASIDAH-PDF": "The qasidah slides could not be opened. Reinstall the app.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SENTENCES;

@@ -22,6 +22,7 @@ import { SendUnavailable } from "../slides/SendUnavailable";
 import { SlideViewer } from "../slides/SlideViewer";
 import { fillMessage } from "../slides/strings";
 import type { PdfDoc } from "./engine";
+import { BundledPdfView } from "./BundledPdfView";
 import { failedPageImage, pageImages, type PageImages } from "./pages";
 import { openPdf } from "./pdfjs";
 import { PDF_SLOTS, slotLabel } from "./slots";
@@ -99,7 +100,18 @@ function PdfSlides({ doc, slot, title }: { doc: PdfDoc; slot: PdfSlot; title: st
   );
 }
 
+/**
+ * The route `view:pdf`. Session 17: an entry with a bundled `source` param (the Qasidah PDF, opened
+ * from the Qasidah grid at `page`) shows the bundled PDF; every other entry is a slot, as before.
+ */
 export function PdfView() {
+  const nav = useNav();
+  const params = nav.current.params as { source?: string; page?: number } | undefined;
+  if (params?.source !== undefined) return <BundledPdfView source={params.source} startPage={Number(params.page ?? 1)} />;
+  return <SlotPdfView />;
+}
+
+function SlotPdfView() {
   const nav = useNav();
   const bridge = useHostBridge();
   const logger = useLogger();

@@ -19,6 +19,7 @@ export type Unsubscribe = () => void;
 // Session 4: the displays area owns these shapes; the bridge only carries them.
 export type { AudienceWindowSpec, Monitor, MonitorReport } from "../displays/types";
 import type { AudienceWindowSpec, MonitorReport } from "../displays/types";
+import type { BundledPdfSource } from "../qasidah/source";
 
 /**
  * Presenting state as carried between windows. Its type is owned by area F
@@ -222,6 +223,12 @@ export interface HostBridge extends AudienceBridge {
   appQuit(): Promise<void>;
   /** Session 16: wheel intents the audience window passed on (`AudienceBridge.sendWheel`). */
   onAudienceWheel(listener: (intent: WheelIntent) => void): Promise<Unsubscribe>;
+  /**
+   * Session 17: the exact bytes of a PDF bundled with the app, by its bundled-source identifier
+   * (`QASIDAH_PDF` in `src/qasidah/source.ts`: the installer's resources, not the web bundle). Host
+   * window only, read only. Rejects with a message starting `BUNDLE-MISSING` when it is not there.
+   */
+  readPackagedPdf(source: BundledPdfSource): Promise<Uint8Array>;
 }
 
 /** Session 9: see `HostBridge.updateInfo`. */

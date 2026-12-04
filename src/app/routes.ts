@@ -18,6 +18,7 @@ import { PdfView } from "../pdf/PdfView";
 import { QuranView } from "../quran/QuranView";
 import { SunnahView } from "../sunnah/SunnahView";
 import { ResourcesView } from "../embed/ResourcesView";
+import { QasidahView } from "../qasidah/QasidahView";
 
 export const HOME_ROUTE_ID = "home";
 
@@ -40,6 +41,7 @@ export const routes: RouteDef[] = [
   { id: "view:sunnah", component: SunnahView },
   // Session 17: the revamp.sg resources page (embedded like Sunnah) and the Qasidah grid.
   { id: "view:resources", component: ResourcesView },
+  { id: "view:qasidah", component: QasidahView },
 ];
 
 export function findRoute(id: string): RouteDef | undefined {
