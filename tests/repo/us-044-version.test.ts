@@ -52,12 +52,13 @@ const ABOUT_CARD_TEST = "us_044_ac2_the_about_card_version_from_update_info_is_t
  * Build and run that Rust test in the copy. Its own target folder keeps the copy's build apart
  * from the project's (the crates have the same names and relative paths). The folder is in the
  * system temp folder, outside src-tauri/target, so CI's Rust cache does not store a second build;
- * it is reused between local runs, so only the first run compiles the dependencies.
+ * it is reused between local runs, so only the first run compiles the dependencies. The build
+ * runs at the lowest CPU priority (`nice`) so the test files running beside it keep their timing.
  */
 function aboutCardVersion(root: string) {
   return spawnSync(
-    "cargo",
-    ["test", "--locked", "--manifest-path", join(root, "src-tauri/Cargo.toml"), "--test", "us_044_version", "--", "--exact", ABOUT_CARD_TEST, "--nocapture"],
+    "nice",
+    ["-n", "19", "cargo", "test", "--locked", "--manifest-path", join(root, "src-tauri/Cargo.toml"), "--test", "us_044_version", "--", "--exact", ABOUT_CARD_TEST, "--nocapture"],
     { encoding: "utf8", env: { ...process.env, CARGO_TARGET_DIR: join(tmpdir(), "revamp-presenter-us-044-target") }, timeout: 1_500_000, maxBuffer: 64 * 1024 * 1024 },
   );
 }
