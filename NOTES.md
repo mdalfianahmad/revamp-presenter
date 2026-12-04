@@ -888,3 +888,14 @@ Plan:
 - Gate run (once, after the last code change): `sha256sum -c data/SHA256SUMS` 7 OK, `assets/qasidah/SHA256SUMS` 1 OK; `npm run typecheck`, `npm run lint`, `npm run build`, `npm run build:contract` exit 0; Vitest 82/82 files, 950/950; Playwright 326 passed (163 Chromium, 163 WebKit); `xvfb-run -a cargo test --workspace` exit 0, 127 passed, 0 failed; coverage 267/288, the 21 uncovered all `[manual]` (same as main). CI on the PR head: see the PR description.
 - Manual: steps added to `docs/MANUAL-CHECKS.md` (session 19); never marked passed here.
 - Touched files: `src/config/seed.ts`, `src/config/schema.ts`, `src/nav/List.tsx`, `src/nav/ResourcesView.tsx` (new), `src/nav/strings.ts`, `src/nav/nav.css`, `src/app/routes.ts`, `src/embed/ResourcesView.tsx` (deleted), `src/embed/strings.ts` (deleted), `src/embed/limits.ts` (deleted), `tests/unit/s19-resources-seed.test.ts` (new), `tests/unit/s19-resources-list.test.tsx` (new), `tests/browser/s19-resources-list.spec.ts` (new), `tests/unit/s17-resources-view.test.tsx`, `tests/unit/us-028-send-buttons.test.tsx`, `tests/browser/s17-resources-hide.spec.ts` (deleted), `src-tauri/tests/s17_resources_surface.rs`, `docs/MANUAL-CHECKS.md`, `NOTES.md`. Not touched: `data/**`, `assets/**`, `src/pages/**`, `src/offline/**`, `src/log/errors.ts`, `docs/TARGETS.md` (no new dependency or browser API).
+
+## Accepted review findings, session 19 (orchestrator, 5 December 2026)
+#22: gate 100%, CI run 47431531900 green; review MERGE, no blocking.
+- S19 · PR #22 · NOTES.md S19 decision "no config migration": `src/config/migrate.ts` could take a v3 step; the real reason against is that older builds would open a v3 config read-only (CONFIG-NEWER). Consequence for Alfian: getting Resources needs "Restore default list", which also resets his READ/NOR/CLASS edits (US-041-AC6 behaviour).
+- S19 · PR #22 · `src/log/errors.ts:48-50`: RESOURCES-NAV/OFFLINE/LOAD now unused; harmless in an append-only catalogue.
+- S19 · PR #22 · `docs/MANUAL-CHECKS.md:154`: the session 17 "Resources chrome hidden" step remains and points at the removed `resourcesSite.hideSelectors`; superseded by the S19 step but not marked inline.
+- S19 · PR #22 · `src/config/seed.ts:168-169`: the two Interactive Learning Guides (alfatihah/tahiyyat memorisation) open as an empty shell (heading, timer text); the verses are drawn by the site's script. Flagged to Alfian, not special-cased.
+- S19 · PR #22 · `src/nav/List.tsx:297`: section/subgroup elements carry `data-node-id`, so the US-028-AC1 tree walk clicks them as no-ops; works by accident.
+- S19 · PR #22 · Reviewer saw one unidentified Vitest failure in 1 of 5 full local runs (4 of 5 were 950/950; CI green).
+- S19 · PR #22 · `src/offline/controller.ts:54` (unchanged): 10 Resources links shared with READ/NOR/CLASS are fetched twice per Prepare run; reverse/fix: dedupe by URL.
+- S19 · PR #22 · PR footer differs from the required attribution (known write-path issue).
