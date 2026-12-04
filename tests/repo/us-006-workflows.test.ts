@@ -68,6 +68,22 @@ describe("CI workflows", () => {
     expect(Object.keys(workflows["build-macos.yml"].on)).toEqual(["workflow_dispatch"]);
   });
 
+  // No PRD criterion: Alfian's request, 4 December 2026 (NOTES.md "Decisions for Alfian").
+  // An Apple Silicon app with no valid signature is reported as "damaged" and has no Open Anyway.
+  // An ad-hoc signature ("-") needs no Apple account or secret and keeps Open Anyway available.
+  test("macOS build: the app is ad-hoc signed and the signature is checked before upload", () => {
+    const steps = Object.values(workflows["build-macos.yml"].jobs).flatMap((j) => j.steps ?? []);
+    const build = steps.find((s) => String(s.run ?? "").includes("tauri build"));
+    expect(build, "a tauri build step").toBeDefined();
+    expect(build!.env?.APPLE_SIGNING_IDENTITY).toBe("-");
+    const buildAt = steps.indexOf(build!);
+    const verify = steps.findIndex((s) => /codesign --verify/.test(String(s.run ?? "")));
+    const upload = steps.findIndex((s) => s.uses?.startsWith("actions/upload-artifact@"));
+    expect(verify, "a codesign --verify step").toBeGreaterThan(buildAt);
+    expect(verify, "verify runs before upload").toBeLessThan(upload);
+    expect(String(steps[verify].run)).toMatch(/Signature=adhoc/);
+  });
+
   test("US-006-AC4: a second push to the same branch cancels the first run", () => {
     for (const [f, wf] of Object.entries(workflows)) expect(cancelsOlderRunOnSameBranch(wf), f).toBe(true);
   });

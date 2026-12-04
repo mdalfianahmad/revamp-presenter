@@ -13,7 +13,7 @@ export type Workflow = {
   name?: string;
   on: Record<string, unknown>;
   concurrency?: { group?: string; "cancel-in-progress"?: boolean } | string;
-  jobs: Record<string, { "runs-on"?: string | string[]; steps?: { uses?: string; with?: Record<string, unknown>; run?: string }[] }>;
+  jobs: Record<string, { "runs-on"?: string | string[]; steps?: { uses?: string; with?: Record<string, unknown>; run?: string; env?: Record<string, unknown> }[] }>;
 };
 
 export function parseWorkflow(text: string): Workflow {

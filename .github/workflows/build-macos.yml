@@ -32,8 +32,19 @@ jobs:
 
       - run: npm ci
 
-      - name: Build the app and disk image (unsigned)
+      # Ad-hoc signature ("-"): no Apple account or secret. Without any valid signature,
+      # Apple Silicon reports the downloaded app as "damaged" with no Open Anyway; with an
+      # ad-hoc one, Gatekeeper offers System Settings > Privacy & Security > Open Anyway.
+      - name: Build the app and disk image (ad-hoc signed, not notarized)
         run: npx tauri build --bundles app,dmg
+        env:
+          APPLE_SIGNING_IDENTITY: "-"
+
+      - name: Check the app's ad-hoc signature
+        run: |
+          app="src-tauri/target/release/bundle/macos/Revamp Presenter.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dv "$app" 2>&1 | grep -q "Signature=adhoc"
 
       - name: Upload the build
         uses: actions/upload-artifact@v7
