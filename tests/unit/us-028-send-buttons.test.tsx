@@ -15,6 +15,12 @@ const TEXT_URL = "https://www.example.test/text";
 /** PRD US-028-AC1: the content views (slides and text are both `page`) and the screens without Send. */
 const CONTENT = ["page", "pdf", "quran", "sunnah"];
 const NO_SEND = ["home", "hub", "list", "settings"];
+/**
+ * Session 17 (Alfian's request, 4 December 2026): the rail entries below Sunnah. Resources is a
+ * content view (an embedded site, like Sunnah); the Qasidah grid is a menu of buttons, like a hub.
+ */
+const CONTENT_S17 = ["resources"];
+const NO_SEND_S17 = ["qasidah"];
 
 const view = () => document.querySelector("[data-view]");
 const viewName = () => view()?.getAttribute("data-view") ?? null;
@@ -40,7 +46,7 @@ interface Visit {
 async function check(name: string): Promise<Visit> {
   const v = viewName();
   expect(v, name).not.toBeNull();
-  if (CONTENT.includes(v!)) {
+  if (CONTENT.includes(v!) || CONTENT_S17.includes(v!)) {
     // A content view shows Send once it has loaded (enabled) or failed (shown disabled).
     await waitFor(() => expect(sendButtons().length, name).toBe(1));
   }
@@ -68,20 +74,24 @@ describe("US-028-AC1 Send to screen on every content view, and nowhere else", ()
       rail(target);
       visits.push(await check(`rail ${target}`));
     }
+    for (const target of [...CONTENT_S17, ...NO_SEND_S17]) {
+      fireEvent.click(document.querySelector(`[data-rail-entry="${target}"]`)!);
+      visits.push(await check(`rail ${target}`));
+    }
 
     // Every route the app registers, and every built-in screen, was reached (a new route that is
     // neither content nor menu fails here until it is classified).
     const reached = new Set(visits.map((v) => v.view));
     const registered = routes.map((r) => (r.id.startsWith("view:") ? r.id.slice("view:".length) : r.id));
     for (const name of [...registered, ...NO_SEND]) {
-      expect([...CONTENT, ...NO_SEND], `route ${name} is classified`).toContain(name);
+      expect([...CONTENT, ...NO_SEND, ...CONTENT_S17, ...NO_SEND_S17], `route ${name} is classified`).toContain(name);
       expect(reached, `screen ${name} was visited`).toContain(name);
     }
     // Both page renderings were reached: slides and text.
     expect(visits.filter((v) => v.view === "page").map((v) => v.state)).toEqual(expect.arrayContaining(["slides", "text"]));
 
     for (const v of visits) {
-      if (CONTENT.includes(v.view)) expect(v.send, `${v.name} (${v.view}) has Send`).toBe(1);
+      if (CONTENT.includes(v.view) || CONTENT_S17.includes(v.view)) expect(v.send, `${v.name} (${v.view}) has Send`).toBe(1);
       else expect(v.send, `${v.name} (${v.view}) has no Send`).toBe(0);
     }
     // The button carries the label from its owning module.

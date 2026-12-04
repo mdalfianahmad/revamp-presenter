@@ -4,6 +4,7 @@
  * kinds with a well-formed payload is refused, so no other screen can become live.
  */
 import type { IdleScreen } from "../config/schema";
+import { QASIDAH_PDF } from "../qasidah/source";
 import { CONTENT_KINDS, type AudienceView, type LiveContent, type PresentingState } from "./types";
 
 type Obj = Record<string, unknown>;
@@ -22,6 +23,14 @@ const validSlideSources = (s: unknown, images: string[]): boolean =>
   s === undefined || (isStrList(s) && s.length === images.length && s.every((v, i) => v === images[i] || v.startsWith("data:image/")));
 
 const PDF_SLOTS = ["remind", "btb-zikir", "btb-dua"];
+/** Session 17: the bundled PDFs a `pdf` payload may name instead of a slot. */
+const BUNDLED_PDF_SOURCES: string[] = [QASIDAH_PDF.source];
+
+/** A pdf payload names exactly one of: a slot, or a bundled source with the first page of the range it holds. */
+const validPdfOrigin = (p: Obj): boolean =>
+  p.source === undefined
+    ? isStr(p.slot) && PDF_SLOTS.includes(p.slot)
+    : p.slot === undefined && isStr(p.source) && BUNDLED_PDF_SOURCES.includes(p.source) && isInt(p.firstPage) && p.firstPage >= 1;
 const IDLE_SCREENS: IdleScreen[] = ["none", "revamp", "relite", "btb"];
 
 function validPayload(kind: unknown, p: unknown): boolean {
@@ -34,7 +43,7 @@ function validPayload(kind: unknown, p: unknown): boolean {
       );
     case "pdf":
       return (
-        isStr(p.slot) && PDF_SLOTS.includes(p.slot) && isInt(p.pageCount) && p.pageCount > 0 && isInt(p.page) &&
+        validPdfOrigin(p) && isInt(p.pageCount) && p.pageCount > 0 && isInt(p.page) &&
         p.page >= 1 && p.page <= p.pageCount && isStrList(p.pages) && p.pages.length === p.pageCount
       );
     case "text":

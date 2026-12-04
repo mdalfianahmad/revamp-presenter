@@ -517,7 +517,7 @@ As the host, I want to always know where I am and get Home in one click, so that
 
 - `US-010-AC1` — The breadcrumb shows the path of labels from Home to the current view.
 - `US-010-AC2` — Back goes up one level and is hidden on Home.
-- `US-010-AC3` — The rail shows, top to bottom: logo, Home, Present/Stop, Black, Screenshot, Quran, Sunnah, and Settings at the bottom.
+- `US-010-AC3` — The rail shows, top to bottom: logo, Home, Present/Stop, Black, Screenshot, Quran, Sunnah, Resources, Qasidah, and Settings at the bottom.
 - `US-010-AC4` — Rail Quran opens the Quran view (whole surah, last used surah or 1); rail Sunnah opens the Sunnah view; rail Settings opens Settings; each replaces the navigation path with Home → that view.
 - `US-010-AC5` — Navigating with the rail, Back or Home never changes Presenting state.
 

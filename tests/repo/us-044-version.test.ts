@@ -42,6 +42,8 @@ function bumpedProjectCopy(version: string): string {
   const skip = new Set([resolve("src-tauri/target"), resolve("src-tauri/gen")]);
   cpSync("src-tauri", join(root, "src-tauri"), { recursive: true, filter: (src) => !skip.has(resolve(src)) });
   cpSync("data", join(root, "data"), { recursive: true });
+  // Session 17: the bundle resources also name the Qasidah PDF (tauri-build refuses a missing one).
+  cpSync("assets/qasidah", join(root, "assets/qasidah"), { recursive: true });
   return root;
 }
 

@@ -7,6 +7,7 @@ import type { SunnahEvent, SunnahSurfaceSpec, SurfaceBounds, WindowCapture } fro
 import type { AudienceBridge, AudienceViewport, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot } from "./bridge";
 import type { UpdateInfo, UpdateProgress, WheelIntent } from "./bridge";
 import { fetchBundled } from "./bundled";
+import type { BundledPdfSource } from "../qasidah/source";
 
 /** Session 9: must equal `QUIT_REQUESTED_EVENT` in `src-tauri/src/lifecycle.rs`. */
 export const QUIT_REQUESTED_EVENT = "lifecycle://quit-requested";
@@ -117,5 +118,7 @@ export function createTauriHostBridge(): HostBridge {
     onQuitRequested: (listener: () => void) => listen<null>(QUIT_REQUESTED_EVENT, () => listener()),
     onAudienceWheel: (listener: (intent: WheelIntent) => void) => listen<WheelIntent>(AUDIENCE_WHEEL_EVENT, (e) => listener(e.payload)),
     appQuit: () => invoke<void>("app_quit"),
+    // Session 17: the bundled Qasidah PDF from the installer's resources (`src-tauri/src/bundled_pdf.rs`).
+    readPackagedPdf: async (source: BundledPdfSource) => new Uint8Array(await invoke<ArrayBuffer>("bundled_pdf_read", { source })),
   });
 }

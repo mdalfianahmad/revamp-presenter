@@ -44,6 +44,12 @@ export const ERROR_SENTENCES = {
   "UPDATE-CHECK": "Could not check.",
   "UPDATE-DOWNLOAD": "Update could not be downloaded.",
   "UPDATE-SIGNATURE": "Update failed its safety check.",
+  // Session 17: the Resources view (Alfian's request, 4 December 2026), as SUNNAH-NAV, -OFFLINE, -LOAD.
+  "RESOURCES-NAV": "This address is not allowed in the resource library.",
+  "RESOURCES-OFFLINE": "The resource library needs internet.",
+  "RESOURCES-LOAD": "The resource library did not load.",
+  // Session 17: the Qasidah PDF bundled with the app could not be read or opened.
+  "QASIDAH-PDF": "The qasidah slides could not be opened. Reinstall the app.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SENTENCES;

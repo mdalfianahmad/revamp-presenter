@@ -1,5 +1,5 @@
-/* Sunnah view (design/Main.dc.html, Sunnah section; UI-D5: the embedded site replaces the card). */
-.sunnah-view {
+/* Embedded-site views: Sunnah (design/Main.dc.html, Sunnah section; UI-D5: the embedded site replaces the card) and Resources (session 17), one shared layout. */
+.embed-view {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -9,7 +9,7 @@
   box-sizing: border-box;
 }
 /* The native surface is drawn exactly over this box. */
-.sunnah-view__area {
+.embed-view__area {
   flex: 1;
   min-height: 0;
   border-radius: 16px;
@@ -20,11 +20,11 @@
   justify-content: center;
   overflow: hidden;
 }
-.sunnah-view__note {
+.embed-view__note {
   color: var(--color-text-muted);
   font-size: 15px;
 }
-.sunnah-view__failure {
+.embed-view__failure {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -32,16 +32,16 @@
   padding: 24px;
   text-align: center;
 }
-.sunnah-view__message {
+.embed-view__message {
   margin: 0;
   font-size: 16px;
 }
-.sunnah-view__actions {
+.embed-view__actions {
   display: flex;
   gap: 12px;
   justify-content: flex-end;
 }
-.sunnah-view__retry {
+.embed-view__retry {
   height: 40px;
   padding: 0 18px;
   border-radius: 8px;

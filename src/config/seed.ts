@@ -121,5 +121,13 @@ export function seedConfig(): AppConfig {
     pdf: { slots: {} },
     sunnah: { url: "https://sunnah.com", hideSelectors: ["#nav-sticky", ".crumbs", "#sidePanel", ".sidePanelContainer", ".banner", "#banner", "#footer", "footer"], allowedHosts: ["sunnah.com"] },
     updates: { checkOnStart: true },
+    // Session 17 (Alfian, 4 December 2026). Hide selectors checked against the page fetched on
+    // 4 December 2026 except the cookie banner, which Squarespace adds by script (NOTES.md).
+    resourcesSite: {
+      url: `${SITE}/resources`,
+      hideSelectors: [".Header", ".Mobile", ".Footer", ".sqs-announcement-bar-dropzone", ".sqs-cookie-banner-v2"],
+      allowedHosts: ["www.revamp.sg", "revamp.sg"],
+    },
+    rail: { entries: [{ view: "resources", label: "Resources" }, { view: "qasidah", label: "Qasidah" }] },
   };
 }
