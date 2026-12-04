@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { isMenu, type MenuNode, type PageNode } from "../../src/config/schema";
 import { seedConfig } from "../../src/config/seed";
-import { jsonPage, openItem, read, renderPagesShell } from "./helpers/pages-shell";
+import { DOA_JSON, jsonPage, openItem, read, renderPagesShell } from "./helpers/pages-shell";
 
 const SAYYIDUL_JSON = read("tests/fixtures/revamp/sayyidul-istighfar.format-json.json");
 
@@ -43,4 +43,18 @@ describe("S16 item 9 seeded auto", () => {
     back();
     await waitFor(() => expect(tag(item.label)).toBe("Page"));
   });
+
+  test("US-009-AC5: seeded item 9 follows what was found: when its address serves a page with slide images, its tag turns to Slides", async () => {
+    // Only `auto` follows the fetch; a page forced to `text` would keep reading "Page".
+    const item = itemNine("read");
+    await renderPagesShell({ pages: jsonPage(item.url, DOA_JSON) });
+    act(() => fireEvent.click(screen.getByRole("button", { name: "REVAMP" })));
+    act(() => fireEvent.click(screen.getByRole("button", { name: "READ" })));
+    expect(tag(item.label)).toBe("Page");
+    openItem(item.label);
+    await waitFor(() => expect(document.querySelector('[data-page-state="slides"]')).not.toBeNull());
+    back();
+    await waitFor(() => expect(tag(item.label)).toBe("Slides"));
+  });
 });
+

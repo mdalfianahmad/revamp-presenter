@@ -81,7 +81,7 @@ describe("S12 a page without slide images", () => {
     const item = readItem(9);
     // Ruling F (S16): was `toBe("text")` (ruling K). Alfian decided on 4 December 2026 that item 9 is
     // seeded `auto`; under US-009-AC5 it reads "Page" until fetched (next lines) and opens as text.
-    expect(["auto", "text"]).toContain(item.render);
+    expect(item.render).toBe("auto");
     const { mem } = await renderPagesShell({ pages: jsonPage(item.url, SAYYIDUL_JSON) });
     act(() => fireEvent.click(screen.getByRole("button", { name: "REVAMP" })));
     act(() => fireEvent.click(screen.getByRole("button", { name: "READ" })));
