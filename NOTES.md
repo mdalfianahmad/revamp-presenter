@@ -166,6 +166,11 @@ Forks a session decided without asking (PRD 9.5). One line each: session, decisi
 - S15 · No product change (ruling G not used). The view mounts every verse of the surah by design (US-020 whole-surah mode); the cost is the test doing that 112 times in one test in a jsdom dev build. One product inefficiency was seen and left: each keystroke in the Quran input re-renders every `VerseRow` of the current surah (`src/quran/QuranView.tsx`, rows not memoised, a new `onToggle` per render), about 0.08 ms per row in jsdom, 20 % of the old loop; not slow for a person. Reverse: none needed. If wanted, a later session can memoise `VerseRow`.
 - S15 · Not changed (step 3): `tests/repo/us-041-seed-only.test.ts` US-041-AC8 (3.2 to 3.7 s) is a source scan, not a render loop, and already has a 30 s budget (S8 line above); `tests/repo/us-044-version.test.ts` is the cargo build with its own budget. No other unit test does a render loop above 2.5 s (next: `us-021-juz` US-021-AC4 at 2.0 s). Reverse: none needed.
 
+- Alfian · 4 December 2026 · CONFIRMED: ruling J (post-build-point fix sessions may minimally edit the files that carry the defect, every existing assertion unchanged) stays for future fix sessions.
+- Alfian · 4 December 2026 · CONFIRMED: ruling E2 also allows splitting a slow test into per-case tests with shared setup, with every assertion unchanged (as session 15 did for US-024).
+- Alfian · 4 December 2026 · DECIDED (replaces ruling K's choice): READ and NOR item 9 (`sayyidul-istighfar`) is seeded `render: "auto"`, not `text`. Its tag shows "Page" until first fetch, then by what was found (US-009-AC5). To do in the next fix session.
+- Alfian · 4 December 2026 · DECIDED: update PRD US-032-AC2 wording to describe the live preview panel (side panel while live and expanded; top bar when idle or collapsed). To do in the next fix session.
+
 ## Sandbox facts
 What the cloud sandbox could and could not do (browsers, Rust build, network). Session 1 fills this in.
 
