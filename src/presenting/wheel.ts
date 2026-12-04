@@ -10,11 +10,15 @@
  *   presenting keyboard on.
  * - `createWheelDriver`: sums deltas per animation frame and hands the reducer at most
  *   `WHEEL.maxStepViewports` a frame, carrying the rest to the next frames, so the live text glides
- *   and lands exactly where the wheel asked. The frame scheduler is injected (tests pass their
+ *   and lands exactly where the wheel asked. Input the text cannot follow (at its top or bottom)
+ *   is dropped, and a change of direction drops the rest of the other way, so reverse input
+ *   always answers on the next frame (review of PR #17). The frame scheduler is injected (tests pass their
  *   own); no clock is read.
  */
 import { KIND_CONTROLS } from "./applies";
-import { PAGE_STEP_VIEWPORTS, WHEEL } from "./limits";
+import { PAGE_STEP_VIEWPORTS, SCROLL_FRACTION, WHEEL } from "./limits";
+import type { TextMetrics } from "./metrics";
+import { presentingReducer } from "./reducer";
 import type { PresentingState } from "./types";
 
 /** `WheelEvent.deltaMode` values (DOM spec). */
@@ -35,6 +39,19 @@ export function routeWheel(state: PresentingState): boolean {
   return KIND_CONTROLS[state.live.kind].scrolls;
 }
 
+/**
+ * One frame's wheel step on the host: the next state, and whether the text can still move further
+ * the same way (false when the wheel does not drive the content, nothing moved, or the text has
+ * reached its top or bottom). The driver drops input that cannot move anything.
+ */
+export function wheelStep(state: PresentingState, viewports: number, metrics: TextMetrics | null): { next: PresentingState; more: boolean } {
+  if (!routeWheel(state)) return { next: state, more: false };
+  const next = presentingReducer(state, { type: "wheel", viewports, metrics });
+  if (next === state || next.live?.kind !== "text") return { next, more: false };
+  const at = next.live.payload.scroll;
+  return { next, more: viewports > 0 ? at < SCROLL_FRACTION.max : at > SCROLL_FRACTION.min };
+}
+
 export interface WheelDriver {
   /** Add a wheel delta in viewports; it is applied from the next frame on. */
   push(viewports: number): void;
@@ -47,20 +64,36 @@ const EPSILON = 1e-9;
 
 /**
  * Sum deltas per frame; each frame calls `step` once with at most `WHEEL.maxStepViewports` (either
- * sign) and keeps the rest for the following frames.
+ * sign) and keeps the rest for the following frames. `step` answers whether the text can still move
+ * that way; `onBusy` hears when input starts and stops waiting.
  */
-export function createWheelDriver(schedule: (frame: () => void) => unknown, step: (viewports: number) => void): WheelDriver {
+export function createWheelDriver(
+  schedule: (frame: () => void) => unknown,
+  step: (viewports: number) => boolean,
+  onBusy: (busy: boolean) => void = () => undefined,
+): WheelDriver {
   let pending = 0;
   let scheduled = false;
   let generation = 0;
+  let busy = false;
+  const report = () => {
+    const now = scheduled || pending !== 0;
+    if (now !== busy) {
+      busy = now;
+      onBusy(now);
+    }
+  };
   const run = (gen: number) => {
     if (gen !== generation) return;
     scheduled = false;
     const s = Math.max(-WHEEL.maxStepViewports, Math.min(WHEEL.maxStepViewports, pending));
     pending -= s;
     if (Math.abs(pending) < EPSILON) pending = 0;
-    if (s !== 0) step(s);
+    // Input the text cannot follow (it is at its end, or nothing moved) is dropped, never kept:
+    // kept, it would swallow the next input the other way.
+    if (s !== 0 && !step(s) && Math.sign(pending) === Math.sign(s)) pending = 0;
     if (pending !== 0) arm();
+    report();
   };
   const arm = () => {
     if (scheduled) return;
@@ -71,13 +104,16 @@ export function createWheelDriver(schedule: (frame: () => void) => unknown, step
   return {
     push(viewports) {
       if (!Number.isFinite(viewports) || viewports === 0) return;
-      pending += viewports;
+      // A change of direction drops what is left of the other way: the text turns on the next frame.
+      pending = Math.sign(pending) === -Math.sign(viewports) ? viewports : pending + viewports;
       arm();
+      report();
     },
     cancel() {
       pending = 0;
       scheduled = false;
       generation++;
+      report();
     },
   };
 }

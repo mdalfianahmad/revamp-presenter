@@ -6,7 +6,7 @@
 import { describe, expect, test } from "vitest";
 import { INITIAL_PRESENTING, presentingReducer, type PresentingAction } from "../../src/presenting/reducer";
 import { PAGE_STEP_VIEWPORTS, SCROLL_STEP_VIEWPORTS, WHEEL } from "../../src/presenting/limits";
-import { createWheelDriver, routeWheel, wheelViewports } from "../../src/presenting/wheel";
+import { createWheelDriver, routeWheel, wheelStep, wheelViewports } from "../../src/presenting/wheel";
 import type { PresentingState } from "../../src/presenting/types";
 import { liveState, type FixtureKind } from "./helpers/presenting";
 
@@ -96,7 +96,7 @@ describe("S16 wheel: input", () => {
   test(`${N}: deltas within one frame are coalesced into one step, and a large delta is spread over frames and lands exactly`, () => {
     const frames: (() => void)[] = [];
     const steps: number[] = [];
-    const driver = createWheelDriver((cb) => void frames.push(cb), (v) => steps.push(v));
+    const driver = createWheelDriver((cb) => void frames.push(cb), (v) => (steps.push(v), true));
     for (let i = 0; i < 5; i++) driver.push(0.01);
     expect(frames).toHaveLength(1);
     frames.shift()!();
@@ -115,10 +115,88 @@ describe("S16 wheel: input", () => {
   test(`${N}: a cancelled driver drops what is pending`, () => {
     const frames: (() => void)[] = [];
     const steps: number[] = [];
-    const driver = createWheelDriver((cb) => void frames.push(cb), (v) => steps.push(v));
+    const driver = createWheelDriver((cb) => void frames.push(cb), (v) => (steps.push(v), true));
     driver.push(1);
     driver.cancel();
     while (frames.length) frames.shift()!();
     expect(steps).toEqual([]);
+  });
+
+  // Review of PR #17 (BLOCKING 1): input past the end must not be kept, or reverse input is swallowed.
+  /** The host's wheel path on a plain state variable: the driver, `wheelStep` and the reducer. */
+  function hostWheel(start: PresentingState, m: typeof metrics) {
+    const frames: (() => void)[] = [];
+    const busy: boolean[] = [];
+    let state = start;
+    const driver = createWheelDriver(
+      (cb) => void frames.push(cb),
+      (v) => {
+        const r = wheelStep(state, v, m);
+        state = r.next;
+        return r.more;
+      },
+      (b) => busy.push(b),
+    );
+    return {
+      driver,
+      busy,
+      frame: () => frames.shift()?.(),
+      drain: () => {
+        while (frames.length) frames.shift()!();
+      },
+      scroll: () => scrollOf(state),
+    };
+  }
+  /** Text four viewports tall: the scroll range is three viewports. */
+  const FOUR = { viewport: 720, content: 4 * 720 };
+
+  test(`${N}: 20 notches down past the end, then 1 notch up, moves the text up by one notch`, () => {
+    const h = hostWheel(textAt(0), FOUR);
+    for (let i = 0; i < 20; i++) h.driver.push(wheelViewports({ deltaY: 100, deltaMode: 0 }));
+    // The notch up comes as soon as the text has reached its end.
+    for (let i = 0; i < 60 && h.scroll() < 1; i++) h.frame();
+    expect(h.scroll()).toBe(1);
+    h.driver.push(wheelViewports({ deltaY: -100, deltaMode: 0 }));
+    h.drain();
+    expect(h.scroll()).toBeCloseTo(1 - SCROLL_STEP_VIEWPORTS / 3, 12);
+  });
+
+  test(`${N}: a fling past the end, then reverse input, moves up on the very next frame`, () => {
+    const h = hostWheel(textAt(0), FOUR);
+    h.driver.push(50);
+    for (let i = 0; i < 40 && h.scroll() < 1; i++) h.frame();
+    expect(h.scroll()).toBe(1);
+    h.driver.push(-0.05);
+    h.frame();
+    expect(h.scroll()).toBeCloseTo(1 - 0.05 / 3, 12);
+  });
+
+  test(`${N}: reversing during a fling drops the rest of the fling and moves the other way on the next frame`, () => {
+    const h = hostWheel(textAt(0), FOUR);
+    h.driver.push(2);
+    h.frame();
+    h.frame();
+    const mid = h.scroll();
+    expect(mid).toBeCloseTo(0.2 / 3, 12);
+    h.driver.push(-0.05);
+    h.frame();
+    expect(h.scroll()).toBeCloseTo(mid - 0.05 / 3, 12);
+    h.drain();
+    expect(h.scroll()).toBeCloseTo(mid - 0.05 / 3, 12);
+  });
+
+  test(`${N}: the driver reports busy while input is waiting and idle once it is applied or dropped at the end`, () => {
+    const h = hostWheel(textAt(0.99), FOUR);
+    h.driver.push(5);
+    expect(h.busy).toEqual([true]);
+    h.drain();
+    expect(h.scroll()).toBe(1);
+    expect(h.busy).toEqual([true, false]);
+  });
+
+  test(`${N}: wheelStep does nothing and asks for no more when the wheel does not drive the content`, () => {
+    for (const s of [INITIAL_PRESENTING, liveState("slides"), { ...liveState("text"), keyboard: "off" as const }]) {
+      expect(wheelStep(s, 0.1, metrics)).toEqual({ next: s, more: false });
+    }
   });
 });

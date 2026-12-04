@@ -65,13 +65,17 @@ async function overPreview(page: Page) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-/** Wait until the published scroll stops changing (the driver has drained). */
+/**
+ * Wait until the wheel driver holds no input (`data-wheel-busy` on the preview is not "true") and
+ * the published scroll has stopped changing.
+ */
 async function settled(page: Page) {
   let last = -1;
   await expect
     .poll(async () => {
+      const busy = await page.locator('[data-preview][data-wheel-busy="true"]').count();
       const now = (await scroll(page)) ?? -1;
-      const same = now === last;
+      const same = busy === 0 && now === last;
       last = now;
       return same;
     }, { intervals: [100] })
@@ -164,3 +168,44 @@ test(`${N}: no effect on live slides and nothing while idle`, async ({ page }) =
   expect(await page.evaluate(() => (window as unknown as { __REVAMP_MEMORY__: { mutationCount(): number } }).__REVAMP_MEMORY__.mutationCount())).toBe(before);
   expect((await snapshot(page))!.audience).toBe("idle");
 });
+
+// Review of PR #17 (BLOCKING 1): input past the end was kept, so reverse input was swallowed.
+const TEXT_FOUR = { kind: "text", title: "Fixture text", payload: { html: LONG_TEXT.split("</p>").slice(0, 40).join("</p>") + "</p>", zoom: 160, scroll: 0 } };
+
+test(`${N}: 20 notches down past the end, then 1 notch up as soon as the end is reached, moves the text up one notch`, async ({ page }) => {
+  await open(page, TEXT_FOUR);
+  const range = await rangeViewports(page);
+  expect(range).toBeGreaterThan(1);
+  expect(range).toBeLessThan(20 * 0.25 - 0.5);
+  await overPreview(page);
+  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 100);
+  await expect.poll(() => scroll(page), { intervals: [5] }).toBe(1);
+  await page.mouse.wheel(0, -100);
+  await expect.poll(() => scroll(page)).toBeLessThan(1);
+  await settled(page);
+  expect(await scroll(page)).toBeCloseTo(1 - 100 / WHEEL.pxPerViewport / range, 6);
+});
+
+test(`${N}: a fling past the end, then reverse input, moves the text up within the next frames`, async ({ page }) => {
+  await open(page, TEXT_FOUR);
+  const frames = await page.evaluate(async () => {
+    const w = window as unknown as { __REVAMP_MEMORY__: { snapshot(): Snap } };
+    const at = () => w.__REVAMP_MEMORY__.snapshot()!.live!.payload.scroll as number;
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    const preview = document.querySelector("[data-preview]")!;
+    const fire = (deltaY: number) => preview.dispatchEvent(new WheelEvent("wheel", { deltaY, deltaMode: 0, bubbles: true, cancelable: true }));
+    // A momentum fling: many large deltas at once, far more than the text is long.
+    for (let i = 0; i < 40; i++) fire(400);
+    for (let i = 0; i < 600 && at() < 1; i++) await frame();
+    if (at() !== 1) return -1;
+    fire(-40);
+    for (let n = 1; n <= 30; n++) {
+      await frame();
+      if (at() < 1) return n;
+    }
+    return Infinity;
+  });
+  expect(frames).toBeGreaterThan(0);
+  expect(frames).toBeLessThanOrEqual(3);
+});
+

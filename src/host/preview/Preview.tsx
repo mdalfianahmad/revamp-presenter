@@ -21,7 +21,7 @@ import { PRESENTING_STRINGS } from "../../presenting/strings";
 import "./preview.css";
 
 export function Preview({ size = PREVIEW_SIZE }: { size?: { width: number; height: number } }) {
-  const { view, wheel } = usePresenting();
+  const { view, wheel, wheelBusy } = usePresenting();
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   useEffect(() => setTextMeasure(() => measureText(box.current)), []);
@@ -44,6 +44,7 @@ export function Preview({ size = PREVIEW_SIZE }: { size?: { width: number; heigh
       ref={frame}
       className="preview"
       data-preview
+      data-wheel-busy={wheelBusy}
       role="img"
       aria-label={PRESENTING_STRINGS.previewLabel}
       style={{ width: `${size.width}px`, height: `${size.height}px` }}
