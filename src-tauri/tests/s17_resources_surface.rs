@@ -349,18 +349,31 @@ fn s17_resources_leaving_the_view_closes_the_surface_and_the_audience_never_has_
     let _ = host;
 }
 
+/// Put the installer's resource where this test binary's app looks for it. `tauri-build` copies
+/// resources next to the app binary (`target/debug/assets/...`), but a test binary resolves its
+/// resource folder from its own location: its own folder inside a cargo target folder, else on
+/// Linux `<binary folder>/../lib/<product name>` when that exists, else `/usr/lib/<product name>`
+/// (cargo builds these test binaries under `target/debug/build/.../out`, which is the second case
+/// once the folder exists). Nothing is written outside the build folder.
+fn place_resource(app: &App<Wry>, rel: &str, bytes: &[u8]) {
+    let exe = std::env::current_exe().unwrap();
+    let exe_dir = exe.parent().unwrap().to_path_buf();
+    let resolved = app.path().resource_dir().expect("resource folder");
+    let target = if resolved.starts_with(&exe_dir) { resolved } else { exe_dir.join("..").join("lib").join(&app.package_info().name) };
+    if std::fs::read(target.join(rel)).ok().as_deref() != Some(bytes) {
+        std::fs::create_dir_all(target.join(rel).parent().unwrap()).unwrap();
+        std::fs::write(target.join(rel), bytes).unwrap();
+    }
+    let now = app.path().resource_dir().expect("resource folder");
+    assert_eq!(std::fs::read(now.join(rel)).ok().as_deref(), Some(bytes), "the app's resource folder {} holds the PDF", now.display());
+}
+
 /// The Qasidah view's bundled PDF through the real command, from the real host page: the installer's
-/// resource arrives byte for byte, and the audience page is refused. `tauri-build` copies resources
-/// next to the app binary (`target/debug/assets/...`); a test binary's resource folder is its own
-/// folder (`target/debug/deps`), so the file is put there first, at the path the installer uses.
+/// resource arrives byte for byte, and the audience page is refused.
 fn s17_qasidah_the_host_page_reads_the_bundled_pdf_through_the_real_command(app: &mut App<Wry>) {
     let rel = "assets/qasidah/Mawlid_Recharge_Revamp_MASTER_updated_05.06.26.pdf";
     let expected = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(rel)).unwrap();
-    let placed = app.path().resource_dir().expect("resource folder").join(rel);
-    if std::fs::read(&placed).ok().as_deref() != Some(&expected[..]) {
-        std::fs::create_dir_all(placed.parent().unwrap()).unwrap();
-        std::fs::write(&placed, &expected).unwrap();
-    }
+    place_resource(app, rel, &expected);
     let js = r#"(() => { if (window.__s17pdf === undefined) { window.__s17pdf = ""; window.__TAURI_INTERNALS__.invoke("bundled_pdf_read", { source: "qasidah" }).then((b) => { const u = new Uint8Array(b); let h = 0; for (const x of u) h = (h * 31 + x) >>> 0; window.__s17pdf = u.length + ":" + h; }, (e) => (window.__s17pdf = "refused: " + e)); return ""; } return window.__s17pdf; })()"#;
     let got = wait(app, "the bundled PDF from the host page", |app| eval_host(app, js).filter(|v| !v.is_empty()));
     let mut h: u32 = 0;
