@@ -16,6 +16,17 @@ export const SCROLL_FRACTION = { min: 0, max: 1 } as const;
 export const SCROLL_STEP_VIEWPORTS = 0.25;
 export const PAGE_STEP_VIEWPORTS = 0.9;
 
+/**
+ * Wheel and trackpad scrolling of live text (session 16; no PRD criterion: Alfian's request of
+ * 4 December 2026). A wheel delta moves the live text in proportion: `pxPerViewport` wheel pixels
+ * are one audience viewport height, so one 100 px mouse notch is one Down step
+ * (SCROLL_STEP_VIEWPORTS); a line-mode delta counts `linePx` pixels a line, a page-mode delta one
+ * Page Down (PAGE_STEP_VIEWPORTS). Deltas are summed per animation frame and the live text moves
+ * at most `maxStepViewports` a frame, so a mouse notch glides over a few frames instead of
+ * jumping, and still lands exactly where the wheel asked.
+ */
+export const WHEEL = { pxPerViewport: 400, linePx: 40, maxStepViewports: 0.1 } as const;
+
 /** Audience text base size: audience height divided by this, times the zoom percent (US-033-AC2). */
 export const AUDIENCE_TEXT_DIVISOR = 45;
 

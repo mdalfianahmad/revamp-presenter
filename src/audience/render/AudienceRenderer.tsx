@@ -78,8 +78,10 @@ export function measureText(root: Element | null): { viewport: number; content: 
  * The column is placed by CSS alone, so it stays right while fonts load: `top` moves it down by
  * scroll x the viewport height and `translateY` up by scroll x its own height, which together
  * scroll it by scroll x (content height - viewport height), the scroll range.
+ * Exported for the host preview, which lays the live text out hidden while the audience is black
+ * so scroll steps can still be measured (session 16).
  */
-function TextContent({ payload, width, height }: { payload: TextPayload; width: number; height: number }) {
+export function TextContent({ payload, width, height }: { payload: TextPayload; width: number; height: number }) {
   const fontSize = (height / AUDIENCE_TEXT_DIVISOR) * (payload.zoom / 100);
   const at = payload.scroll * 100;
   return (

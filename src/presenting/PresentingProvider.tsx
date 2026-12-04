@@ -15,6 +15,7 @@ import { HostKeysContext, isTextField, routeKey, type HostKeyHandler, type HostK
 import { HOST_MIN_WINDOW } from "./limits";
 import { measureLiveText } from "./metrics";
 import { audienceCanExist, useSecondDisplay } from "./screen";
+import { createWheelDriver, routeWheel, wheelViewports, type WheelDriver } from "./wheel";
 import type { AudienceView, LiveContent, PresentingState } from "./types";
 
 export interface PresentingApi {
@@ -38,6 +39,12 @@ export interface PresentingApi {
   black(): void;
   stop(): void;
   toggleKeyboard(): void;
+  /**
+   * Session 16: a wheel or trackpad event over the live preview. Drives live text like the
+   * presenting keys (see `wheel.ts`); returns true when it was used (the caller then cancels the
+   * event's own scrolling).
+   */
+  wheel(e: { deltaY: number; deltaMode: number }): boolean;
 }
 
 const Ctx = createContext<PresentingApi | null>(null);
@@ -160,10 +167,32 @@ export function PresentingProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [dispatch]);
 
+  // Wheel and trackpad (session 16): summed per animation frame, at most one bounded step a frame.
+  const wheelDriver = useRef<WheelDriver | null>(null);
+  useEffect(() => {
+    const driver = createWheelDriver(
+      (frame) => requestAnimationFrame(frame),
+      (viewports) => {
+        if (routeWheel(stateRef.current)) dispatch({ type: "wheel", viewports, metrics: measureLiveText() });
+      },
+    );
+    wheelDriver.current = driver;
+    return () => {
+      driver.cancel();
+      wheelDriver.current = null;
+    };
+  }, [dispatch]);
+  const wheel = useCallback((e: { deltaY: number; deltaMode: number }) => {
+    const driver = wheelDriver.current;
+    if (!driver || !routeWheel(stateRef.current)) return false;
+    driver.push(wheelViewports(e));
+    return true;
+  }, []);
+
   const view = useMemo<AudienceView>(() => ({ ...state, idleScreen }), [state, idleScreen]);
   const api = useMemo<PresentingApi>(
-    () => ({ state, view, screenAvailable, send, canSend, registerSend, pressSend, ...controls }),
-    [state, view, screenAvailable, send, canSend, registerSend, pressSend, controls],
+    () => ({ state, view, screenAvailable, send, canSend, registerSend, pressSend, ...controls, wheel }),
+    [state, view, screenAvailable, send, canSend, registerSend, pressSend, controls, wheel],
   );
   return (
     <Ctx.Provider value={api}>
