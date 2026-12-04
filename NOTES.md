@@ -600,3 +600,19 @@ S9 fix 2 (gate item 8, 4 December 2026). Commits f429c43 (US-012), 7e4d4f1 (US-0
   - US-017-AC2 WebKit: the JPEG the app makes is the same 16143-character data URL in every run, but in 2 to 3 % of runs (4 workers) every pixel the test drew in that call was transparent: the live <img>, a freshly decoded copy and a software canvas alike; a later read had the right colour. Awaiting `img.decode()` (5 of 300 still failed) and reading a decoded copy (2 of 300) did not fix it, so it is a transient WebKit canvas read, not the app's output; alpha 0 cannot be a JPEG pixel, so the read is repeated until opaque.
 - Proof after the fixes: three files under CPU load (8 busy loops) 40 of 40 runs green with the probe silent; 12 consecutive full `npm test` runs, 12 green (637/637 each); `tests/browser/us-017-pdf.spec.ts` WebKit four-three AC2 300 of 300 green (4 workers), and the whole spec in WebKit 360 of 360 (`--repeat-each=60`).
 - Gate run (once, after the last code change): build, contract build, typecheck, lint clean; Vitest 68/68 files (68 on disk), 637/637; Playwright 220 passed (31 spec files on disk); `xvfb-run -a cargo test --workspace` all ok (13 of 13 `src-tauri/tests/*.rs`); `cargo check --workspace --all-targets` clean; `sha256sum -c data/SHA256SUMS` 7 OK; coverage 265/288 (all 23 automated criteria of session 9 covered).
+
+## Accepted review findings, session 9 (orchestrator, 4 December 2026)
+First review: DO NOT MERGE (US-044-AC2 About card proxy), fixed in recovery. Second fix run (gate item 8, test races) authorized by Alfian. Re-review: MERGE. NON-BLOCKING findings accepted:
+- S9 · PR #9 · `tests/browser/us-017-pdf.spec.ts` (US-017-AC2/AC5, ruling E2): `opaque()` polls the pixel read until alpha is 255; colour, size and stage assertions run once on the final read. Cause described (transient WebKit transparent canvas read) but not explained; it also changes the measuring `evaluate` body. Alfian to accept knowingly.
+- S9 · PR #9 · PR body item 4 claims stop-and-quit still closes the fullscreen audience window; `src-tauri/tests/us_047_quit.rs` does not assert it. App exit with a fullscreen audience window is untested (display removal still covered by `us_036_audience_window.rs`).
+- S9 · PR #9 · US-046-AC7 macOS part rests on `can_install()` = `cfg!(windows)`; the Rust test at `src-tauri/src/lifecycle.rs:313` compares it with itself. Covered only by the spike (f) macOS manual script.
+- S9 · PR #9 · `tests/unit/us-047-quit.test.tsx:16` (US-047-AC1) exercises the memory bridge's copy of the close logic; the real behaviour is asserted in `src-tauri/tests/us_047_quit.rs`.
+- S9 · PR #9 · `contract_single_instance.rs` does not follow ruling B naming; `lib.rs` registers plugins and `.manage` lines beyond "commands and permissions". Both named in the PR.
+- S9 · PR #9 · Spike (f) departures not recorded as decisions: `tauri-plugin-updater` added for all targets; own host-only commands instead of `@tauri-apps/plugin-updater` and `updater:default`.
+- S9 · PR #9 · TDD not strict for US-044-AC3, US-046-AC4 workflow checks, US-046 unit tests and core US-047 tests (first run green; code landed in an earlier story commit).
+- S9 · PR #9 · `window.__REVAMP_MEMORY_UPDATE__` in `src/platform/memory.ts` is unused.
+- S9 · PR #9 · `docs/TARGETS.md:82` mentions `RunEvent::ExitRequested`, which no code uses.
+- S9 · PR #9 · Version copies remain in both Cargo.toml files and package-lock.json (`docs/RELEASE.md` says sync by hand).
+- S9 · PR #9 · `store.install` shows UPDATE-DOWNLOAD for every non-signature install error (UPDATE-BUSY, UPDATE-UNSUPPORTED, UPDATE-NOT-CONFIGURED), unreachable from the UI today.
+- S9 · PR #9 · Cost: US-044-AC2 builds the app crate a second time; CI Vitest step about 2 min 17 s, whole run about 7.5 min.
+- Orchestrator ruling I (vitest pool for cargo-building tests) pending Alfian. The session 5 flaky tests listed under session 8 are fixed in PR #9.
