@@ -754,3 +754,9 @@ Owner request (larger live preview panel). Review: MERGE. NON-BLOCKING findings 
 - S14 · PR #15 · `tests/browser/us-032-live-panel.spec.ts:164` comment is misleading (the clicked toggle is already removed when ArrowRight is pressed); keyboard works with the panel open per existing US-030 tests.
 - S14 · PR #15 · PR footer differs from the required attribution line.
 - S14 · PR #15 · Session amended and force-pushed its own branch once to keep one story commit.
+
+## Accepted review findings, session 15 (orchestrator, 4 December 2026)
+Fix for main red (US-024 timeout). Review: MERGE. NON-BLOCKING findings accepted:
+- S15 · PR #16 · Splitting one test into `test.each` cases with `beforeAll` setup goes beyond ruling E2's wording (waits only); per-surah assertions are unchanged line for line. Alfian to accept this reading of E2.
+- S15 · PR #16 · `sharedQuranShell` in `tests/unit/us-024-basmalah.test.tsx:26-42` copies `renderQuranShell` by hand; can drift. Cases now depend on one mounted shell in order (no shuffle configured).
+- S15 · PR #16 · PR description gate item 10 not filled in; footer differs from the required attribution line.
