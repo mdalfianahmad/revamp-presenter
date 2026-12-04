@@ -86,4 +86,23 @@ describe(`${NAME}`, () => {
       tmp = null;
     }
   });
+
+  test(`${NAME}: docs/QASIDAH.md installs pypdf in a virtual environment (with the Windows commands) and step 4 runs every suite its expected-failure list names`, () => {
+    const doc = readFileSync(join(ROOT, "docs/QASIDAH.md"), "utf8");
+    const step = (n: number) => doc.slice(doc.indexOf(`### Step ${n}.`), doc.indexOf(`### Step ${n + 1}.`));
+    const s3 = step(3);
+    expect(s3).toContain("python3 -m venv .venv");
+    expect(s3).toContain(". .venv/bin/activate");
+    expect(s3).toContain("pip install pypdf==");
+    expect(s3).toContain("py -m venv .venv");
+    expect(s3).toContain(".venv\\Scripts\\activate");
+    expect(s3).not.toContain("pip install --user");
+    // Step 5 commits with `git add -A`: the virtual environment must never be committed.
+    expect(readFileSync(join(ROOT, ".gitignore"), "utf8").split("\n")).toContain(".venv/");
+    const s4 = step(4);
+    for (const cmd of ["npm test", "npm run build", "npx playwright test", "cargo test --workspace"]) expect(s4, cmd).toContain(cmd);
+    // The suites the expected-failure list names are the ones step 4 runs.
+    expect(s4).toContain("tests/browser/s17-qasidah.spec.ts");
+    expect(s4).toContain("src-tauri/src/bundled_pdf.rs");
+  });
 });

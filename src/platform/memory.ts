@@ -707,12 +707,12 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       return new Uint8Array(bytes);
     },
     // Session 20: models `PdfStore::save_added` and `remove_added` (`presenter_core::pdf_store`).
-    qasidahPdfAdd: async (bytes: Uint8Array): Promise<PdfSaved> => {
+    qasidahPdfAdd: async (bytes: Uint8Array, taken: string[]): Promise<PdfSaved> => {
       if (!hasPdfHeader(bytes)) throw new Error("PDF-INVALID: not a PDF file");
       mutations.push("qasidahPdfAdd");
       for (const name of [...pdfs.keys()]) if (/^qasidah-\d+\.pdf\.tmp$/.test(name)) pdfs.delete(name);
       let n = 1;
-      while (pdfs.has(`qasidah-${n}.pdf`)) n++;
+      while (pdfs.has(`qasidah-${n}.pdf`) || taken.includes(`qasidah-${n}.pdf`)) n++;
       const file = `qasidah-${n}.pdf`;
       if (killPdf) {
         // A copy that fails midway: its temporary file is removed and no stored name is made.

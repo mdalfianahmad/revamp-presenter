@@ -47,19 +47,31 @@ The first command changes the file name in every file that names the bundled PDF
 
 ### Step 3. Regenerate the qasidah list and the checksum
 
+The generator needs `pypdf`. Install it in a virtual environment inside the repository folder (`.venv`, which git ignores), not into the system Python:
+
 ```sh
-python3 -m pip install --user pypdf==6.17.0
+python3 -m venv .venv && . .venv/bin/activate && pip install pypdf==6.17.0
 python3 -I scripts/gen_qasidah_index.py
 (cd assets/qasidah && shasum -a 256 NEW.pdf > SHA256SUMS)
+deactivate
 ```
 
-On Windows Git Bash use `sha256sum NEW.pdf > SHA256SUMS` in the last line. The generator prints how many qasidahs it found; it stops with a message if an `OUTLINE_ADDITIONS` title is not a bookmark in the new PDF (edit that list, then run it again).
+On Windows, make and enter the environment with `py -m venv .venv` and then `.venv\Scripts\activate` (Command Prompt or PowerShell; in Git Bash, `. .venv/Scripts/activate`), then `pip install pypdf==6.17.0` and run the generator with `python -I scripts/gen_qasidah_index.py`. In Git Bash use `sha256sum NEW.pdf > SHA256SUMS` for the checksum line. Next time, only the activate command is needed (the environment stays). The generator prints how many qasidahs it found; it stops with a message if an `OUTLINE_ADDITIONS` title is not a bookmark in the new PDF (edit that list, then run it again).
 
 ### Step 4. Run the tests
 
+Every suite, the same ones the checks on the pull request run:
+
 ```sh
-npm ci && npm test
+npm ci
+npm test
+npm run build && npm run build:contract
+npx playwright install chromium webkit
+npx playwright test --reporter=dot
+cargo test --manifest-path src-tauri/Cargo.toml --workspace
 ```
+
+`npm test` is the unit and repository tests, `npx playwright test` the browser tests in Chromium and WebKit against the built app (`npm run build` first), and `cargo test --workspace` the Rust tests (it needs Rust, and on Linux the Tauri system libraries). If your laptop cannot run one of them, say so in the pull request: a Claude Code session runs the full gate (every suite above) before the pull request is merged, and the checks on the pull request run them too.
 
 Some tests pin facts of the current master PDF, chosen when it was added, and fail for a new one until they are updated with the new PDF's facts in the same pull request. These are expected to fail: the byte size in `src-tauri/src/bundled_pdf.rs` (`9_254_678`) and in the "Bundled Qasidah PDF present" manual check; the 79 index-linked qasidahs and "Prayer for Palestine" last in `tests/unit/s17-qasidah.test.tsx` and `tests/repo/s17-qasidah-index.test.ts`; the qasidahs and pages named in `tests/unit/s17-qasidah.test.tsx`, `tests/browser/s17-qasidah.spec.ts` (page 169 of "Ahmad Ya Habibi") and the session 20 search tests (`alayka-bi-taqwallah`, `abki-ala-al-quds`, `ahmad-ya-habibi`). Updating them is a session's job: open a Claude Code session with this file and the failing test names. Every other test must pass.
 

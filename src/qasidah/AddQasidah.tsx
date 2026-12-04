@@ -7,6 +7,7 @@
 import { useState, type FormEvent } from "react";
 import { useHostBridge } from "../app/shell/bridge-context";
 import { useConfigState, useConfigStore } from "../config/react";
+import { detailFromError } from "../log/errors";
 import { useLogger } from "../log/react";
 import { PDF_ACCEPT } from "../pdf/limits";
 import { addQasidah, hasName } from "./added";
@@ -29,7 +30,15 @@ export function AddQasidah({ onClose }: { onClose(): void }) {
     if (!ready || !file) return;
     setBusy(true);
     setError(null);
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    let bytes: Uint8Array;
+    try {
+      bytes = new Uint8Array(await file.arrayBuffer());
+    } catch (err) {
+      // The picked file could not be read (moved, deleted, no permission): nothing was copied.
+      setBusy(false);
+      setError(logger.report("QASIDAH-ADD", { ...detailFromError(err), node: "qasidah" }));
+      return;
+    }
     const result = await addQasidah({ bridge, store, logger }, { bytes, originalName: file.name, transliteration: name, arabic });
     setBusy(false);
     if (result.ok) onClose();

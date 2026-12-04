@@ -57,7 +57,10 @@ export async function addQasidah(deps: { bridge: HostBridge; store: ConfigStore;
   if (!(await readablePdf(req.bytes))) return { ok: false, message: logger.report("PDF-INVALID", { node: "qasidah", bytes: req.bytes.length }) };
   let saved;
   try {
-    saved = await bridge.qasidahPdfAdd(req.bytes);
+    // Every file a stored record names, even a damaged record or one whose file is missing.
+    const list = (store.getState().config.qasidah as { added?: unknown } | undefined)?.added;
+    const taken = (Array.isArray(list) ? list : []).flatMap((r) => (typeof r === "object" && r !== null && isStr((r as { file?: unknown }).file) ? [(r as { file: string }).file] : []));
+    saved = await bridge.qasidahPdfAdd(req.bytes, taken);
   } catch (e) {
     const code: ErrorCode = String(e).includes("PDF-INVALID") ? "PDF-INVALID" : "QASIDAH-ADD";
     return { ok: false, message: logger.report(code, { ...detailFromError(e), node: "qasidah" }) };
@@ -74,22 +77,46 @@ export async function addQasidah(deps: { bridge: HostBridge; store: ConfigStore;
     const list = Array.isArray(c.qasidah?.added) ? c.qasidah.added : [];
     c.qasidah = { ...c.qasidah, added: [...list, record] };
   });
-  if (!result.ok && result.code === "CONFIG-NEWER") {
-    // Settings are read-only: nothing was recorded, so the copy is not kept either.
-    await bridge.qasidahPdfRemove(saved.file).catch(() => undefined);
-    return { ok: false, message: result.message };
+  if (!result.ok) {
+    // Nothing was recorded (read-only settings, or the save failed), so the copy is not kept either.
+    // The store shows a change at once, so a failed save's record is taken back out first.
+    if (result.code !== "CONFIG-NEWER") await store.update((c) => void (c.qasidah = { ...c.qasidah, added: withoutId(c.qasidah?.added, record.id) as AddedQasidahRecord[] }));
+    try {
+      await bridge.qasidahPdfRemove(saved.file);
+    } catch (e) {
+      logger.report("QASIDAH-ADD", { ...detailFromError(e), node: "qasidah" });
+    }
+    return { ok: false, message: result.code === "CONFIG-NEWER" ? result.message : logger.report("QASIDAH-ADD", { cause: result.code, node: "qasidah" }) };
   }
   return { ok: true, record };
 }
 
-/** Remove the record first, then the copy; a copy that cannot be deleted is logged (the qasidah is gone). */
+/** The stored list without the record `id` (a damaged entry is kept as it is). */
+const withoutId = (list: unknown, id: string): unknown[] =>
+  (Array.isArray(list) ? list : []).filter((r) => !(typeof r === "object" && r !== null && (r as { id?: unknown }).id === id));
+
+/**
+ * Remove the record first, then the copy; a copy that cannot be deleted is logged (the qasidah is gone).
+ * A record that cannot be saved keeps the copy, and the record is put back where it was (the store
+ * shows a change at once and has no undo of its own).
+ */
 export async function removeQasidah(deps: { bridge: HostBridge; store: ConfigStore; logger: Logger }, record: AddedQasidahRecord): Promise<string | null> {
   const { bridge, store, logger } = deps;
+  const before = store.getState().config.qasidah?.added;
+  const at = Array.isArray(before) ? before.findIndex((r) => typeof r === "object" && r !== null && r.id === record.id) : -1;
   const result = await store.update((c) => {
-    const list = Array.isArray(c.qasidah?.added) ? c.qasidah.added : [];
-    c.qasidah = { ...c.qasidah, added: list.filter((r) => !(typeof r === "object" && r !== null && r.id === record.id)) };
+    c.qasidah = { ...c.qasidah, added: withoutId(c.qasidah?.added, record.id) as AddedQasidahRecord[] };
   });
-  if (!result.ok) return logger.report("QASIDAH-REMOVE", { node: record.id });
+  if (!result.ok) {
+    if (result.code !== "CONFIG-NEWER" && at >= 0) {
+      await store.update((c) => {
+        const list = Array.isArray(c.qasidah?.added) ? [...c.qasidah.added] : [];
+        if (!list.some((r) => typeof r === "object" && r !== null && r.id === record.id)) list.splice(Math.min(at, list.length), 0, before![at]);
+        c.qasidah = { ...c.qasidah, added: list };
+      });
+    }
+    return logger.report("QASIDAH-REMOVE", { cause: result.code, node: record.id });
+  }
   try {
     await bridge.qasidahPdfRemove(record.file);
   } catch (e) {

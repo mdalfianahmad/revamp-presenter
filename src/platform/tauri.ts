@@ -121,7 +121,7 @@ export function createTauriHostBridge(): HostBridge {
     // Session 17: the bundled Qasidah PDF from the installer's resources (`src-tauri/src/bundled_pdf.rs`).
     readPackagedPdf: async (source: BundledPdfSource) => new Uint8Array(await invoke<ArrayBuffer>("bundled_pdf_read", { source })),
     // Session 20: qasidahs added in the app, in the slide PDF store (`src-tauri/src/pdf_store.rs`).
-    qasidahPdfAdd: (bytes: Uint8Array) => invoke<PdfSaved>("qasidah_pdf_add", bytes),
+    qasidahPdfAdd: (bytes: Uint8Array, taken: string[]) => invoke<PdfSaved>("qasidah_pdf_add", bytes, { headers: { "x-qasidah-taken": taken.join(",") } }),
     qasidahPdfRemove: (file: string) => invoke<void>("qasidah_pdf_remove", { file }),
   });
 }

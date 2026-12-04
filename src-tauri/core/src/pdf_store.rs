@@ -134,17 +134,18 @@ impl PdfStore {
             return Err(PdfError::Invalid);
         }
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
-        let name = self.copy_new(slot, bytes, keep)?;
+        let name = self.copy_new(slot, bytes, keep.as_slice())?;
         self.prune(slot, &name, keep);
         Ok(name)
     }
 
-    /// Copy `bytes` to a new `<prefix>-<n>.pdf` (temporary file, sync, rename); the caller holds the lock.
-    fn copy_new(&self, prefix: &str, bytes: &[u8], keep: Option<&str>) -> Result<String, PdfError> {
+    /// Copy `bytes` to a new `<prefix>-<n>.pdf` (temporary file, sync, rename), a name no file and no
+    /// name in `taken` has; the caller holds the lock.
+    fn copy_new(&self, prefix: &str, bytes: &[u8], taken: &[&str]) -> Result<String, PdfError> {
         let io = |e: io::Error| PdfError::Io(e.to_string());
         fs::create_dir_all(&self.dir).map_err(io)?;
         let mut n = 1u64;
-        while self.dir.join(format!("{prefix}-{n}.pdf")).exists() || (keep == Some(&format!("{prefix}-{n}.pdf"))) {
+        while self.dir.join(format!("{prefix}-{n}.pdf")).exists() || taken.contains(&format!("{prefix}-{n}.pdf").as_str()) {
             n += 1;
         }
         let name = format!("{prefix}-{n}.pdf");
@@ -177,6 +178,12 @@ impl PdfStore {
     /// Session 20: copy an added qasidah's PDF under a new name and return that name once the copy
     /// is complete. No other stored file is touched, except leftover temporary added copies.
     pub fn save_added(&self, bytes: &[u8]) -> Result<String, PdfError> {
+        self.save_added_avoiding(bytes, &[])
+    }
+
+    /// Session 20 fix: as `save_added`, and never under a name in `taken` (the names the app's records
+    /// hold, even when a record's file is missing), so a new copy never takes an existing record's id.
+    pub fn save_added_avoiding(&self, bytes: &[u8], taken: &[&str]) -> Result<String, PdfError> {
         if !is_pdf_header(bytes) {
             return Err(PdfError::Invalid);
         }
@@ -190,7 +197,7 @@ impl PdfStore {
                 }
             }
         }
-        self.copy_new(ADDED_PREFIX, bytes, None).inspect_err(|_| {
+        self.copy_new(ADDED_PREFIX, bytes, taken).inspect_err(|_| {
             // A copy that failed (not a killed process) leaves no partial file behind.
             if let Ok(entries) = fs::read_dir(&self.dir) {
                 for entry in entries.flatten() {
@@ -377,6 +384,26 @@ mod tests {
             want.sort();
             assert_eq!(names_in(&dir), want);
         }
+    }
+
+    // No PRD criterion: Alfian's request, 5 December 2026: add a qasidah from a PDF (US-016-AC2 machinery)
+    #[test]
+    fn s20_a_new_added_copy_never_takes_a_name_a_record_holds_even_when_its_file_is_missing() {
+        // US-016-AC2
+        let dir = temp_dir("added-taken");
+        let store = PdfStore::new(dir.clone());
+        // Records hold qasidah-1 and qasidah-2, but qasidah-1's file is missing: the copy is qasidah-3.
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("qasidah-2.pdf"), pdf("two")).unwrap();
+        let next = store.save_added_avoiding(&pdf("new"), &["qasidah-1.pdf", "qasidah-2.pdf"]).unwrap();
+        assert_eq!(next, "qasidah-3.pdf");
+        // A gap a record holds is skipped, a free one is used.
+        let gap = store.save_added_avoiding(&pdf("gap"), &["qasidah-1.pdf", "qasidah-2.pdf", "qasidah-3.pdf", "qasidah-4.pdf"]).unwrap();
+        assert_eq!(gap, "qasidah-5.pdf");
+        assert_eq!(store.save_added_avoiding(&pdf("free"), &["qasidah-2.pdf"]).unwrap(), "qasidah-1.pdf");
+        // Names that are not added names change nothing.
+        assert_eq!(store.save_added_avoiding(&pdf("x"), &["remind-6.pdf", "../qasidah-6.pdf", ""]).unwrap(), "qasidah-4.pdf");
+        assert_eq!(store.read(&next).unwrap(), pdf("new"));
     }
 
     // No PRD criterion: Alfian's request, 5 December 2026: remove an added qasidah

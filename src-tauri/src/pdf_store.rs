@@ -60,7 +60,9 @@ pub fn qasidah_pdf_add<R: Runtime>(webview: Webview<R>, store: State<'_, PdfStor
     let InvokeBody::Raw(bytes) = request.body() else {
         return Err("PDF-SAVE: the file must be sent as raw bytes".into());
     };
-    let file = store.save_added(bytes).map_err(|e| e.to_string())?;
+    // The files the app's records name (comma separated), never reused even when one is missing.
+    let taken: Vec<&str> = header(&request, "x-qasidah-taken").split(',').filter(|n| !n.is_empty()).collect();
+    let file = store.save_added_avoiding(bytes, &taken).map_err(|e| e.to_string())?;
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     Ok(json!({ "file": file, "picked": iso_utc(now) }))
 }

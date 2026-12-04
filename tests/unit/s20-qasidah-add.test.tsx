@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react
 import { ShellApp } from "../../src/app/shell/ShellApp";
 import type { AppConfig } from "../../src/config/schema";
 import { createMemoryBridge, type MemoryBridge } from "../../src/platform/memory";
-import { isLiveContent } from "../../src/presenting/validate";
+import { isLiveContent, parseAudienceView } from "../../src/presenting/validate";
 import index from "../../src/qasidah/qasidah-index.json";
 import { QASIDAH_PDF } from "../../src/qasidah/source";
 import { QASIDAH_STRINGS as S } from "../../src/qasidah/strings";
@@ -195,6 +195,39 @@ describe(`${NAME}`, () => {
     expect(tiles()).toHaveLength(entries.length);
   });
 
+  test(`${NAME}: a PDF that cannot be read from the picker ends the busy state and shows QASIDAH-ADD; nothing is copied or recorded`, async () => {
+    const mem = memory();
+    await mount(mem);
+    const before = mem.files()["config.json"];
+    await fill(BURDAH, "Unreadable");
+    const input = q<HTMLInputElement>("[data-qasidah-add-file]")!;
+    const f = new File([BURDAH.bytes as Uint8Array<ArrayBuffer>], BURDAH.name, { type: "application/pdf" });
+    Object.defineProperty(f, "arrayBuffer", { value: () => Promise.reject(new Error("NotReadableError: the file could not be read")) });
+    await act(async () => void fireEvent.change(input, { target: { files: [f] } }));
+    await act(async () => void fireEvent.click(submit()));
+    await waitFor(() => expect(q("[data-qasidah-add-error]")?.textContent).toBe("The PDF could not be copied, so no qasidah was added. Code QASIDAH-ADD."));
+    expect(submit().textContent).toBe(S.addSubmit);
+    expect(submit().disabled).toBe(false);
+    expect(mem.mutations).not.toContain("qasidahPdfAdd");
+    expect(mem.files()["config.json"]).toBe(before);
+    expect(mem.pdfFiles()).toEqual({});
+    expect(mem.logLines().some((l) => l.includes("QASIDAH-ADD"))).toBe(true);
+  });
+
+  test(`${NAME}: US-016-AC2: when the record cannot be saved (CONFIG-SAVE) the add is not reported as done: QASIDAH-ADD shows, the copy is deleted and nothing is listed`, async () => {
+    const mem = memory();
+    await mount(mem);
+    mem.killNextWriteAfterTemp();
+    await add(BURDAH, "Not saved");
+    await waitFor(() => expect(q("[data-qasidah-add-error]")?.textContent).toBe("The PDF could not be copied, so no qasidah was added. Code QASIDAH-ADD."));
+    // The form stays open (no success), nothing is listed, no record on disk, no copy left.
+    expect(q("[data-qasidah-add-form]")).not.toBeNull();
+    expect(tiles()).toHaveLength(entries.length);
+    await waitFor(() => expect(mem.pdfFiles()).toEqual({}));
+    expect(addedOf(mem)).toEqual([]);
+    expect(mem.mutations).toContain("qasidahPdfRemove");
+  });
+
   test(`${NAME}: the add is refused without a name (empty or only spaces) or without a file: nothing is copied or recorded`, async () => {
     const mem = memory();
     await mount(mem);
@@ -253,6 +286,36 @@ describe(`${NAME}`, () => {
     expect(order.slice(-2)).toEqual(["configSave", "qasidahPdfRemove"]);
   });
 
+  test(`${NAME}: when Remove cannot save the config (CONFIG-SAVE), QASIDAH-REMOVE shows, the qasidah stays listed and its file is kept`, async () => {
+    const a: Added = { id: "added:qasidah-1", file: "qasidah-1.pdf", transliteration: "One", arabic: null, originalName: "one.pdf", added: "2026-12-01T09:00:00.000Z" };
+    const b: Added = { ...a, id: "added:qasidah-2", file: "qasidah-2.pdf", transliteration: "Two", originalName: "two.pdf" };
+    const mem = memory({ edit: withAdded([a, b]), pdfFiles: { [a.file]: fakePdf(2), [b.file]: fakePdf(3) } });
+    await mount(mem);
+    mem.killNextWriteAfterTemp();
+    fireEvent.click(q(`[data-qasidah-remove="${a.id}"]`)!);
+    await act(async () => void fireEvent.click(q("[data-qasidah-remove-yes]")!));
+    await waitFor(() => expect(q("[data-qasidah-remove-error]")?.textContent).toBe("The qasidah could not be removed. Code QASIDAH-REMOVE."));
+    // Restored in place (same order), its file kept, its record still on disk.
+    expect(tiles().slice(entries.length)).toEqual([a.id, b.id]);
+    expect(Object.keys(mem.pdfFiles()).sort()).toEqual(["qasidah-1.pdf", "qasidah-2.pdf"]);
+    expect(mem.mutations).not.toContain("qasidahPdfRemove");
+    await waitFor(() => expect(addedOf(mem).map((x) => x.id)).toEqual([a.id, b.id]));
+  });
+
+  test(`${NAME}: a new copy never takes the id of a record whose file is missing`, async () => {
+    const gone: Added = { id: "added:qasidah-1", file: "qasidah-1.pdf", transliteration: "Gone", arabic: null, originalName: "gone.pdf", added: "2026-12-01T09:00:00.000Z" };
+    const mem = memory({ edit: withAdded([gone]) });
+    await mount(mem);
+    await add(BURDAH, "New one");
+    await waitFor(() => expect(addedOf(mem)).toHaveLength(2));
+    expect(addedOf(mem).map((r) => [r.id, r.file])).toEqual([
+      ["added:qasidah-1", "qasidah-1.pdf"],
+      ["added:qasidah-2", "qasidah-2.pdf"],
+    ]);
+    expect(Object.keys(mem.pdfFiles())).toEqual(["qasidah-2.pdf"]);
+    expect(tiles().slice(entries.length)).toEqual(["added:qasidah-1", "added:qasidah-2"]);
+  });
+
   test(`${NAME}: an added qasidah whose copy is missing shows QASIDAH-FILE in the slide view and offers no Send`, async () => {
     const a: Added = { id: "added:qasidah-1", file: "qasidah-1.pdf", transliteration: "Gone", arabic: null, originalName: "gone.pdf", added: "2026-12-01T09:00:00.000Z" };
     await mount(memory({ edit: withAdded([a]) }));
@@ -283,6 +346,37 @@ describe(`${NAME}`, () => {
       { ...ok.payload, pages: pages.slice(0, 1) },
     ]) {
       expect(isLiveContent({ ...ok, payload }), JSON.stringify(payload)).toBe(false);
+    }
+  });
+
+  test(`${NAME}: US-017-AC3: the added id must be the id the store makes (added:qasidah-<n>); any other string is refused by the host (Send) and by the audience`, () => {
+    const pages = ["data:image/jpeg;base64,AA"];
+    const live = (added: string) => ({ kind: "pdf", title: "T", payload: { added, pageCount: 1, page: 1, pages } });
+    const audience = (added: string) => parseAudienceView({ audience: "live", live: live(added), keyboard: "on", idleScreen: "revamp" }, "revamp");
+    for (const good of ["added:qasidah-1", "added:qasidah-42", "added:qasidah-123456789012"]) {
+      expect(isLiveContent(live(good)), good).toBe(true);
+      expect(audience(good), good).not.toBeNull();
+    }
+    for (const bad of [
+      "../x",
+      "added:../x",
+      "qasidah-1.pdf/..",
+      "added:qasidah-1.pdf/..",
+      "added:qasidah-1.pdf",
+      "qasidah-1",
+      "added:qasidah-",
+      "added:qasidah-x",
+      "added:qasidah-1234567890123",
+      "added:remind-1",
+      " added:qasidah-1",
+      "added:qasidah-1 ",
+      "added: qasidah-1",
+      "added:qasidah-1\n",
+      "",
+      " ",
+    ]) {
+      expect(isLiveContent(live(bad)), JSON.stringify(bad)).toBe(false);
+      expect(audience(bad), JSON.stringify(bad)).toBeNull();
     }
   });
 });

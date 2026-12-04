@@ -48,17 +48,18 @@ function Names({ arabic, transliteration }: { arabic: string | null; translitera
   );
 }
 
-function AddedTile({ record }: { record: AddedQasidahRecord }) {
+function AddedTile({ record, onRemoveError }: { record: AddedQasidahRecord; onRemoveError(message: string | null): void }) {
   const nav = useNav();
   const bridge = useHostBridge();
   const store = useConfigStore();
   const logger = useLogger();
   const { readOnly } = useConfigState();
   const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // The error is shown by the view: a failed Remove takes the tile away and puts it back.
   const remove = async () => {
     setConfirming(false);
-    setError(await removeQasidah({ bridge, store, logger }, record));
+    onRemoveError(null);
+    onRemoveError(await removeQasidah({ bridge, store, logger }, record));
   };
   return (
     <div className="qasidah-tile-wrap">
@@ -90,11 +91,6 @@ function AddedTile({ record }: { record: AddedQasidahRecord }) {
           {S.remove}
         </button>
       )}
-      {error && (
-        <p role="alert" className="qasidah-add__error">
-          {error}
-        </p>
-      )}
     </div>
   );
 }
@@ -104,6 +100,7 @@ export function QasidahView() {
   const { config, readOnly } = useConfigState();
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const title = railEntryLabel("qasidah", config) ?? "";
   const bundled = QASIDAHS.filter((q) => matchesQuery(q, query));
   const added = addedQasidahs(config).filter((r) => matchesQuery(r, query));
@@ -132,6 +129,11 @@ export function QasidahView() {
         </div>
       </div>
       {adding && <AddQasidah onClose={() => setAdding(false)} />}
+      {removeError && (
+        <p role="alert" className="qasidah-add__error" data-qasidah-remove-error>
+          {removeError}
+        </p>
+      )}
       <div className="qasidah-grid" role="group" aria-label={S.grid} data-qasidah-grid>
         {bundled.map((q) => (
           <button
@@ -146,7 +148,7 @@ export function QasidahView() {
           </button>
         ))}
         {added.map((r) => (
-          <AddedTile key={r.id} record={r} />
+          <AddedTile key={r.id} record={r} onRemoveError={setRemoveError} />
         ))}
       </div>
       {bundled.length + added.length === 0 && (

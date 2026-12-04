@@ -58,6 +58,21 @@ test(`${ADD}: a PDF added through the form is listed after the bundled qasidahs,
   await expect(tile.locator("[data-qasidah-tag]")).toBeVisible();
   expect(await tile.locator("[data-qasidah-arabic]").textContent()).toBe("قَصِيدَة");
 
+  // The added qasidah is searched too: a query only a bundled qasidah matches hides it, and so does
+  // a query that matches nothing (the no-match message shows); a query it matches keeps it.
+  const field = page.locator("[data-qasidah-search]");
+  await field.fill("taqwallah");
+  await expect(page.locator("[data-qasidah-id]")).toHaveCount(1);
+  await expect(tile).toHaveCount(0);
+  await field.fill("zzzz");
+  await expect(tile).toHaveCount(0);
+  await expect(page.locator("[data-qasidah-id]")).toHaveCount(0);
+  await expect(page.locator("[data-qasidah-no-match]")).toBeVisible();
+  await field.fill("fixture");
+  expect(await ids(page)).toEqual(["added:qasidah-1"]);
+  await field.fill("");
+  await expect(page.locator("[data-qasidah-id]")).toHaveCount(index.entries.length + 1);
+
   await tile.click();
   await expect(page.locator('[data-pdf-state="ready"]')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator("[data-slide-counter]")).toHaveText("1 / 1");

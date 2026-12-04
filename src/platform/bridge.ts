@@ -235,8 +235,9 @@ export interface HostBridge extends AudienceBridge {
    * through a temporary file and a rename; no other stored file is touched. Answers once the copy is
    * complete (the caller records the qasidah only then); read it back with `pdfRead`. Rejects with
    * `PDF-INVALID` when the bytes are not a PDF and `PDF-SAVE` when the copy fails, leaving no file.
+   * The new name is never one in `taken` (the files the app's records name, even when one is missing).
    */
-  qasidahPdfAdd(bytes: Uint8Array): Promise<PdfSaved>;
+  qasidahPdfAdd(bytes: Uint8Array, taken: string[]): Promise<PdfSaved>;
   /**
    * Session 20: delete an added qasidah's copy (`qasidah-<n>.pdf` names only; one already gone is
    * not an error). Rejects with `PDF-MISSING` for any other name and `PDF-SAVE` when it cannot delete.

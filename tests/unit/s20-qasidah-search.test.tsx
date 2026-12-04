@@ -160,6 +160,16 @@ describe(`${NAME}: the field on the Qasidah view`, () => {
     expect(tile.querySelector("[data-qasidah-arabic]")!.textContent).toBe(ADDED.arabic);
     search("صلاة على النبي");
     expect(shownIds()).toEqual([ADDED.id]);
+    // A query that only a bundled qasidah matches hides the added one.
+    search("taqwallah");
+    expect(shownIds().length).toBeGreaterThan(0);
+    expect(shownIds()).not.toContain(ADDED.id);
+    expect(document.querySelector(`[data-qasidah-id="${ADDED.id}"]`)).toBeNull();
+    // A query that matches nothing hides it too, and the no-match message shows.
+    search("zzzz no such qasidah");
+    expect(shownIds()).toEqual([]);
+    expect(document.querySelector(`[data-qasidah-id="${ADDED.id}"]`)).toBeNull();
+    expect(document.querySelector("[data-qasidah-no-match]")?.textContent).toBe(QASIDAH_STRINGS.noMatch);
   });
 
   test(`${NAME}: typing in the field never reaches the presenting keys; with the field unfocused they still drive the live qasidah`, async () => {
