@@ -45,7 +45,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "CONTENT FROM PUBLICKEY.PEM",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE4RTU3MDU0MjI3RTVDOTYKUldTV1hINGlWSERscU4yZ1lneTZxcm9HZE1oekJrWUVBZ0doU2NHLzZQODl0azRxd1BhUUFUWEUK",
       "endpoints": [
         "https://github.com/mdalfianahmad/revamp-presenter/releases/latest/download/latest.json"
       ],
