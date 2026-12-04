@@ -5,7 +5,7 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow, Window } from "@tauri-apps/api/window";
 import type { SunnahEvent, SunnahSurfaceSpec, SurfaceBounds, WindowCapture } from "./bridge";
 import type { AudienceBridge, AudienceViewport, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot } from "./bridge";
-import type { UpdateInfo, UpdateProgress } from "./bridge";
+import type { UpdateInfo, UpdateProgress, WheelIntent } from "./bridge";
 import { fetchBundled } from "./bundled";
 
 /** Session 9: must equal `QUIT_REQUESTED_EVENT` in `src-tauri/src/lifecycle.rs`. */
@@ -13,6 +13,9 @@ export const QUIT_REQUESTED_EVENT = "lifecycle://quit-requested";
 
 /** Must equal `PRESENTING_EVENT` in `src-tauri/src/lib.rs`. */
 export const PRESENTING_EVENT = "presenting://state";
+
+/** Session 16: must equal `AUDIENCE_WHEEL_EVENT` in `src-tauri/src/audience_wheel.rs`. */
+export const AUDIENCE_WHEEL_EVENT = "audience://wheel";
 
 /** Must equal `AUDIENCE_CLOSED_EVENT` in `src-tauri/src/windows.rs`. */
 export const AUDIENCE_CLOSED_EVENT = "audience://closed-by-user";
@@ -41,6 +44,7 @@ export function createTauriAudienceBridge(): AudienceBridge {
     requestPresenting: () => invoke<PresentingSnapshot | null>("presenting_get"),
     onPresenting: (listener: (s: PresentingSnapshot) => void) =>
       listen<PresentingSnapshot>(PRESENTING_EVENT, (e) => listener(e.payload)),
+    sendWheel: (intent: WheelIntent) => invoke<void>("audience_wheel", { intent }),
   });
 }
 
@@ -111,6 +115,7 @@ export function createTauriHostBridge(): HostBridge {
       return invoke<void>("update_install", { onProgress: channel });
     },
     onQuitRequested: (listener: () => void) => listen<null>(QUIT_REQUESTED_EVENT, () => listener()),
+    onAudienceWheel: (listener: (intent: WheelIntent) => void) => listen<WheelIntent>(AUDIENCE_WHEEL_EVENT, (e) => listener(e.payload)),
     appQuit: () => invoke<void>("app_quit"),
   });
 }

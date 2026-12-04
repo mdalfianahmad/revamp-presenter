@@ -4,7 +4,7 @@
  */
 import type { AudienceBridge, AudienceViewport, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot, Unsubscribe } from "./bridge";
 import type { SunnahEvent, SunnahSurfaceSpec, SurfaceBounds, WindowCapture } from "./bridge";
-import type { UpdateInfo, UpdateProgress } from "./bridge";
+import type { UpdateInfo, UpdateProgress, WheelIntent } from "./bridge";
 import { version as packageVersion } from "../../package.json";
 import { fetchBundled, isHttpsLink } from "./bundled";
 import { isAllowedNavigation, isAllowedUrl } from "../sunnah/hosts";
@@ -228,6 +228,8 @@ export interface MemoryBridge {
   updateInstalls(): string[];
   /** Session 9: how many times the app quit (`appQuit`, or a host close while idle). */
   appQuits(): number;
+  /** Session 16: the wheel intents the audience page passed on (`sendWheel`), in order. Not a mutation: they change no state. */
+  audienceWheels(): WheelIntent[];
   /**
    * Session 9 test control: the person closes the host window. As the native side does: while
    * the audience is idle the app quits (`quit`); while live or black the window stays open and
@@ -376,12 +378,21 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
     return global && Object.prototype.hasOwnProperty.call(global, url) ? global[url] : undefined;
   };
 
+  // Session 16: wheel intents from the audience page reach the host's listeners, as the native
+  // side does: a copy of a well-formed intent only, and no state change.
+  const wheels: WheelIntent[] = [];
+  const wheelListeners = new Set<(intent: WheelIntent) => void>();
   const audience: AudienceBridge = Object.freeze({
     kind: "memory" as const,
     requestPresenting: async () => copy(state),
     onPresenting: async (listener: (s: PresentingSnapshot) => void): Promise<Unsubscribe> => {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    sendWheel: async (intent: WheelIntent) => {
+      const sent = { deltaY: intent.deltaY, deltaMode: intent.deltaMode };
+      wheels.push(sent);
+      for (const l of [...wheelListeners]) l({ ...sent });
     },
   });
 
@@ -677,6 +688,10 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       quits++;
       audienceWindow = null;
     },
+    onAudienceWheel: async (listener: (intent: WheelIntent) => void): Promise<Unsubscribe> => {
+      wheelListeners.add(listener);
+      return () => wheelListeners.delete(listener);
+    },
   });
 
   return {
@@ -776,6 +791,7 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
     },
     updateInstalls: () => [...installed],
     appQuits: () => quits,
+    audienceWheels: () => wheels.map((w) => ({ ...w })),
     requestHostClose: () => {
       if (presentingMode() === "idle") {
         quits++;

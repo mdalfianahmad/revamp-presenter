@@ -1,11 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "audience",
-  "description": "Audience window: renders the state it is given. Read-only: no permission here may change presenting state (US-001-AC3).",
+  "description": "Audience window: renders the state it is given. Read-only: no permission here may change presenting state (US-001-AC3). Its one exception: allow-audience-wheel forwards a wheel intent to the host, whose reducer decides.",
   "windows": ["audience"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
-    "allow-presenting-get"
+    "allow-presenting-get",
+    "allow-audience-wheel"
   ]
 }

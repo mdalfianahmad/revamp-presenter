@@ -20,6 +20,7 @@ import { PAGE_STEP_VIEWPORTS, SCROLL_FRACTION, WHEEL } from "./limits";
 import type { TextMetrics } from "./metrics";
 import { presentingReducer } from "./reducer";
 import type { PresentingState } from "./types";
+import { isPresentingState } from "./validate";
 
 /** `WheelEvent.deltaMode` values (DOM spec). */
 const DOM_DELTA_LINE = 1;
@@ -50,6 +51,22 @@ export function wheelStep(state: PresentingState, viewports: number, metrics: Te
   if (next === state || next.live?.kind !== "text") return { next, more: false };
   const at = next.live.payload.scroll;
   return { next, more: viewports > 0 ? at < SCROLL_FRACTION.max : at > SCROLL_FRACTION.min };
+}
+
+/**
+ * The audience window passes a wheel on to the host only while text is live or black (PRD
+ * US-001-AC3, its exception). It decides nothing else: the host routes the intent as its own wheel.
+ */
+export function audienceForwardsWheel(view: unknown): boolean {
+  if (!isPresentingState(view)) return false;
+  return view.audience !== "idle" && view.live?.kind === "text";
+}
+
+/** A well-formed wheel intent: a finite vertical delta and a DOM delta mode (0, 1 or 2). */
+export function isWheelIntent(v: unknown): v is { deltaY: number; deltaMode: number } {
+  if (typeof v !== "object" || v === null) return false;
+  const { deltaY, deltaMode } = v as { deltaY?: unknown; deltaMode?: unknown };
+  return typeof deltaY === "number" && Number.isFinite(deltaY) && (deltaMode === 0 || deltaMode === DOM_DELTA_LINE || deltaMode === DOM_DELTA_PAGE);
 }
 
 export interface WheelDriver {

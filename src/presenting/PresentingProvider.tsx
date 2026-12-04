@@ -15,7 +15,7 @@ import { HostKeysContext, isTextField, routeKey, type HostKeyHandler, type HostK
 import { HOST_MIN_WINDOW } from "./limits";
 import { measureLiveText } from "./metrics";
 import { audienceCanExist, useSecondDisplay } from "./screen";
-import { createWheelDriver, routeWheel, wheelStep, wheelViewports, type WheelDriver } from "./wheel";
+import { createWheelDriver, isWheelIntent, routeWheel, wheelStep, wheelViewports, type WheelDriver } from "./wheel";
 import type { AudienceView, LiveContent, PresentingState } from "./types";
 
 export interface PresentingApi {
@@ -201,6 +201,25 @@ export function PresentingProvider({ children }: { children: ReactNode }) {
     driver.push(wheelViewports(e));
     return true;
   }, []);
+
+  // Wheel intents the audience window passes on (US-001-AC3, its exception) go to the same driver.
+  useEffect(() => {
+    let active = true;
+    let stop: (() => void) | undefined;
+    bridge
+      .onAudienceWheel((intent) => {
+        if (active && isWheelIntent(intent)) wheel(intent);
+      })
+      .then((unsubscribe) => {
+        if (active) stop = unsubscribe;
+        else unsubscribe();
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, [bridge, wheel]);
 
   const view = useMemo<AudienceView>(() => ({ ...state, idleScreen }), [state, idleScreen]);
   const api = useMemo<PresentingApi>(

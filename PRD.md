@@ -414,7 +414,7 @@ As the host, I want the app to open a host window and an audience window, so tha
 
 - `US-001-AC1` — On start, the app creates a host window titled "Revamp Presenter" showing Home.
 - `US-001-AC2` — The audience page, loaded with no presenting state, renders the idle screen and no host UI element (no rail, top bar, buttons or text inputs).
-- `US-001-AC3` — The audience page exposes no control that changes presenting state; a test that dispatches clicks and key presses at the audience page leaves presenting state unchanged.
+- `US-001-AC3` — The audience page exposes no control that changes presenting state; a test that dispatches clicks and key presses at the audience page leaves presenting state unchanged. One exception: mouse or trackpad wheel input over the audience window while a `text` item is live (or black) is forwarded to the host as a wheel intent, and the host's presenting reducer decides, by the same rules as the wheel in the host window (keyboard `on`, live or black, `text` only); the audience page itself changes nothing and forwards no other input.
 - `US-001-AC4` — When the audience page is created or reloaded while `audience` is `live`, it renders the current live content within one state request, without the host pressing Send again.
 - `US-001-AC5` — `[manual]` On macOS, launching the built app shows both windows. Alfian, after session 1.
 - `US-001-AC6` — `[manual]` On Windows, launching the installed app shows both windows. Alfian, after the first Windows build.
