@@ -3,7 +3,7 @@
 Regenerate after every merge with:
 `python3 scripts/coverage_check.py PRD.md tests src src-tauri`
 
-Checksum as of 4 December 2026: 267 of 288 criteria covered (after session 15). The 21 uncovered are all `[manual]` and are tracked in `docs/MANUAL-CHECKS.md`, not here.
+Checksum as of 4 December 2026: 267 of 288 criteria covered (after session 16). The 21 uncovered are all `[manual]` and are tracked in `docs/MANUAL-CHECKS.md`, not here.
 
 | Session | PR | Merged | Criteria closed | Open |
 |---|---|---|---|---|
@@ -22,3 +22,4 @@ Checksum as of 4 December 2026: 267 of 288 criteria covered (after session 15). 
 | 13 | [#14](https://github.com/mdalfianahmad/revamp-presenter/pull/14) | 2026-12-04 | 0 new: logo white boxes blended into the cream (CSS multiply), live preview 112×63 → 208×117 while live, post-build-point owner requests | none |
 | 14 | [#15](https://github.com/mdalfianahmad/revamp-presenter/pull/15) | 2026-12-04 | 0 new: live preview in its own collapsible panel while live (448×252 at 1280×800), owner request | none |
 | 15 | [#16](https://github.com/mdalfianahmad/revamp-presenter/pull/16) | 2026-12-04 | 0 new: US-024 basmalah test split per surah (ruling E2) to fix CI timeouts; main green again | none |
+| 16 | [#17](https://github.com/mdalfianahmad/revamp-presenter/pull/17) | 2026-12-04 | 0 new: text pages centred (CSS only), wheel scrolling for live text (live preview and audience window, US-001-AC3 amended with Alfian's approval), item 9 seeded `auto`, US-032-AC2 reworded (Alfian's approval); owner requests | manual: real trackpad/mouse wheel on macOS and Windows, wheel on the real audience window |

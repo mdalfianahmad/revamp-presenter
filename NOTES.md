@@ -789,3 +789,17 @@ Fix for main red (US-024 timeout). Review: MERGE. NON-BLOCKING findings accepted
 - S15 · PR #16 · Splitting one test into `test.each` cases with `beforeAll` setup goes beyond ruling E2's wording (waits only); per-surah assertions are unchanged line for line. Alfian to accept this reading of E2.
 - S15 · PR #16 · `sharedQuranShell` in `tests/unit/us-024-basmalah.test.tsx:26-42` copies `renderQuranShell` by hand; can drift. Cases now depend on one mounted shell in order (no shuffle configured).
 - S15 · PR #16 · PR description gate item 10 not filled in; footer differs from the required attribution line.
+
+## Accepted review findings, session 16 (orchestrator, 4 December 2026)
+First review: DO NOT MERGE (wheel driver kept input past the end and swallowed reverse input; test hid it). One recovery round fixed it and added Alfian's audience-window wheel. Second review: MERGE, no blocking.
+- S16 · PR #17 · `src/presenting/wheel.ts:111`: the drop-at-end half of the fix is not tested on its own (the direction-change half is); without it only `data-wheel-busy` stays true longer.
+- S16 · PR #17 · Audience-window wheel tests are named "No PRD criterion" although US-001-AC3 now covers them; coverage holds through the Rust `us_001_ac3_*` tests.
+- S16 · PR #17 · No test pins the audience capability to an exact permission list (`tests/repo/us-001-audience-readonly.test.ts:22` blocks patterns only). Today it adds exactly `allow-audience-wheel`.
+- S16 · PR #17 · `wheelBusy` / `data-wheel-busy` is a test hook in production and re-renders `usePresenting` consumers per wheel burst.
+- S16 · PR #17 · The audience bundle now imports `src/presenting/wheel.ts` (pure, no state change).
+- S16 · PR #17 · `src/platform/bridge.ts` doc line and `src/platform/index.ts` `ProbeWindow` type edited in place (extension point is append-only); named in the PR.
+- S16 · PR #17 · The contract test covers a non-passive element wheel listener, not the passive `window` listener the audience uses.
+- S16 · PR #17 · PR footer differs from the required attribution line.
+
+## Working with Alfian (orchestrator, 4 December 2026)
+- Alfian · 4 December 2026 · PREFERENCE: when he must do something himself, give terminal commands (e.g. `gh secret set`, `gh api`), not browser click-paths. Never ask him to paste or upload private keys or passwords; give a command that sends them straight from his machine to GitHub.
