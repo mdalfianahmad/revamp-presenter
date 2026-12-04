@@ -160,6 +160,8 @@ Forks a session decided without asking (PRD 9.5). One line each: session, decisi
 
 - Orchestrator · 4 December 2026 · macOS build ad-hoc signed (Alfian's request): `build-macos.yml` sets `APPLE_SIGNING_IDENTITY: "-"` on the build step and checks `Signature=adhoc` with codesign before upload. Reason: the unsigned build showed "damaged and can't be opened" on Apple Silicon with no Open Anyway. No Apple account, secret or notarization. Test: `tests/repo/us-006-workflows.test.ts` "macOS build: ..." (no PRD criterion). Reverse: remove the env line and the check step.
 
+- Orchestrator · 4 December 2026 · US-032-AC2 says "The preview in the top bar renders the audience state at 16:9". Since PR #15 (Alfian's request for a larger live preview), while live and expanded the preview is in a docked side panel, not the top bar; collapsed or idle it is in the top bar. The PRD wording needs Alfian's update (or a ruling) to match. Reverse: collapse by default.
+
 ## Sandbox facts
 What the cloud sandbox could and could not do (browsers, Rust build, network). Session 1 fills this in.
 
@@ -730,3 +732,12 @@ Post-build-point owner requests (logo white boxes, bigger live preview). Review:
 - S13 · PR #14 · The live preview (y 4–123) reaches into the control bar strip while staying inside the top bar (US-032-AC2). Alfian to accept knowingly.
 - S13 · PR #14 · The 260 px reserved for the preview shortens the live title to about 97 px at 1024×600.
 - S13 · PR #14 · PR footer differs from the required attribution line.
+
+## Accepted review findings, session 14 (orchestrator, 4 December 2026)
+Owner request (larger live preview panel). Review: MERGE. NON-BLOCKING findings accepted:
+- S14 · PR #15 · US-032-AC2 wording ("preview in the top bar") no longer matches the default live layout; recorded under Decisions for Alfian.
+- S14 · PR #15 · `tests/browser/us-032-live-preview.spec.ts:101` derives the black size from `livePanelPreviewSize(1280)` (source-computed); its title (line 69) and header comment (line 7) still say 208x117 / top bar. The new spec pins 448×252.
+- S14 · PR #15 · `LIVE_PANEL_PADDING_PX` and `LIVE_PANEL_RULE_PX` in `src/presenting/limits.ts:58-59` duplicate `padding: 14px` and `border-left: 1px` in `src/host/preview/preview.css:10`; they can drift.
+- S14 · PR #15 · `tests/browser/us-032-live-panel.spec.ts:164` comment is misleading (the clicked toggle is already removed when ArrowRight is pressed); keyboard works with the panel open per existing US-030 tests.
+- S14 · PR #15 · PR footer differs from the required attribution line.
+- S14 · PR #15 · Session amended and force-pushed its own branch once to keep one story commit.

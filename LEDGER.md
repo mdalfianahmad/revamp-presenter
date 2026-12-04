@@ -3,7 +3,7 @@
 Regenerate after every merge with:
 `python3 scripts/coverage_check.py PRD.md tests src src-tauri`
 
-Checksum as of 4 December 2026: 267 of 288 criteria covered (after session 13). The 21 uncovered are all `[manual]` and are tracked in `docs/MANUAL-CHECKS.md`, not here.
+Checksum as of 4 December 2026: 267 of 288 criteria covered (after session 14). The 21 uncovered are all `[manual]` and are tracked in `docs/MANUAL-CHECKS.md`, not here.
 
 | Session | PR | Merged | Criteria closed | Open |
 |---|---|---|---|---|
@@ -20,3 +20,4 @@ Checksum as of 4 December 2026: 267 of 288 criteria covered (after session 13). 
 | 11 | [#11](https://github.com/mdalfianahmad/revamp-presenter/pull/11) | 2026-12-04 | 0 new: US-043-AC5 extended to the audience window (offline slide images), post-build-point fix | none |
 | 12 | [#13](https://github.com/mdalfianahmad/revamp-presenter/pull/13) | 2026-12-04 | 0 new: text-only revamp.sg pages fixed (5 seed links corrected, item 9 seeded text, ruling K), post-build-point fix | none |
 | 13 | [#14](https://github.com/mdalfianahmad/revamp-presenter/pull/14) | 2026-12-04 | 0 new: logo white boxes blended into the cream (CSS multiply), live preview 112×63 → 208×117 while live, post-build-point owner requests | none |
+| 14 | [#15](https://github.com/mdalfianahmad/revamp-presenter/pull/15) | 2026-12-04 | 0 new: live preview in its own collapsible panel while live (448×252 at 1280×800), owner request | none |
