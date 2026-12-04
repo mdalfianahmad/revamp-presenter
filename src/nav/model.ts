@@ -5,7 +5,8 @@
 import { isKnownNode, isMenu, isSurahNumber, SURAH_MIN, type AppConfig, type MenuNode, type Programme, type ResourceNode } from "../config/schema";
 import { NAV_STRINGS } from "./strings";
 
-export type ViewName = "home" | "hub" | "list" | "page" | "quran" | "pdf" | "sunnah" | "settings";
+/** Session 17 adds `resources` and `qasidah` (rail entries from config `rail.entries`). */
+export type ViewName = "home" | "hub" | "list" | "page" | "quran" | "pdf" | "sunnah" | "settings" | "resources" | "qasidah";
 export type NavParams = Record<string, string | number>;
 
 export interface NavEntry {
@@ -13,6 +14,8 @@ export interface NavEntry {
   /** The resource node this entry shows or opens, when it has one. */
   nodeId?: string;
   params?: NavParams;
+  /** Session 17: the label of an entry that is not a config node (a qasidah), from its owning data module. */
+  label?: string;
 }
 
 export interface NavState {
@@ -20,13 +23,15 @@ export interface NavState {
   stack: NavEntry[];
 }
 
-export type RailView = "quran" | "sunnah" | "settings";
+export type RailView = "quran" | "sunnah" | "settings" | "resources" | "qasidah";
 
 export type NavAction =
   | { type: "open"; node: ResourceNode; config: AppConfig }
   | { type: "home" }
   | { type: "back" }
-  | { type: "rail"; target: RailView; config: AppConfig };
+  | { type: "rail"; target: RailView; config: AppConfig }
+  /** Session 17: open an entry that is not a config node (a qasidah's slides) on top of the path. */
+  | { type: "push"; entry: NavEntry };
 
 export const HOME_ENTRY: NavEntry = { view: "home" };
 
@@ -76,6 +81,8 @@ export function navReducer(state: NavState, action: NavAction): NavState {
       return state.stack.length > 1 ? { stack: state.stack.slice(0, -1) } : state;
     case "rail":
       return { stack: [HOME_ENTRY, railEntry(action.target, action.config)] };
+    case "push":
+      return { stack: [...state.stack, action.entry] };
   }
 }
 
@@ -101,7 +108,17 @@ export function flattenTree(root: ResourceNode, depth = 0): { node: ResourceNode
 export function labelFor(entry: NavEntry, config: AppConfig): string {
   if (entry.view === "home") return config.resources.label;
   if (entry.nodeId) return findNode(config.resources, entry.nodeId)?.label ?? NAV_STRINGS.views.missing;
-  return NAV_STRINGS.views[entry.view as RailView] ?? NAV_STRINGS.views.missing;
+  if (entry.label !== undefined) return entry.label;
+  const added = railEntryLabel(entry.view, config);
+  if (added !== undefined) return added;
+  return NAV_STRINGS.views[entry.view as keyof typeof NAV_STRINGS.views] ?? NAV_STRINGS.views.missing;
+}
+
+/** Session 17: the label config `rail.entries` gives a view, if it lists that view. */
+export function railEntryLabel(view: ViewName, config: AppConfig): string | undefined {
+  const entries = Array.isArray(config.rail?.entries) ? config.rail.entries : [];
+  const hit = entries.find((e) => typeof e === "object" && e !== null && e.view === view && typeof e.label === "string");
+  return hit?.label;
 }
 
 /** Programme colour for a hub: the nearest programme on the path from Home to the node. */

@@ -99,3 +99,7 @@ harness = false
 [[test]]
 name = "us_043_audience_offline"
 harness = false
+
+[[test]]
+name = "s17_resources_surface"
+harness = false

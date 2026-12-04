@@ -75,6 +75,12 @@ export interface VerseRef {
   ayah: number;
 }
 
+/** A rail entry added by session 17: the view it opens and its label. */
+export interface RailEntry {
+  view: "resources" | "qasidah";
+  label: string;
+}
+
 export interface AppConfig {
   configVersion: number;
   resources: MenuNode;
@@ -91,6 +97,10 @@ export interface AppConfig {
   };
   pdf: { slots: Partial<Record<PdfSlot, PdfSlotRecord>>; [k: string]: unknown };
   sunnah: { url: string; hideSelectors: string[]; allowedHosts: string[]; [k: string]: unknown };
+  /** Session 17: the revamp.sg resources page, embedded like `sunnah` (Alfian, 4 December 2026). */
+  resourcesSite: { url: string; hideSelectors: string[]; allowedHosts: string[]; [k: string]: unknown };
+  /** Session 17: rail entries below Sunnah, in order, with their labels. Unknown views are not shown. */
+  rail: { entries: RailEntry[]; [k: string]: unknown };
   updates: { checkOnStart: boolean; [k: string]: unknown };
   [extra: string]: unknown;
 }
