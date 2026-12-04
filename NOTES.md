@@ -703,3 +703,11 @@ Post-build-point fix requested by Alfian. First review: DO NOT MERGE (`decide.ts
 - S12 · PR #13 · `tests/unit/us-024-basmalah.test.tsx:21` (US-024-AC1, session 7) renders 112 surahs and timed out at 5 s once on CI; passed on re-run. Needs a follow-up fix (unrelated to this PR).
 - S12 · PR #13 · PR footer was rewritten by the tool chain, not the session.
 - Orchestrator ruling K (seed render mode corrected from live-site evidence; the one restating assertion updated) pending Alfian. Installed apps keep the old links until Settings → Resource links → "Restore default list".
+
+## Accepted review findings, session 13 (orchestrator, 4 December 2026)
+Post-build-point owner requests (logo white boxes, bigger live preview). Review: MERGE. NON-BLOCKING findings accepted:
+- S13 · PR #14 · `tests/browser/us-033-logo-blend.spec.ts:128` (US-007-AC3) and `:139` (US-010-AC3) carry criterion IDs they do not test; coverage count unaffected.
+- S13 · PR #14 · `LIVE_PREVIEW_RESERVE_PX` in `src/presenting/limits.ts:49` repeats the top bar's 28 px padding from `shell.css` as a bare number; `ControlBar.tsx` overrides the bar's right padding inline. They can drift apart.
+- S13 · PR #14 · The live preview (y 4–123) reaches into the control bar strip while staying inside the top bar (US-032-AC2). Alfian to accept knowingly.
+- S13 · PR #14 · The 260 px reserved for the preview shortens the live title to about 97 px at 1024×600.
+- S13 · PR #14 · PR footer differs from the required attribution line.
