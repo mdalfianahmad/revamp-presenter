@@ -16,6 +16,9 @@ const SITE = "https://www.revamp.sg";
 const slides = (id: string, label: string, slug: string): PageNode => ({
   id, label, type: "page", url: `${SITE}/${slug}`, render: "slides",
 });
+const text = (id: string, label: string, slug: string): PageNode => ({
+  id, label, type: "page", url: `${SITE}/${slug}`, render: "text",
+});
 const page = (id: string, label: string, slug: string): PageNode => ({
   id, label, type: "page", url: `${SITE}/${slug}`, render: "auto",
 });
@@ -34,7 +37,7 @@ function itinerary(prefix: string, seventh: ResourceNode): ResourceNode[] {
     slides(`${prefix}-06`, "Doa after Surah Kahfi", "doa-after-surah-al-kahf"),
     seventh,
     slides(`${prefix}-08`, "Doa after reciting Quran", "doa-after-reciting-quran"),
-    slides(`${prefix}-09`, "Doa Sayyidul Istighfar 3x", "sayyidul-istighfar"),
+    text(`${prefix}-09`, "Doa Sayyidul Istighfar 3x", "sayyidul-istighfar"),
     slides(`${prefix}-10`, "Doa for Palestine", "doaforpalestine2"),
     page(`${prefix}-11`, "Qasidah Rahman Ya Rahman", "qasidah-rahman-ya-rahman"),
   ];

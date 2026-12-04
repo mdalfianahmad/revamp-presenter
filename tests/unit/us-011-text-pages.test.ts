@@ -21,9 +21,10 @@ describe("S12 render decision", () => {
     expect(extractJson(SAYYIDUL_JSON)!.title).toBe("Sayyidul Istighfar (Master of Forgiveness)");
   });
 
-  test("US-011-AC4: render slides on a page with no content images opens as text (there is no slide to show)", () => {
-    expect(chooseView("slides", extractJson(SAYYIDUL_JSON)!)).toBe("text");
-    expect(chooseView("slides", extractHtml(SAYYIDUL_HTML))).toBe("text");
+  test("US-011-AC4: render slides forces slides even on a page with no content images (the seed's mode decides, not the page)", () => {
+    expect(chooseView("slides", extractJson(SAYYIDUL_JSON)!)).toBe("slides");
+    expect(chooseView("slides", extractHtml(SAYYIDUL_HTML))).toBe("slides");
+    expect(chooseView("text", extractJson(SAYYIDUL_JSON)!)).toBe("text");
   });
 
   test("US-011-AC4: render slides on the real slides page still opens as slides, and render text still forces text", () => {

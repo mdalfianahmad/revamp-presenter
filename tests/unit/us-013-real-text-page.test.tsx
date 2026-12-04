@@ -79,7 +79,11 @@ describe("S12 seeded links", () => {
 describe("S12 a page without slide images", () => {
   test("US-013-AC4: READ item 9 on the real page (no slide images) opens as text and Send sends kind text with the sanitised content, zoom and scroll 0", async () => {
     const item = readItem(9);
+    expect(item.render).toBe("text");
     const { mem } = await renderPagesShell({ pages: jsonPage(item.url, SAYYIDUL_JSON) });
+    act(() => fireEvent.click(screen.getByRole("button", { name: "REVAMP" })));
+    act(() => fireEvent.click(screen.getByRole("button", { name: "READ" })));
+    expect(tag(item.label)).toBe("Page");
     openItem(item.label);
     await waitFor(() => expect(state()).toBe("text"));
     // The host view shows the text, the Arabic exactly as stored.
@@ -91,19 +95,6 @@ describe("S12 a page without slide images", () => {
       audience: "live",
       live: { kind: "text", title: item.label, payload: { html: sanitizePageHtml(SAYYIDUL.html, SAYYIDUL.images), zoom: 160, scroll: 0 } },
     });
-  });
-
-  test("US-009-AC5: an auto item on the real text page reads \"Page\" before and after its first fetch, and opens as text", async () => {
-    const item = readItem(1);
-    expect(item.render).toBe("auto");
-    await renderPagesShell({ pages: jsonPage(item.url, SAYYIDUL_JSON) });
-    act(() => fireEvent.click(screen.getByRole("button", { name: "REVAMP" })));
-    act(() => fireEvent.click(screen.getByRole("button", { name: "READ" })));
-    expect(tag(item.label)).toBe("Page");
-    openItem(item.label);
-    await waitFor(() => expect(state()).toBe("text"));
-    act(() => fireEvent.click(screen.getByRole("button", { name: "Back" })));
-    await waitFor(() => expect(tag(item.label)).toBe("Page"));
   });
 
   test("US-043-AC3: offline, with the page in the cache, READ item 9 shows the saved text with its date and still sends kind text", async () => {

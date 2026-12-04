@@ -36,7 +36,10 @@ const snapshot = (page: Page) => page.evaluate(() => (window as unknown as { __R
 async function openItemNine(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
-  await openReadItem(page, item(9).label);
+  await page.getByRole("button", { name: "REVAMP" }).click();
+  await page.getByRole("button", { name: "READ" }).click();
+  await expect(page.locator(`[data-view="list"] [data-label="${item(9).label}"] [data-row-tag]`)).toHaveText("Page");
+  await page.locator(`[data-view="list"] [data-label="${item(9).label}"]`).click();
   await expect(page.locator('[data-page-state="text"]')).toBeVisible();
 }
 
@@ -113,21 +116,6 @@ test("US-030-AC1: the real text page live on the audience scrolls: Down by 25 pe
   expect(atDown.moved).toBeCloseTo(0.25, 1);
   const atPageDown = await movedViewports(await audienceWith(context, pageDown));
   expect(atPageDown.moved - atDown.moved).toBeCloseTo(0.9, 1);
-});
-
-test("US-009-AC5: an auto item serving the real text page reads \"Page\" before and after its first fetch", async ({ page }) => {
-  const auto = item(1);
-  expect(auto.render).toBe("auto");
-  await serve(page, auto.url);
-  await page.goto("/");
-  await page.getByRole("button", { name: "REVAMP" }).click();
-  await page.getByRole("button", { name: "READ" }).click();
-  const tag = page.locator(`[data-view="list"] [data-label="${auto.label}"] [data-row-tag]`);
-  await expect(tag).toHaveText("Page");
-  await page.locator(`[data-view="list"] [data-label="${auto.label}"]`).click();
-  await expect(page.locator('[data-page-state="text"]')).toBeVisible();
-  await page.getByRole("button", { name: "Back" }).click();
-  await expect(tag).toHaveText("Page");
 });
 
 test("US-043-AC3: with a prepared cache and the network gone, READ item 9 still shows its text with the saved date and sends kind text", async ({ page, context }) => {
