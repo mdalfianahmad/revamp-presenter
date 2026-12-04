@@ -79,3 +79,6 @@ harness = false
 [[test]]
 name = "us_039_capture"
 harness = false
+
+[[test]]
+name = "us_044_version"
