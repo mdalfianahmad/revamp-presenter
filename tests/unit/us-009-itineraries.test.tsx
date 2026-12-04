@@ -39,7 +39,7 @@ describe("US-009 READ and NOR itineraries", () => {
       { n: "6", label: "Doa after Surah Kahfi", tag: "Slides" },
       { n: "7", label: "1 Juz of the Quran", tag: "Quran" },
       { n: "8", label: "Doa after reciting Quran", tag: "Slides" },
-      { n: "9", label: "Doa Sayyidul Istighfar 3x", tag: "Slides" },
+      { n: "9", label: "Doa Sayyidul Istighfar 3x", tag: "Page" },
       { n: "10", label: "Doa for Palestine", tag: "Slides" },
       { n: "11", label: "Qasidah Rahman Ya Rahman", tag: "Page" },
     ]);
