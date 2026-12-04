@@ -3,13 +3,44 @@
 // on its own line; nothing is retyped and joining the parts gives the stored string back.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { describe, expect, test } from "vitest";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { ShellApp } from "../../src/app/shell/ShellApp";
+import { createMemoryBridge } from "../../src/platform/memory";
 import { splitBasmalah } from "../../src/quran/basmalah";
-import { realQuran, ROOT } from "./helpers/quran-data";
+import { bundledFiles, realQuran, ROOT } from "./helpers/quran-data";
+import { configText, FIXED_CLOCK } from "./helpers/render-shell";
 import { clickButton, enterQuran, openQuranFromRail, renderQuranShell, verseItem } from "./helpers/quran-shell";
 
 const WITH_LINE = Array.from({ length: 114 }, (_, i) => i + 1).filter((s) => s !== 1 && s !== 9);
+
+/**
+ * The same shell `renderQuranShell({ edit: (c) => (c.quran.textMode = "ar") })` renders (the
+ * shipped `ShellApp` on the in-memory bridge with the real bundled files and the fixed clock),
+ * opened from the rail once for the whole block. It is mounted with its own React root, not
+ * Testing Library's `render`, because the shared `afterEach` cleanup unmounts every `render`
+ * after each test; this root lives until `afterAll`.
+ */
+function sharedQuranShell() {
+  let root: Root | undefined;
+  let container: HTMLElement | undefined;
+  beforeAll(async () => {
+    const mem = createMemoryBridge(null, { files: { "config.json": configText((c) => (c.quran.textMode = "ar")) }, bundled: bundledFiles() });
+    await mem.audience.onPresenting(() => undefined);
+    container = document.body.appendChild(document.createElement("div"));
+    const r = createRoot(container);
+    root = r;
+    await act(async () => r.render(<ShellApp bridge={mem.host} clock={FIXED_CLOCK} onReady={() => undefined} />));
+    await waitFor(() => expect(document.querySelector("[data-view]")).not.toBeNull());
+    await openQuranFromRail();
+  });
+  afterAll(() => {
+    act(() => root?.unmount());
+    container?.remove();
+  });
+}
 
 /** The first four space-separated words, found here independently of the app. */
 function firstFourWords(text: string): { head: string; tail: string } {
@@ -18,12 +49,18 @@ function firstFourWords(text: string): { head: string; tail: string } {
 }
 
 describe("US-024 basmalah line", () => {
-  test("US-024-AC1: for each of the 112 surahs other than 1 and 9, verse 1 shows its first four words as a separate line above and the rest as verse 1", async () => {
-    expect(WITH_LINE).toHaveLength(112);
-    await renderQuranShell({ edit: (c) => (c.quran.textMode = "ar") });
-    await openQuranFromRail();
-    const q = realQuran();
-    for (const s of WITH_LINE) {
+  // US-024-AC1 and AC2 check all 112 surahs on screen. Each surah is its own test case over one
+  // shell per block, opened once in `beforeAll` (S15, ruling E2: one test used to do all 112
+  // whole-surah renders and ran past the 5 s budget on CI). The checks per surah are unchanged.
+  describe("US-024-AC1: for each of the 112 surahs other than 1 and 9, verse 1 shows its first four words as a separate line above and the rest as verse 1", () => {
+    sharedQuranShell();
+
+    test("US-024-AC1: the cases cover the 112 surahs other than 1 and 9", () => {
+      expect(WITH_LINE).toHaveLength(112);
+    });
+
+    test.each(WITH_LINE)("US-024-AC1: surah %i", (s) => {
+      const q = realQuran();
       enterQuran(String(s));
       const stored = q.bySurah[s - 1][0].arabic;
       const { head, tail } = firstFourWords(stored);
@@ -35,27 +72,34 @@ describe("US-024 basmalah line", () => {
       expect(line.compareDocumentPosition(verse) & Node.DOCUMENT_POSITION_FOLLOWING, `surah ${s}`).toBeTruthy();
       // Only verse 1 has a line.
       expect(document.querySelectorAll('[data-verse-list] [data-part="basmalah"]'), `surah ${s}`).toHaveLength(1);
-    }
+    });
   });
 
-  test("US-024-AC2: for each of the 112 surahs, the basmalah line, one space and the remainder equal the stored verse 1 byte for byte", async () => {
-    const q = realQuran();
+  describe("US-024-AC2: for each of the 112 surahs, the basmalah line, one space and the remainder equal the stored verse 1 byte for byte", () => {
     const enc = new TextEncoder();
-    for (const s of WITH_LINE) {
-      const v = q.bySurah[s - 1][0];
-      const split = splitBasmalah(v)!;
-      expect(split, `surah ${s}`).not.toBeNull();
-      expect(enc.encode(`${split.basmalah} ${split.rest}`), `surah ${s}`).toEqual(enc.encode(v.arabic));
-    }
+
+    test("US-024-AC2: the stored verse 1 of each of the 112 surahs splits into the line, one space and the remainder", () => {
+      const q = realQuran();
+      for (const s of WITH_LINE) {
+        const v = q.bySurah[s - 1][0];
+        const split = splitBasmalah(v)!;
+        expect(split, `surah ${s}`).not.toBeNull();
+        expect(enc.encode(`${split.basmalah} ${split.rest}`), `surah ${s}`).toEqual(enc.encode(v.arabic));
+      }
+    });
+
     // And as shown on screen.
-    await renderQuranShell({ edit: (c) => (c.quran.textMode = "ar") });
-    await openQuranFromRail();
-    for (const s of WITH_LINE) {
-      enterQuran(String(s));
-      const item = verseItem(`${s}:1`)!;
-      const shown = `${item.querySelector('[data-part="basmalah"]')!.textContent} ${item.querySelector('[data-part="arabic"]')!.textContent}`;
-      expect(enc.encode(shown), `surah ${s}`).toEqual(enc.encode(q.bySurah[s - 1][0].arabic));
-    }
+    describe("as shown on screen", () => {
+      sharedQuranShell();
+
+      test.each(WITH_LINE)("US-024-AC2: surah %i as shown on screen", (s) => {
+        const q = realQuran();
+        enterQuran(String(s));
+        const item = verseItem(`${s}:1`)!;
+        const shown = `${item.querySelector('[data-part="basmalah"]')!.textContent} ${item.querySelector('[data-part="arabic"]')!.textContent}`;
+        expect(enc.encode(shown), `surah ${s}`).toEqual(enc.encode(q.bySurah[s - 1][0].arabic));
+      });
+    });
   });
 
   test("US-024-AC3: the line shows the stored words of that surah, including the other spelling in 95 and 97; no basmalah string is written in app code", async () => {
