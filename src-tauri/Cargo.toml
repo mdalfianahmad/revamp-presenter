@@ -95,3 +95,7 @@ harness = false
 [[test]]
 name = "contract_single_instance"
 harness = false
+
+[[test]]
+name = "us_043_audience_offline"
+harness = false

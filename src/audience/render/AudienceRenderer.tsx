@@ -4,6 +4,10 @@
  * exactly what the room sees (US-032-AC4). It never reads host state or config.
  *
  * - slides, pdf, image: one image centred on black, as large as fits, aspect ratio kept.
+ *   Slides draw the payload's `sources` entry when there is one (session 11: the host's cached
+ *   copy, sent as a data URL), else the image's own address. A slide image that cannot be shown
+ *   gives the slide placeholder (the SLIDE-IMG sentence, as the host's slide view shows) instead of a
+ *   broken image. Nothing is fetched or looked up here: only the given state is drawn.
  * - text: the content in a centred column; base size = height / 45 x zoom.
  * - quran: the current page of the verses, paginated at this size (`src/quran/QuranPage.tsx`).
  * - idle: by `idleScreen`: `none` is black, otherwise the logo on a cream plate.
@@ -12,9 +16,12 @@ import { seedConfig } from "../../config/seed";
 import { PROGRAMME_LOGOS } from "../../nav/logos";
 import { AUDIENCE_TEXT_COLUMN_SHARE, AUDIENCE_TEXT_DIVISOR } from "../../presenting/limits";
 import type { IdleScreen } from "../../config/schema";
-import type { AudienceView, LiveContent, TextPayload } from "../../presenting/types";
+import type { AudienceView, LiveContent, SlidesPayload, TextPayload } from "../../presenting/types";
 import { parseAudienceView } from "../../presenting/validate";
 import { SafeHtml } from "./SafeHtml";
+import { userMessage } from "../../log/errors";
+import { fillMessage } from "../../slides/strings";
+import { useState } from "react";
 import { QuranPage } from "../../quran/QuranPage";
 import "./render.css";
 
@@ -30,6 +37,25 @@ export interface AudienceRendererProps {
 
 function Media({ src }: { src: string }) {
   return <img className="audience-media" src={src} alt="" draggable={false} />;
+}
+
+/** One slide: its image, or the slide placeholder once the image fails (keyed by slide and source). */
+function Slide({ src, n, height }: { src: string; n: number; height: number }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <p className="audience-placeholder" data-slide-failed style={{ fontSize: `${height / AUDIENCE_TEXT_DIVISOR}px` }}>
+        {fillMessage(userMessage("SLIDE-IMG"), { n })}
+      </p>
+    );
+  }
+  return <img className="audience-media" src={src} alt="" draggable={false} onError={() => setFailed(true)} />;
+}
+
+/** What the audience draws for the current slide: the sent cached copy, else the image's address. */
+function slideSource(payload: SlidesPayload): string {
+  const { sources } = payload as SlidesPayload & { sources?: string[] };
+  return sources?.[payload.index] ?? payload.images[payload.index];
 }
 
 const TEXT_SCROLLER = "[data-audience-text-scroller]";
@@ -76,8 +102,10 @@ function TextContent({ payload, width, height }: { payload: TextPayload; width: 
 
 function Live({ live, width, height }: { live: LiveContent; width: number; height: number }) {
   switch (live.kind) {
-    case "slides":
-      return <Media src={live.payload.images[live.payload.index]} />;
+    case "slides": {
+      const src = slideSource(live.payload);
+      return <Slide key={`${live.payload.index}:${src}`} src={src} n={live.payload.index + 1} height={height} />;
+    }
     case "pdf":
       return <Media src={live.payload.pages[live.payload.page - 1]} />;
     case "image":
