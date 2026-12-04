@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // US-017 PDF slide view on the shipped shell; pdf.js is replaced by a fake (no canvas in jsdom).
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { fakePageImage, fakePdf, rendered } from "./helpers/fake-pdf";
 import { counter, openPdfItem, pdfState, renderPdfShell, stageImage } from "./helpers/pdf-shell";
 
@@ -36,6 +36,11 @@ beforeEach(() => {
   (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = FakeObserver;
 });
 afterEach(() => {
+  // Teardown order only (orchestrator ruling E2): unmount the view before removing the stand-in.
+  // The setup file's cleanup runs after this hook (Vitest runs afterEach hooks in stack order), so
+  // a thumbnail effect still pending at the end of a test ran in that gap and called the missing
+  // global (`IntersectionObserver is not defined`, seen on CI run 47254815144).
+  cleanup();
   delete (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
 });
 

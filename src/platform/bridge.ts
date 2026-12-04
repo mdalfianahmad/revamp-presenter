@@ -182,6 +182,44 @@ export interface HostBridge extends AudienceBridge {
   captureWindow(): Promise<WindowCapture>;
   /** Session 8: put a PNG on the system clipboard as an image (US-039-AC4). Rejects with `SHOT-COPY`. */
   clipboardWritePng(png: Uint8Array): Promise<void>;
+  /**
+   * Session 9: the running app's version (the one in package.json, US-044-AC2) and whether this
+   * platform installs updates in the app (Windows only, PRD 8.6; US-046-AC7).
+   */
+  updateInfo(): Promise<UpdateInfo>;
+  /**
+   * Session 9: the update feed's text (`latest.json` at the configured URL), fetched natively
+   * (US-045). Rejects with a message starting `UPDATE-NOT-CONFIGURED` (no updater public key in
+   * the app), `UPDATE-OFFLINE`, `UPDATE-TIMEOUT` or `UPDATE-HTTP`.
+   */
+  updateFeed(): Promise<string>;
+  /**
+   * Session 9: download, verify and install the update the feed offers, then restart into it
+   * (US-046). Progress goes to `onProgress`. Refused while the audience is live or black.
+   * Rejects with a message starting `UPDATE-SIGNATURE` when the file's signature does not verify
+   * against the app's public key (nothing installed), `UPDATE-DOWNLOAD` when the download fails
+   * or is cut off (the installed version stays), or `UPDATE-BUSY` while presenting.
+   */
+  updateInstall(onProgress: (progress: UpdateProgress) => void): Promise<void>;
+  /**
+   * Session 9: the person closed the host window while the audience is live or black; the
+   * native side kept the window open and asks the host page to confirm (US-047-AC2).
+   */
+  onQuitRequested(listener: () => void): Promise<Unsubscribe>;
+  /** Session 9: quit the app: the audience window closes with it (US-047-AC1, AC2). */
+  appQuit(): Promise<void>;
+}
+
+/** Session 9: see `HostBridge.updateInfo`. */
+export interface UpdateInfo {
+  version: string;
+  canInstall: boolean;
+}
+
+/** Session 9: bytes of the update downloaded so far, and the total when the server sent it. */
+export interface UpdateProgress {
+  downloaded: number;
+  total: number | null;
 }
 
 /** Session 8: a rectangle in CSS pixels of the host page (its top left is the window's content origin). */

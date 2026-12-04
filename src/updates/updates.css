@@ -1,0 +1,12 @@
+/* Update banner (UI-D11): one line at the top of the host window's main column. */
+.update-banner { order: -1; flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 8px 28px; background: var(--color-teal-soft); color: var(--color-text); border-bottom: 1px solid var(--color-border); font-size: 14px; }
+.update-banner__text { font-weight: 600; }
+.update-banner__spacer { flex: 1; }
+.update-banner__hint { color: var(--color-text-muted); }
+.update-banner__progress { display: flex; align-items: center; gap: 8px; color: var(--color-text-muted); }
+.update-banner__error { color: var(--color-danger); }
+
+/* Quit question (US-047-AC2): over the whole host window. */
+.quit-confirm { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45); }
+.quit-confirm__box { min-width: 320px; padding: 20px 24px; border-radius: 12px; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border-strong); }
+.quit-confirm__buttons { display: flex; gap: 10px; justify-content: flex-end; }

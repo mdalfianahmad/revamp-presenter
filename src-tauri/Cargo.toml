@@ -27,6 +27,11 @@ ureq = { version = "3.5.2", features = ["platform-verifier"] }
 # Session 8 (US-039): PNG encode/decode for the capture and the clipboard; the clipboard itself.
 png = "0.18"
 arboard = "3"
+# Session 9 (US-046): the updater (download, signature check, NSIS install). Contract test in
+# `src-tauri/src/lifecycle.rs` (`mod tests`), against a local server with upstream test vectors.
+tauri-plugin-updater = "2"
+# Session 9 (US-047): one running app (a second start focuses the first). Contract test `src-tauri/tests/contract_single_instance.rs`.
+tauri-plugin-single-instance = "2"
 
 # Session 8 (US-039): the window capture. Linux composes WebKitGTK snapshots of the host page and
 # the Sunnah surface (docs/PLATFORM.md); macOS and Windows capture the window with `xcap`
@@ -78,4 +83,15 @@ harness = false
 
 [[test]]
 name = "us_039_capture"
+harness = false
+
+[[test]]
+name = "us_044_version"
+
+[[test]]
+name = "us_047_quit"
+harness = false
+
+[[test]]
+name = "contract_single_instance"
 harness = false

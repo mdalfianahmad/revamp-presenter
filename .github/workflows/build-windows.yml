@@ -1,7 +1,15 @@
-# Windows installer build. Runs only on a version tag vMAJOR.MINOR.PATCH or a manual run
-# (US-006-AC3, PRD 8.7); never on a pull request. Uploads the NSIS installer as an artefact.
-# Session 9 finishes this file (updater signature, release job). Checked by
-# tests/repo/us-006-workflows.test.ts.
+# Windows installer and release. Runs only on a version tag vMAJOR.MINOR.PATCH or a manual run
+# (US-006-AC3, PRD 8.7); never on a pull request.
+#
+# installer: builds the per-user NSIS installer, names it Revamp-Presenter_<version>_x64-setup.exe
+#   (US-044-AC1) and uploads it. When the TAURI_SIGNING_PRIVATE_KEY secret exists the build also
+#   signs it for the updater (a .sig file); without the secret the build still succeeds, with no
+#   signature (US-046-AC4). The secrets are only ever passed as environment variables to the
+#   signed build step; nothing prints them.
+# release: on a version tag only, publishes the installer and, when it is signed, the update
+#   feed latest.json as a GitHub Release (docs/RELEASE.md).
+#
+# Checked by tests/repo/us-006-workflows.test.ts, us-044-version.test.ts and us-046-secret.test.ts.
 name: build-windows
 
 on:
@@ -35,12 +43,68 @@ jobs:
 
       - run: npm ci
 
-      - name: Build the NSIS installer
+      - name: Is the updater signing key set?
+        id: key
+        shell: bash
+        env:
+          KEY_PRESENT: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: echo "present=$KEY_PRESENT" >> "$GITHUB_OUTPUT"
+
+      - name: Build the NSIS installer (no update signature)
+        if: steps.key.outputs.present != 'true'
         run: npx tauri build --bundles nsis
+
+      - name: Build the NSIS installer and sign it for the updater
+        if: steps.key.outputs.present == 'true'
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":true}}'
+
+      - name: Name the installer with the version
+        shell: bash
+        run: node --experimental-strip-types src/updates/release-cli.ts rename-installer src-tauri/target/release/bundle/nsis
 
       - name: Upload the installer
         uses: actions/upload-artifact@v7
         with:
           name: revamp-presenter-windows-installer
-          path: src-tauri/target/release/bundle/nsis/*.exe
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/nsis/*.exe.sig
           if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    needs: installer
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Check the tag matches the version in package.json
+        shell: bash
+        run: node --experimental-strip-types src/updates/release-cli.ts check-tag "$GITHUB_REF_NAME"
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: revamp-presenter-windows-installer
+          path: release
+
+      - name: Write the update feed (only when the installer is signed)
+        shell: bash
+        run: node --experimental-strip-types src/updates/release-cli.ts feed release --date "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "Revamp Presenter $GITHUB_REF_NAME" --notes "Windows installer for $GITHUB_REF_NAME." release/*.exe $(ls release/latest.json release/*.exe.sig 2>/dev/null)

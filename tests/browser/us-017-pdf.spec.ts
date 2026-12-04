@@ -22,12 +22,27 @@ async function pickAndOpen(page: Page, file: string, viewport = { width: 1280, h
   await expect(page.locator('[data-pdf-state="ready"]')).toBeVisible({ timeout: 20_000 });
 }
 
+/**
+ * Synchronisation only (orchestrator ruling E2), for both pixel reads in this file. In WebKit a
+ * read sometimes comes back with every pixel transparent (alpha 0): in those runs a freshly decoded
+ * copy of the same data URL, the live <img> and a software canvas all drew nothing in that same
+ * call, while the data URL was the same 16143 characters as in passing runs and a later read had
+ * the page's colour (10 in 300 runs of four-three.pdf with 4 workers). A JPEG has no transparent
+ * pixel, so alpha 0 means "not drawn yet", never a black page: the read is repeated until it is
+ * opaque, and the colour is then checked unchanged.
+ */
+async function opaque<T extends { alpha: number }>(read: () => Promise<T>): Promise<T> {
+  let last: T | undefined;
+  await expect.poll(async () => (last = await read()).alpha).toBe(255);
+  return last!;
+}
+
 /** The stage image: its natural size, its box, the stage box and the colour at its centre. */
 async function stageImage(page: Page) {
   const img = page.locator("[data-slide-stage] img");
   await expect(img).toHaveCount(1, { timeout: 20_000 });
   await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
-  return img.evaluate((i: HTMLImageElement) => {
+  return opaque(() => img.evaluate((i: HTMLImageElement) => {
     const c = document.createElement("canvas");
     c.width = i.naturalWidth;
     c.height = i.naturalHeight;
@@ -42,8 +57,9 @@ async function stageImage(page: Page) {
       stage: { x: stage.x, y: stage.y, w: stage.width, h: stage.height },
       edge: px(Math.floor(i.naturalWidth / 40), Math.floor(i.naturalHeight / 2)),
       stageBg: getComputedStyle(i.closest("[data-slide-stage]")!).backgroundColor,
+      alpha: ctx.getImageData(Math.floor(i.naturalWidth / 40), Math.floor(i.naturalHeight / 2), 1, 1).data[3],
     };
-  });
+  }));
 }
 
 for (const [file, ratio, colour] of [
@@ -119,15 +135,15 @@ test("US-017-AC5: the fixture PDF renders through pdf.js in this engine from the
   const s = await stageImage(page);
   // pdf.js drew the page: its cream background and the dark red bar of page 1 (1/100 of the width).
   expect(s.natural.w).toBeGreaterThan(1000);
-  const sample = await page.locator("[data-slide-stage] img").evaluate((i: HTMLImageElement) => {
+  const sample = await opaque(() => page.locator("[data-slide-stage] img").evaluate((i: HTMLImageElement) => {
     const c = document.createElement("canvas");
     c.width = i.naturalWidth;
     c.height = i.naturalHeight;
     const ctx = c.getContext("2d")!;
     ctx.drawImage(i, 0, 0);
     const px = (x: number, y: number) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
-    return { centre: px(c.width / 2, c.height / 2), bar: px(2, c.height - 4), barEnd: px(Math.floor(c.width / 50), c.height - 4) };
-  });
+    return { centre: px(c.width / 2, c.height / 2), bar: px(2, c.height - 4), barEnd: px(Math.floor(c.width / 50), c.height - 4), alpha: ctx.getImageData(c.width / 2, c.height / 2, 1, 1).data[3] };
+  }));
   const near = (got: number[], want: number[]) => got.every((v, k) => Math.abs(v - want[k]) < 24);
   expect(near(sample.centre, [240, 232, 217])).toBe(true);
   expect(near(sample.bar, [153, 26, 31])).toBe(true);

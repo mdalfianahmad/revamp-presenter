@@ -47,14 +47,31 @@ function drag(from: [number, number], to: [number, number]) {
   fireEvent.mouseUp(window, { clientX: to[0], clientY: to[1] });
 }
 
+/**
+ * Synchronisation only (orchestrator ruling E2). The shell starts listening for the rail's
+ * Screenshot button in an effect, and the overlay starts listening for Esc in an effect; React can
+ * run both after the commit that draws the view or the overlay. Under full-suite load a click or an
+ * Esc in that gap was lost (no overlay, or an overlay that stayed). Both are waited for through the
+ * window's keydown listeners: the shell's key router (PresentingProvider, an ancestor of the
+ * screenshot runtime, so its effect runs after the runtime's in the same pass) and the overlay's
+ * Esc listener are the only keydown listeners added on the window in capture.
+ */
+let windowListeners: { mock: { calls: unknown[][] } };
+const keydownListeners = () => windowListeners.mock.calls.filter(([type, , capture]) => type === "keydown" && capture === true).length;
+const shellListening = () => waitFor(() => expect(keydownListeners()).toBeGreaterThan(0));
+
 async function startFromRail() {
+  await shellListening();
+  const before = keydownListeners();
   fireEvent.click(railButton("screenshot"));
   await waitFor(() => expect(overlay()).not.toBeNull());
+  await waitFor(() => expect(keydownListeners()).toBeGreaterThan(before));
 }
 
 beforeEach(() => {
   cuts.length = 0;
   released.length = 0;
+  windowListeners = vi.spyOn(window, "addEventListener");
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -263,6 +280,7 @@ describe("US-039 screenshot a selected area", () => {
 
   test("US-039-AC7: the same message when the bridge rejects with something else (any capture failure)", async () => {
     await renderSunnahShell({ override: () => ({ captureWindow: () => Promise.reject("xcap: no window") }) });
+    await shellListening();
     fireEvent.click(railButton("screenshot"));
     await waitFor(() => expect(shotMessage()).toBe(CAPTURE_FAILED));
     expect(overlay()).toBeNull();
@@ -303,9 +321,11 @@ describe("US-028-AC7 Send to screen in the Sunnah view", () => {
     await waitSunnah("ready");
     await waitFor(() => expect(railButton("present").disabled).toBe(false));
     const before = mem.snapshot();
+    const listening = keydownListeners();
     fireEvent.click(railButton("present"));
     await waitFor(() => expect(overlay()).not.toBeNull());
     expect(mem.snapshot()).toEqual(before);
+    await waitFor(() => expect(keydownListeners()).toBeGreaterThan(listening));
     await act(async () => void fireEvent.keyDown(window, { key: "Escape" }));
     await waitFor(() => expect(overlay()).toBeNull());
     expect(mem.snapshot()).toEqual(before);

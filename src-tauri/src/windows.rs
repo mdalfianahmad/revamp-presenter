@@ -150,8 +150,12 @@ fn hook_close<R: Runtime>(app: &AppHandle<R>, window: &WebviewWindow<R>, hooked:
     if hooked.swap(true, Ordering::SeqCst) {
         return;
     }
-    let (app, hooked) = (app.clone(), hooked.clone());
+    let (app, hooked, this) = (app.clone(), hooked.clone(), window.clone());
     window.on_window_event(move |event| match event {
+        // Session 9, ruling G (US-047-AC4): the fullscreen window (no title bar) is never closed
+        // by a close request such as Alt+F4; only Stop-and-quit, display removal or app exit
+        // close it, through `destroy`.
+        WindowEvent::CloseRequested { api, .. } if matches!(this.is_decorated(), Ok(false)) => api.prevent_close(),
         WindowEvent::CloseRequested { .. } => {
             let _ = app.emit_to(HOST_LABEL, AUDIENCE_CLOSED_EVENT, ());
         }

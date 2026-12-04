@@ -40,6 +40,10 @@ export const ERROR_SENTENCES = {
   "SUNNAH-LOAD": "sunnah.com did not load.",
   "SHOT-CAPTURE": "Could not capture the window. On Mac, allow Screen Recording for Revamp Presenter in System Settings.",
   "SHOT-COPY": "Could not copy the selection.",
+  // Session 9: the update check and install (US-045-AC4, AC7; US-046-AC2, AC3).
+  "UPDATE-CHECK": "Could not check.",
+  "UPDATE-DOWNLOAD": "Update could not be downloaded.",
+  "UPDATE-SIGNATURE": "Update failed its safety check.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SENTENCES;

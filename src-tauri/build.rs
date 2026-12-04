@@ -29,6 +29,10 @@ fn main() {
             "sunnah_close",
             "screenshot_capture",
             "clipboard_write_png",
+            "update_info",
+            "update_feed",
+            "update_install",
+            "app_quit",
         ]),
     ))
     .expect("failed to run tauri-build");
