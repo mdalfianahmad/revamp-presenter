@@ -3,7 +3,7 @@
  * of what the view shows (`content()` is read at that moment). While mounted it is also what
  * the rail Present button presses (US-031-AC4). A failure shows its message under the button.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePresenting } from "./PresentingProvider";
 import { PRESENTING_STRINGS } from "./strings";
 import type { LiveContent } from "./types";
@@ -19,7 +19,9 @@ export function SendToScreen({ content }: SendToScreenProps) {
   const [error, setError] = useState<string | null>(null);
   const press = useRef<() => void>(() => undefined);
   const { send, registerSend } = presenting;
-  useEffect(() => {
+  // Set within the commit that shows the button (S21): a passive effect runs in a later task, and
+  // a press that landed in between called the no-op above, so Send was enabled and did nothing.
+  useLayoutEffect(() => {
     press.current = () => setError(send(content()));
   });
   useEffect(() => registerSend(() => press.current()), [registerSend]);
