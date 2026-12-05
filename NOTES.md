@@ -973,3 +973,9 @@ Branch `fix/s21-us016-ac4-flake`, created from origin/main a92f9be (`git rev-par
 - Gate run (once, after the last code change): `sha256sum -c data/SHA256SUMS` 7 OK, `assets/qasidah/SHA256SUMS` 1 OK; typecheck, lint, build, build:contract exit 0; Vitest 86/86 files, 981/981; Playwright 332 passed (166 Chromium, 166 WebKit); `xvfb-run -a cargo test --workspace` 135 passed, 0 failed; coverage 267/288, 21 uncovered all `[manual]`, same set as main.
 - No existing assertion changed (no ruling F, no E2). Manual checks: none new.
 - Touched files: `src/presenting/SendToScreen.tsx`, `tests/unit/s21-send-ready.test.tsx` (new), `NOTES.md`.
+
+## Accepted review findings, session 21 (orchestrator, 5 December 2026)
+#25: found via bump PR #24 CI run 47446164091 (US-016-AC4 red, version-only PR). Gate 100%, CI 47449534144 green, review MERGE.
+- S21 · PR #25 · `src/presenting/PresentingProvider.tsx:112-120`: similar pre-existing gap: switching from one Send-capable view to another keeps the old `SendToScreen` registered until its passive cleanup, Present stays enabled; a rail Present press in that window sends the previous view's content. Very short window. Follow-up: register/unregister in a layout effect.
+- S21 · PR #25 · `tests/unit/us-016-pdf-pick.test.tsx`: S7 `sendMounted()` workaround waits now redundant, left in place.
+- S21 · PR #25 · PR footer differs from the required attribution (known write-path issue).
