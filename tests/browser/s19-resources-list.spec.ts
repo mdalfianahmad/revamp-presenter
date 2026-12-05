@@ -1,7 +1,7 @@
 /**
  * Session 19, Alfian's request of 5 December 2026, in Chromium and WebKit on the production bundle:
- * the Resources rail entry shows the native list (two section headings, nine subgroup headings, the
- * 33 items), and its items open like the itinerary pages: a page with slide images in the slides
+ * the Resources rail entry shows the native list (section headings, nine subgroup headings, the
+ * items; session 22: three sections, 32 items), and its items open like the itinerary pages: a page with slide images in the slides
  * viewer, the text-only sayyidul-istighfar page (captured from the live site) as text. Pages are
  * served by the bundle's in-memory bridge (`__REVAMP_MEMORY_PAGES__`).
  */
@@ -20,8 +20,9 @@ const TITLE = "No PRD criterion: Alfian's request, 5 December 2026";
 
 const list = () => findNode(seedConfig().resources, RESOURCES_LIST_ID) as MenuNode;
 const sections = () => list().children as MenuNode[];
-const groups = () => sections().flatMap((s) => s.children as MenuNode[]);
-const items = () => groups().flatMap((g) => g.children.filter((n) => !isMenu(n))) as PageNode[];
+// Session 22 (ruling F): a section may hold its own items (Mawlid) before its subgroups.
+const groups = () => sections().flatMap((s) => s.children.filter(isMenu));
+const items = () => sections().flatMap((s) => [...s.children.filter((n) => !isMenu(n)), ...s.children.filter(isMenu).flatMap((g) => g.children)]) as PageNode[];
 const bySlug = (slug: string) => items().find((n) => n.url.endsWith(`/${slug}`))!;
 
 async function openResources(page: Page) {
@@ -40,11 +41,11 @@ async function openResources(page: Page) {
 
 const view = (page: Page) => page.locator('.outlet [data-view="resources"]');
 
-test(`${TITLE}: the Resources rail entry shows the list with its two section headings, nine subgroup headings and 33 items, and no embedded page`, async ({ page }) => {
+test(`${TITLE}: the Resources rail entry shows the list with its three section headings (session 22), nine subgroup headings and 32 items, and no embedded page`, async ({ page }) => {
   await openResources(page);
   await expect(view(page).locator('[data-group-depth="1"] > h2[data-group-title]')).toHaveText(sections().map((s) => s.label));
   await expect(view(page).locator('[data-group-depth="2"] > h3[data-group-title]')).toHaveText(groups().map((g) => g.label));
-  await expect(view(page).locator(".list-row")).toHaveCount(33);
+  await expect(view(page).locator(".list-row")).toHaveCount(32);
   expect(await view(page).locator(".list-row").evaluateAll((rows) => rows.map((r) => r.getAttribute("data-label")))).toEqual(items().map((n) => n.label));
   // Headings and the first and last rows are on screen or reachable by scrolling the list.
   await expect(view(page).locator("h2[data-group-title]").first()).toBeVisible();

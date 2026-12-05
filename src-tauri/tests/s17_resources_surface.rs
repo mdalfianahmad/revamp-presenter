@@ -165,7 +165,7 @@ fn setup() -> (App<Wry>, Ctx) {
     (app, Ctx { root })
 }
 
-/// Session 19: the Resources rail entry opens the native list (sections, subgroups, 33 pages) in the
+/// Session 19: the Resources rail entry opens the native list (sections, subgroups, 32 pages since session 22) in the
 /// host page itself; no embedded surface is added to the host window, and leaving adds none either.
 fn s19_resources_the_rail_entry_opens_the_native_list_and_no_embedded_surface(app: &mut App<Wry>) {
     assert_eq!(host_webview_count(app), 1, "only the host page before the Resources view opens");
@@ -175,7 +175,8 @@ fn s19_resources_the_rail_entry_opens_the_native_list_and_no_embedded_surface(ap
         r#"(() => { const v = document.querySelector('.outlet [data-view="resources"]'); if (!v) return ""; return [v.querySelectorAll("h2[data-group-title]").length, v.querySelectorAll("h3[data-group-title]").length, v.querySelectorAll(".list-row").length].join(","); })()"#,
         "the Resources list",
     );
-    assert_eq!(counts, "2,9,33", "two sections, nine subgroups, 33 items");
+    // Session 22 (ruling F): Mawlid section added, the two memorisation guides removed.
+    assert_eq!(counts, "3,9,32", "three sections, nine subgroups, 32 items");
     pump(app, Duration::from_millis(500));
     assert_eq!(host_webview_count(app), 1, "no child webview is added for Resources");
     assert!(app.get_webview(SUNNAH_LABEL).is_none(), "no embedded surface exists");
