@@ -373,19 +373,19 @@ Only things used by more than one area. Names are fixed. Sessions do not rename 
 
 | type | Extra fields | Opens |
 |---|---|---|
-| `menu` | `children[]`, `programme` (`revamp` \| `relite` \| `btb`) | A hub or an itinerary list (`layout`: `hub` \| `list`) |
+| `menu` | `children[]`, `programme` (`revamp` \| `relite` \| `btb`) | A hub or an itinerary list (`layout`: `hub` \| `list`). A `menu` inside a `list` is shown in that list as a heading over its own items, not as a row (the Resources sections and subgroups); no new field or `layout` value (amended 5 December 2026, Alfian) |
 | `page` | `url` (http or https), `render` (`auto` \| `slides` \| `text`, default `auto`) | Slides view or text view |
 | `quran` | `mode` (`surah` \| `juz`), `surah` (1..114, when mode is `surah`) | Quran view |
 | `pdf` | `slot` (`remind` \| `btb-zikir` \| `btb-dua`) | PDF slide view |
 
-Seed tree: Home → REVAMP (READ list, REMIND pdf, CLASS hub with 2 pages), RELITE (NOR list, RECHARGE page), BTB (2 pdf items). READ and NOR lists hold the 11 items in the brief; item 7 is `quran` juz for READ and `quran` surah 67 for NOR. Seed URLs are on `https://www.revamp.sg`.
+Seed tree: Home → REVAMP (READ list, REMIND pdf, CLASS hub with 2 pages), RELITE (NOR list, RECHARGE page), BTB (2 pdf items). READ and NOR lists hold the 11 items in the brief; item 7 is `quran` juz for READ and `quran` surah 67 for NOR. Seed URLs are on `https://www.revamp.sg`. Home also holds the Resources list, a `menu` with `id` `resources` and `layout` `list`, after BTB: two sections ("Du'ā` & Ażkār", "Islamic Seasons") holding nine subgroups of 33 `page` items, labels and links copied from `https://www.revamp.sg/resources`. Home shows only the three programme buttons; the rail Resources entry opens this list (amended 5 December 2026, Alfian).
 
 **Content kinds (what can be live).**
 
 | kind | Payload | Paged | Scrolls | Zooms |
 |---|---|---|---|---|
 | `slides` | ordered image list, current index | yes | no | no |
-| `pdf` | slot, page count, current page | yes | no | no |
+| `pdf` | slot, page count, current page, one image per page. Exactly one origin instead of the slot is also allowed: `source` (`qasidah`, the bundled Qasidah PDF) with `firstPage` (1-based page in that PDF where the sent section starts; page count, current page and images count within the section), or `added` (the id `added:qasidah-<n>` of a qasidah added in the app; the whole PDF is sent, as for a slot) (amended 5 December 2026, Alfian) | yes | no | no |
 | `text` | sanitised HTML, zoom percent, scroll fraction 0..1 | no | yes | yes |
 | `quran` | verse list, text mode, scale percent, current page | yes | no | yes |
 | `image` | one PNG (screenshot) | no | no | no |
@@ -397,9 +397,9 @@ Seed tree: Home → REVAMP (READ list, REMIND pdf, CLASS hub with 2 pages), RELI
 - `keyboard`: `on` | `off`. Resets to `on` at every Send.
 - Transitions: Send → `live`. Black toggles `live` ↔ `black` and keeps `live` data. Stop → `idle`, `live` = null. Send while `black` → `live` with the new content.
 
-**Config file.** `config.json` with `configVersion` (integer). Keys other areas read: `resources` (tree), `display.target` (`auto` or a monitor name), `display.fallbackWindow` (bool, default true), `idle.screen` (`none` \| `revamp` \| `relite` \| `btb`, default `revamp`), `text.defaultZoom` (100..260 step 20, default 160), `quran.textMode` (`ar` \| `ar+tr`, default `ar+tr`), `quran.lastJuz` (1..30, default 1), `quran.bookmark` (verse reference or null), `pdf.slots` (per slot: stored file name, original name, picked date), `sunnah.url`, `sunnah.hideSelectors[]`, `sunnah.allowedHosts[]`, `updates.checkOnStart` (bool, default true).
+**Config file.** `config.json` with `configVersion` (integer). Keys other areas read: `resources` (tree), `display.target` (`auto` or a monitor name), `display.fallbackWindow` (bool, default true), `idle.screen` (`none` \| `revamp` \| `relite` \| `btb`, default `revamp`), `text.defaultZoom` (100..260 step 20, default 160), `quran.textMode` (`ar` \| `ar+tr`, default `ar+tr`), `quran.lastJuz` (1..30, default 1), `quran.bookmark` (verse reference or null), `pdf.slots` (per slot: stored file name, original name, picked date), `sunnah.url`, `sunnah.hideSelectors[]`, `sunnah.allowedHosts[]`, `updates.checkOnStart` (bool, default true). Also (amended 5 December 2026, Alfian): `rail.entries` (`[{view, label}]`, `view` `resources` \| `qasidah`, the rail entries below Sunnah in order; seed Resources then Qasidah) and `qasidah.added` (`[{id, file, transliteration, arabic, originalName, added}]`, qasidahs added in the app in the order added, `arabic` a string or null, names stored exactly as typed; seed empty). Both are filled from the seed on load when a stored config lacks them, so `configVersion` is unchanged. There is no `resourcesSite` key (added by session 17, removed by session 19; an installed config that still has it keeps it as an unknown key).
 
-**Error format.** Every user-visible failure shows a plain sentence plus a short code (for example `PAGE-FETCH-TIMEOUT`). The same code and the technical detail go to the log.
+**Error format.** Every user-visible failure shows a plain sentence plus a short code (for example `PAGE-FETCH-TIMEOUT`). The same code and the technical detail go to the log. Codes live in one catalogue, `src/log/errors.ts`, which is append-only. Added there for the Qasidah view: `QASIDAH-PDF` (bundled PDF), `QASIDAH-ADD`, `QASIDAH-REMOVE`, `QASIDAH-FILE` (qasidahs added in the app). `RESOURCES-NAV`, `RESOURCES-OFFLINE` and `RESOURCES-LOAD` stay in the catalogue but are unused since the embedded Resources page was replaced by the Resources list (amended 5 December 2026, Alfian).
 
 **Test tagging.** Every automated test names the criterion ID it covers, verbatim, in its test name.
 
