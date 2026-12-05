@@ -45,6 +45,10 @@ function itinerary(prefix: string, seventh: ResourceNode): ResourceNode[] {
  * seasons"): the Resources list the rail entry opens. Sections, subgroups, labels and links are the
  * site's own (https://www.revamp.sg/resources, 5 December 2026), in site order. Every item is a page
  * with `render: auto`, like the itinerary pages. A menu inside a list is shown as a heading.
+ *
+ * Session 22 (Alfian, 5 December 2026: "Add mawlid diyaul lami to resources, remove the memorisation
+ * excercises from resources"): the two Interactive Learning Guides are removed, and the site's
+ * "Mawlid" category (between the two sections on the site, one card, no subgroup) is a section.
  */
 export const RESOURCES_LIST_ID = "resources";
 
@@ -91,11 +95,12 @@ function resourcesList(): MenuNode {
           resource("The Rajab Istighfār", "the-rajab-istighfar"),
         ]),
         group("res-guides", "Other Recitations & Guides", [
-          resource("Al-Fatihah: Memorise the Meaning — Interactive Learning Guide", "alfatihah-memorisation"),
-          resource("Tahiyyat: Memorise the Meaning — Interactive Learning Guide", "tahiyyat-memorisation"),
           resource("Itinerary during REad — Tadārus", "read-itinerary"),
           resource("Tahlīl", "tahlil"),
         ]),
+      ]),
+      group("res-mawlid", "Mawlid", [
+        resource("Mawlid Ad-Ḍiyā`ul-Lāmi'", "ad-diya-ul-lami"),
       ]),
       group("res-seasons", "Islamic Seasons", [
         group("res-muharram", "Muḥarram", [

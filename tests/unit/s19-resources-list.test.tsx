@@ -29,8 +29,9 @@ function seededList(): MenuNode {
   return node;
 }
 const sections = () => seededList().children as MenuNode[];
-const groups = () => sections().flatMap((s) => s.children as MenuNode[]);
-const items = () => groups().flatMap((g) => g.children) as PageNode[];
+// Session 22 (ruling F): a section may hold its own items (Mawlid) before its subgroups.
+const groups = () => sections().flatMap((s) => s.children.filter(isMenu));
+const items = () => sections().flatMap((s) => [...s.children.filter((n) => !isMenu(n)), ...s.children.filter(isMenu).flatMap((g) => g.children)]) as PageNode[];
 /** The seeded Resources item whose link ends with `/slug`. */
 const bySlug = (slug: string) => items().find((n) => n.url.endsWith(`/${slug}`))!;
 
@@ -59,21 +60,21 @@ afterEach(() => {
 });
 
 describe(`${TITLE}: Resources as a native list`, () => {
-  test(`${TITLE}: the Resources rail entry opens the list: two section headings, nine subgroup headings beneath them, and the 33 items in site order`, async () => {
+  test(`${TITLE}: the Resources rail entry opens the list: three section headings (session 22), nine subgroup headings beneath them, and the 32 items in site order`, async () => {
     await renderPagesShell();
     openResources();
     await waitFor(() => expect(view()).not.toBeNull());
     expect(crumbs()).toEqual(["Home", "Resources"]);
     const sectionEls = Array.from(view()!.querySelectorAll<HTMLElement>('[data-list-group][data-group-depth="1"]'));
     expect(sectionEls.map((s) => s.querySelector(":scope > [data-group-title]")!.textContent)).toEqual(sections().map((s) => s.label));
-    expect(sectionEls.map((s) => s.querySelector(":scope > [data-group-title]")!.tagName)).toEqual(["H2", "H2"]);
+    expect(sectionEls.map((s) => s.querySelector(":scope > [data-group-title]")!.tagName)).toEqual(["H2", "H2", "H2"]);
     const groupEls = Array.from(view()!.querySelectorAll<HTMLElement>('[data-list-group][data-group-depth="2"]'));
     expect(groupEls.map((g) => g.querySelector(":scope > [data-group-title]")!.textContent)).toEqual(groups().map((g) => g.label));
     expect(groupEls.every((g) => g.querySelector(":scope > [data-group-title]")!.tagName === "H3")).toBe(true);
     // Each subgroup sits inside its own section.
     for (const [i, section] of sections().entries()) {
       const inside = Array.from(sectionEls[i].querySelectorAll('[data-group-depth="2"] > [data-group-title]')).map((h) => h.textContent);
-      expect(inside).toEqual(section.children.map((g) => g.label));
+      expect(inside).toEqual(section.children.filter(isMenu).map((g) => g.label));
     }
     expect(rows().map((r) => r.getAttribute("data-label"))).toEqual(items().map((n) => n.label));
     // Rows are numbered within their subgroup, with a tag, like the itinerary rows.
@@ -177,7 +178,7 @@ describe(`${TITLE}: Resources as a native list`, () => {
     });
     expect(document.querySelector(`[data-resource-list] [data-node-id="${RESOURCES_LIST_ID}"]`)).not.toBeNull();
     openResources();
-    await waitFor(() => expect(rows()).toHaveLength(33));
+    await waitFor(() => expect(rows()).toHaveLength(32));
     expect(document.querySelector("[data-resources-missing]")).toBeNull();
   });
 });
