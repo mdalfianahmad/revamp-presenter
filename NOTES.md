@@ -1001,3 +1001,11 @@ Plan: 1. Check the fixture against the live resources page and classify the Mawl
 - Gate run (once, after the last code change): `sha256sum -c data/SHA256SUMS` 7 OK, `assets/qasidah/SHA256SUMS` 1 OK; typecheck, lint, build, build:contract exit 0; Vitest 87/87 files, 985/985; Playwright 334 passed (167 Chromium, 167 WebKit); `xvfb-run -a cargo test --workspace` 135 passed, 0 failed (a first run failed the two US-044-AC2 version tests on a stale build cache, `0.2.0` vs `0.3.0`; `touch src-tauri/tauri.conf.json src-tauri/build.rs` made tauri-build rerun, no file changed); coverage 267/288, 21 uncovered all `[manual]`, same set as main.
 - Manual: `docs/MANUAL-CHECKS.md` "From session 22" step added; never marked passed here. PRD seed-tree paragraph amended (3 sections, 9 subgroups, 32 items, "(amended 5 December 2026, Alfian)").
 - Touched files: `src/config/seed.ts`, `tests/unit/s19-resources-seed.test.ts`, `tests/unit/s19-resources-list.test.tsx`, `tests/unit/s22-resources-edit.test.tsx` (new), `tests/browser/s19-resources-list.spec.ts`, `tests/browser/s22-resources-edit.spec.ts` (new), `src-tauri/tests/s17_resources_surface.rs`, `PRD.md`, `docs/MANUAL-CHECKS.md`, `NOTES.md`. Not touched: `data/**`, `assets/**`, `src/nav/**`, `docs/TARGETS.md` (no new dependency or browser API).
+
+## Accepted review findings, session 22 (orchestrator, 5 December 2026)
+#27: gate 100%, CI 47565387104 green, review MERGE.
+- S22 · PR #27 · `src/config/seed.ts:103`: RECHARGE and Resources both link `/ad-diya-ul-lami`; Prepare for offline fetches it twice (dedupe by URL in `pageTargets`).
+- S22 · PR #27 · `tests/browser/s22-resources-edit.spec.ts:151`: serves the Du'ā` fixture for the Mawlid URL; the real page's 130 slides are covered only by the manual check.
+- S22 · PR #27 · `tests/unit/s19-resources-seed.test.ts:63`: no explicit assertion that exactly two "Memorisation" links are excluded (covered indirectly).
+- S22 · PR #27 · `PRD.md:381`: "(amended 5 December 2026, Alfian)" appears twice (cosmetic).
+- S22 · PR #27 · PR footer differs from the required attribution (known write-path issue).
