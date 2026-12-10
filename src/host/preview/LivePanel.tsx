@@ -8,8 +8,10 @@
  * gets the arrow keys first (US-030).
  */
 import { livePanelPreviewSize, livePanelWidth } from "../../presenting/limits";
+import { liveHint, livePosition } from "../../presenting/position";
 import { usePresenting } from "../../presenting/PresentingProvider";
 import { PRESENTING_STRINGS } from "../../presenting/strings";
+import { fillMessage } from "../../slides/strings";
 import { setLivePanelCollapsed, useLivePanelCollapsed } from "./panel-state";
 import { Preview } from "./Preview";
 import { StatusDot } from "./StatusDot";
@@ -41,6 +43,31 @@ export function LivePanelToggle() {
   );
 }
 
+/**
+ * Session 23 (Alfian's request of 10 December 2026): under the preview, the live slide or page
+ * counter, and a hint naming the keys or the wheel that drive the live content.
+ */
+function LiveFooter() {
+  const { state } = usePresenting();
+  const at = livePosition(state.live);
+  const hint = liveHint(state);
+  if (!at && !hint) return null;
+  return (
+    <div className="live-panel__foot">
+      {at && (
+        <span className="live-panel__counter" data-live-position aria-label={fillMessage(S.counterLabel[at.unit], { n: at.n, total: at.total })}>
+          {fillMessage(S.counter, { n: at.n, total: at.total })}
+        </span>
+      )}
+      {hint && (
+        <span className="live-panel__hint" data-live-hint>
+          {hint}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function LivePanel() {
   const { shown } = useLivePanelShown();
   const windowWidth = useWindowWidth();
@@ -53,6 +80,7 @@ export function LivePanel() {
         <LivePanelToggle />
       </div>
       <Preview size={size} />
+      <LiveFooter />
     </aside>
   );
 }

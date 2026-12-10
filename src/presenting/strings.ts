@@ -26,5 +26,16 @@ export const PRESENTING_STRINGS = {
   },
   previewLabel: "Audience preview",
   /** The live preview panel (session 14) and its collapse/expand control. */
-  panel: { label: "Live preview", collapse: "Hide preview", expand: "Show preview" },
+  panel: {
+    label: "Live preview",
+    collapse: "Hide preview",
+    expand: "Show preview",
+    /** Session 23: where the live content is; `{n}` the current slide or page, `{total}` the count. */
+    counter: "{n} / {total}",
+    /** The counter's accessible name, by what the live kind counts. */
+    counterLabel: { slide: "Slide {n} of {total}", page: "Page {n} of {total}" },
+    /** Session 23: how to drive the live content from the keyboard or the preview. */
+    hintPaged: "Use the ← → arrow keys to change slide.",
+    hintScroll: "Scroll over this preview, or use the ↑ ↓ arrow keys.",
+  },
 } as const;
