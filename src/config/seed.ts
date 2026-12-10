@@ -9,7 +9,15 @@
 import type { AppConfig, MenuNode, PageNode, QuranNode, ResourceNode } from "./schema";
 
 /** The newest `configVersion` this app writes and understands. */
-export const CONFIG_VERSION = 2;
+export const CONFIG_VERSION = 3;
+
+/**
+ * Session 23: the host of the frame sunnah.com's bot check ("verifying you are not a bot",
+ * Cloudflare) runs in. The Sunnah surface's navigation filter is asked about frames too, so
+ * without this host in `sunnah.allowedHosts` the check never finishes and search never loads.
+ * Seeded, and added to existing files by the version 2 to 3 step (`migrate.ts`).
+ */
+export const SUNNAH_CHECK_HOST = "challenges.cloudflare.com";
 
 const SITE = "https://www.revamp.sg";
 
@@ -202,7 +210,7 @@ export function seedConfig(): AppConfig {
     text: { defaultZoom: 160 },
     quran: { textMode: "ar+tr", lastJuz: 1, bookmark: null },
     pdf: { slots: {} },
-    sunnah: { url: "https://sunnah.com", hideSelectors: ["#nav-sticky", ".crumbs", "#sidePanel", ".sidePanelContainer", ".banner", "#banner", "#footer", "footer"], allowedHosts: ["sunnah.com"] },
+    sunnah: { url: "https://sunnah.com", hideSelectors: ["#nav-sticky", ".crumbs", "#sidePanel", ".sidePanelContainer", ".banner", "#banner", "#footer", "footer"], allowedHosts: ["sunnah.com", SUNNAH_CHECK_HOST] },
     updates: { checkOnStart: true },
     rail: { entries: [{ view: "resources", label: "Resources" }, { view: "qasidah", label: "Qasidah" }] },
     qasidah: { added: [] },

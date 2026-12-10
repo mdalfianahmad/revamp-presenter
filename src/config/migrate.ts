@@ -9,9 +9,11 @@
  * - 1: `quran.bookmark` was the text "surah:ayah"; no `display.fallbackWindow`, `sunnah`,
  *      `updates`, `pdf`.
  * - 2: `quran.bookmark` is `{surah, ayah}` or null; the keys above exist.
+ * - 3 (session 23, the first real step): `sunnah.allowedHosts` holds the host of sunnah.com's bot
+ *      check frame (`SUNNAH_CHECK_HOST`), so hadith search can pass the check.
  */
 import { isSurahNumber, type AppConfig, type VerseRef } from "./schema";
-import { CONFIG_VERSION, seedConfig, seedResources } from "./seed";
+import { CONFIG_VERSION, SUNNAH_CHECK_HOST, seedConfig, seedResources } from "./seed";
 
 type Json = Record<string, unknown>;
 
@@ -34,6 +36,14 @@ const STEPS: { from: number; up: (c: Json) => void }[] = [
     up: (c) => {
       if (isObject(c.quran) && "bookmark" in c.quran && !isObject(c.quran.bookmark)) {
         c.quran.bookmark = parseVerseText(c.quran.bookmark);
+      }
+    },
+  },
+  {
+    from: 2,
+    up: (c) => {
+      if (isObject(c.sunnah) && Array.isArray(c.sunnah.allowedHosts) && !c.sunnah.allowedHosts.includes(SUNNAH_CHECK_HOST)) {
+        c.sunnah.allowedHosts.push(SUNNAH_CHECK_HOST);
       }
     },
   },
