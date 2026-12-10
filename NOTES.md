@@ -1009,3 +1009,13 @@ Plan: 1. Check the fixture against the live resources page and classify the Mawl
 - S22 · PR #27 · `tests/unit/s19-resources-seed.test.ts:63`: no explicit assertion that exactly two "Memorisation" links are excluded (covered indirectly).
 - S22 · PR #27 · `PRD.md:381`: "(amended 5 December 2026, Alfian)" appears twice (cosmetic).
 - S22 · PR #27 · PR footer differs from the required attribution (known write-path issue).
+
+### Owner fix, 10 December 2026: macOS audience window not filling the external display (US-034-AC5)
+
+Branch `claude/sleepy-cori-3jh7vl`, from origin/main deb15e1 (`git rev-parse HEAD origin/main` equal at start). Owner report (verbatim): "suddenly when send to screen, it opens in extended screen but not fullscreen. my extended screen is 4K though, but my mac settings detecting as 1080p but the app sends as 4k".
+- Not reproduced: no Mac and no display here. The report's "1080p in macOS, 4K in the app" is expected and not the fault: the app lists physical pixels, macOS lists points (4K at scale 2 is 1920 x 1080 points).
+- Found by reading tao 0.38.0 (`src/platform_impl/macos/window_delegate.rs`, `monitor.rs`): (1) a monitor's physical position is its point position times ITS scale, but `set_outer_position` divides a physical position by the scale of the screen the window is on NOW. Two screens of different scale (Retina laptop + 1080p projector) put the audience window at the wrong point, possibly on the host's screen. (2) `set_simple_fullscreen` sizes the window to `NSWindow.screen`, the screen AppKit believes the window is on, for a window that is still hidden; it also panics (`unwrap`) when that is none.
+- Fix: `presenter_core::windows::monitor_points` (pure: physical rect and scale to points) and the macOS `fullscreen_on` in `src-tauri/src/windows.rs`: look the target monitor up by its physical position, move in points, simple fullscreen, then set the monitor's exact rectangle (size and position) again. Windows and Linux path unchanged (the physical `set_position` moved inside their `fullscreen_on`). If the monitor is no longer listed, the old behaviour runs.
+- Red first: `us_034_ac5_monitor_rect_in_points_uses_the_target_monitors_own_scale` failed against a stub (`left: None right: Some((1512.0, 0.0, 1920.0, 1080.0))`).
+- The macOS branch is compiled, not run: `cargo check --target aarch64-apple-darwin` finishes with no warnings (check-only C header stubs, as S8). Whether it cures the owner's symptom is `[manual]` (US-034-AC5, new step 6 in `docs/MANUAL-CHECKS.md`); never marked passed here.
+- Open: if the window Alfian saw had a title bar, it was the fallback window (the app saw one monitor), a different fault this change does not touch.

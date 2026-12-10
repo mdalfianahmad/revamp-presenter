@@ -10,10 +10,14 @@
 //! path emits `AUDIENCE_CLOSED_EVENT` to the host (US-035-AC3: a window the app closes because
 //! placement changed is not a user close).
 
+#[cfg(target_os = "macos")]
+use presenter_core::windows::monitor_points;
 use presenter_core::windows::{startup_windows, AUDIENCE_LABEL, HOST_LABEL};
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+#[cfg(target_os = "macos")]
+use tauri::LogicalPosition;
 use tauri::{
     AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Position, Runtime, State, Webview, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, WindowEvent,
@@ -114,12 +118,38 @@ fn audience_url() -> &'static str {
         .unwrap_or("audience.html")
 }
 
+/// Put the window on the monitor at physical position `(x, y)` and make it fill that monitor.
+///
+/// macOS (US-034-AC5): the window is moved and sized in points worked out from the TARGET
+/// monitor's own scale (`presenter_core::windows::monitor_points`). The window library converts a
+/// physical position with the scale of the screen the window is on at that moment, and
+/// `set_simple_fullscreen` sizes the window to whatever screen it believes the window is on; both
+/// go wrong when the two screens differ in scale. So: move in points, simple fullscreen (hides
+/// the menu bar and dock, no new Space), then set the monitor's exact rectangle again.
 #[cfg(target_os = "macos")]
-fn fullscreen_on<R: Runtime>(w: &WebviewWindow<R>, _x: i32, _y: i32) -> tauri::Result<()> {
-    w.set_simple_fullscreen(true)
+fn fullscreen_on<R: Runtime>(w: &WebviewWindow<R>, x: i32, y: i32) -> tauri::Result<()> {
+    let target = w
+        .available_monitors()?
+        .iter()
+        .find(|m| (m.position().x, m.position().y) == (x, y))
+        .and_then(|m| monitor_points(geometry(m), m.scale_factor()));
+    match target {
+        Some((px, py, width, height)) => {
+            w.set_position(LogicalPosition::new(px, py))?;
+            w.set_simple_fullscreen(true)?;
+            w.set_size(LogicalSize::new(width, height))?;
+            w.set_position(LogicalPosition::new(px, py))
+        }
+        // The monitor is gone since the page listed it: the placement loop sends a new spec.
+        None => {
+            w.set_position(Position::Physical(PhysicalPosition::new(x, y)))?;
+            w.set_simple_fullscreen(true)
+        }
+    }
 }
 #[cfg(not(target_os = "macos"))]
 fn fullscreen_on<R: Runtime>(w: &WebviewWindow<R>, x: i32, y: i32) -> tauri::Result<()> {
+    w.set_position(Position::Physical(PhysicalPosition::new(x, y)))?;
     w.set_fullscreen_on_monitor(PhysicalPosition::new(x as f64, y as f64))
 }
 
@@ -179,7 +209,6 @@ pub fn apply_audience<R: Runtime>(app: &AppHandle<R>, guard: &AudienceGuard, spe
             hook_close(app, &w, &guard.hooked);
             leave_fullscreen(&w).map_err(err)?;
             w.set_decorations(false).map_err(err)?;
-            w.set_position(Position::Physical(PhysicalPosition::new(*x, *y))).map_err(err)?;
             fullscreen_on(&w, *x, *y).map_err(err)?;
             w.show().map_err(err)?;
         }
