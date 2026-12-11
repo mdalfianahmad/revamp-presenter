@@ -221,7 +221,7 @@ Critical-path libraries and what each must prove on both runtimes:
 ### 8.6 Distribution, versioning and updates
 
 - Windows: an NSIS `.exe` installer built by GitHub Actions, per-user install, unsigned. The installer embeds the WebView2 bootstrapper for machines that lack WebView2 (needs internet during install on those machines only). Exact option names are confirmed in session 1.
-- macOS: a `.dmg` or `.app` built on Alfian's Mac for testing. Unsigned and not distributed.
+- macOS: a `.dmg` or `.app` built on Alfian's Mac for testing. Not notarized. Amended 11 December 2026 (Alfian): a manual run of the macOS workflow given a release tag attaches the ad-hoc signed `.dmg` (Apple Silicon) to that GitHub Release. macOS still has no in-app install (US-046-AC7).
 - Version numbers: `MAJOR.MINOR.PATCH`, numbers only. One version value, stored in one place, drives the installer, the About card and the update feed.
 - Update mechanism: the framework's updater. Update files are signed with an updater key pair (free, generated once; this is separate from Windows code signing). The public key ships in the app. The private key is a GitHub Actions secret that Alfian creates. No session ever sees it.
 - Update feed location (decision D1, closed): the repo `mdalfianahmad/revamp-presenter` is public. The release workflow attaches the installer, its signature and `latest.json` to a GitHub Release. The app reads `https://github.com/mdalfianahmad/revamp-presenter/releases/latest/download/latest.json`. A build with no updater key configured still produces an installer; it just carries no update signature.

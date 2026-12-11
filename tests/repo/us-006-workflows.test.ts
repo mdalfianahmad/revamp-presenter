@@ -84,6 +84,34 @@ describe("CI workflows", () => {
     expect(String(steps[verify].run)).toMatch(/Signature=adhoc/);
   });
 
+  // No PRD criterion: Alfian's request, 11 December 2026 (NOTES.md "Decisions for Alfian").
+  // Still manual only: a run given a release tag builds that tag and attaches the disk image
+  // to that tag's GitHub Release. A run with no tag publishes nothing.
+  test("macOS release: a manual run given a tag builds that tag and attaches the disk image to its release", () => {
+    type Job = { if?: string; needs?: string | string[]; permissions?: Record<string, string>; steps?: { uses?: string; with?: Record<string, unknown>; run?: string; env?: Record<string, unknown> }[] };
+    const wf = workflows["build-macos.yml"] as unknown as { on: { workflow_dispatch: { inputs?: Record<string, { required?: boolean }> } }; permissions?: Record<string, string>; jobs: Record<string, Job> };
+    const tag = wf.on.workflow_dispatch?.inputs?.tag;
+    expect(tag, "a tag input").toBeDefined();
+    expect(tag!.required ?? false, "the tag is optional").toBe(false);
+
+    const jobs = Object.values(wf.jobs);
+    const build = jobs.find((j) => j.steps?.some((s) => String(s.run ?? "").includes("tauri build")))!;
+    const checkout = build.steps!.find((s) => s.uses?.startsWith("actions/checkout@"))!;
+    expect(String(checkout.with?.ref)).toContain("inputs.tag");
+
+    const publishers = jobs.filter((j) => j.steps?.some((s) => /gh release/.test(String(s.run ?? ""))));
+    expect(publishers.length, "one publishing job").toBe(1);
+    const publish = publishers[0];
+    expect(publish.if, "publishes only when a tag was given").toMatch(/inputs\.tag\s*!=\s*''/);
+    expect(publish.permissions).toEqual({ contents: "write" });
+    expect(String(publish.steps!.map((s) => s.run ?? "").join("\n"))).toMatch(/gh release upload .*\.dmg/);
+    // Only the publishing job may write; the build keeps the workflow's read-only default.
+    expect(wf.permissions).toEqual({ contents: "read" });
+    expect(build.permissions).toBeUndefined();
+    // The tag is typed by a person: it reaches a shell only through an environment variable.
+    for (const j of jobs) for (const s of j.steps ?? []) expect(String(s.run ?? ""), "no ${{ }} inside a script").not.toMatch(/\$\{\{/);
+  });
+
   test("US-006-AC4: a second push to the same branch cancels the first run", () => {
     for (const [f, wf] of Object.entries(workflows)) expect(cancelsOlderRunOnSameBranch(wf), f).toBe(true);
   });
