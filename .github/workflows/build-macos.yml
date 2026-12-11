@@ -1,13 +1,23 @@
 # macOS build: manual run only, off by default. macOS is normally built on Alfian's Mac
 # (PRD 8.7). Never runs on a push or a pull request. Checked by
 # tests/repo/us-006-workflows.test.ts.
+#
+# app: builds the ad-hoc signed app and disk image and uploads it as a workflow artefact.
+# release: only when the run was given a release tag (for example v1.4.1). The build is then
+#   made from that tag and the disk image is attached to that tag's GitHub Release, which the
+#   Windows workflow has already published (docs/RELEASE.md). With no tag, nothing is published.
 name: build-macos
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and attach the disk image to (for example v1.4.1). Leave empty to only build."
+        required: false
+        type: string
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.tag }}
   cancel-in-progress: true
 
 permissions:
@@ -19,7 +29,17 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
+      - name: Check the tag is a version tag
+        if: inputs.tag != ''
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a version tag: expected vMAJOR.MINOR.PATCH"; exit 1; }
+
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
 
       - uses: actions/setup-node@v7
         with:
@@ -46,9 +66,38 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$app"
           codesign -dv "$app" 2>&1 | grep -q "Signature=adhoc"
 
+      # Release asset names cannot hold spaces.
+      - name: Name the disk image without spaces
+        shell: bash
+        run: |
+          cd src-tauri/target/release/bundle/dmg
+          for f in *.dmg; do [ "$f" = "${f// /-}" ] || mv "$f" "${f// /-}"; done
+
       - name: Upload the build
         uses: actions/upload-artifact@v7
         with:
           name: revamp-presenter-macos
           path: src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
+
+  release:
+    name: Attach to the GitHub Release
+    needs: app
+    if: inputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: revamp-presenter-macos
+          path: release
+
+      - name: Attach the disk image to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload "$TAG" release/*.dmg --clobber

@@ -66,6 +66,18 @@ On github.com, Releases, the new release lists `Revamp-Presenter_1.4.1_x64-setup
 
 A manual run (Actions, build-windows, Run workflow) builds and uploads the installer as a workflow artefact but publishes no release.
 
+### Step 4 (optional). Attach the Mac app
+
+Do this after Step 3, once the release exists.
+
+On github.com: Actions, "build-macos", Run workflow. Leave "Use workflow from" on `main`. In the tag box type the release tag (for example `v1.4.1`). Run workflow.
+
+What it does: builds the Mac app from that tag (about 10 to 15 minutes) and attaches `Revamp-Presenter_<version>_aarch64.dmg` to that release. Running it again replaces the file.
+
+Expected output: both jobs green; the release lists the `.dmg`.
+
+Limits: Apple Silicon Macs only. The app is ad-hoc signed and not notarized, so the first open needs System Settings, Privacy & Security, Open Anyway. A Mac does not update itself: download the new `.dmg` and replace the app. With the tag box empty, the run only builds and publishes nothing.
+
 ## Installer options (confirmed against Tauri 2.13)
 
 Checked against the configuration schema shipped with `@tauri-apps/cli` 2.13.0 (`node_modules/@tauri-apps/cli/config.schema.json`) and the Tauri 2 guide "Windows Installer" (v2.tauri.app/distribute/windows-installer):
