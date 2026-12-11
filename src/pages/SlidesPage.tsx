@@ -10,10 +10,11 @@ import { useCallback, useRef, useState } from "react";
 import { useLogger } from "../log/react";
 import { audienceSources } from "../offline/images";
 import { SlideViewer } from "../slides/SlideViewer";
+import type { SlideSection } from "../slides/sections";
 import { fillMessage } from "../slides/strings";
 import type { ExtractedPage } from "./extract";
 
-export function SlidesPage({ title, page, sources = {} }: { title: string; page: ExtractedPage; sources?: Record<string, string> }) {
+export function SlidesPage({ title, page, sources = {}, sections }: { title: string; page: ExtractedPage; sources?: Record<string, string>; sections?: readonly SlideSection[] }) {
   const logger = useLogger();
   const [failed, setFailed] = useState<Record<number, string>>({});
   const logged = useRef(new Set<number>());
@@ -30,6 +31,7 @@ export function SlidesPage({ title, page, sources = {} }: { title: string; page:
   return (
     <SlideViewer
       count={images.length}
+      sections={sections}
       renderSlide={(i) =>
         failed[i] !== undefined ? (
           <p className="slide-viewer__placeholder" data-slide-failed>

@@ -8,6 +8,8 @@ export const SLIDE_STRINGS = {
   counter: "{n} / {total}",
   strip: "Slides",
   hint: "Arrow keys also work",
+  /** Session 24: the name of the section buttons, as a group. */
+  sections: "Sections",
 } as const;
 
 /** Fill `{name}` placeholders in a message from `values`; unknown names are left as written. */

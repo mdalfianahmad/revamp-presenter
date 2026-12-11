@@ -369,7 +369,7 @@ fn us_037_ac5_leaving_the_view_closes_the_surface_and_the_audience_never_has_one
 
 // US-037-AC3
 fn us_037_ac3_a_config_change_applies_at_the_next_load_without_a_rebuild(app: &mut App<Wry>) {
-    let change = r##"(() => { const t = window.__TAURI_INTERNALS__; t.invoke("config_load").then((r) => { const c = JSON.parse(r.text); c.sunnah.hideSelectors = ["#search", ".sidePanel"]; return t.invoke("config_save", { text: JSON.stringify(c), knownVersion: 2 }); }).then(() => location.reload()); return "saving"; })()"##;
+    let change = r##"(() => { const t = window.__TAURI_INTERNALS__; t.invoke("config_load").then((r) => { const c = JSON.parse(r.text); c.sunnah.hideSelectors = ["#search", ".sidePanel"]; return t.invoke("config_save", { text: JSON.stringify(c), knownVersion: c.configVersion }); }).then(() => location.reload()); return "saving"; })()"##;
     eval_host(app, change);
     pump(app, Duration::from_millis(1500));
     wait_host(app, r#"document.querySelector('[data-rail="sunnah"]') ? "up" : """#, "the reloaded host page");

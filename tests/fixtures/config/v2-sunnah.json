@@ -1,0 +1,9 @@
+{
+  "configVersion": 2,
+  "idle": { "screen": "btb" },
+  "sunnah": {
+    "url": "https://sunnah.com",
+    "hideSelectors": ["#fixture-only"],
+    "allowedHosts": ["sunnah.com"]
+  }
+}
