@@ -119,5 +119,16 @@ export interface AppConfig {
   updates: { checkOnStart: boolean; [k: string]: unknown };
   /** Session 20: qasidahs added in the app, in the order added (after the bundled ones in the grid). */
   qasidah: { added: AddedQasidahRecord[]; [k: string]: unknown };
+  /**
+   * Session 24: sections of slides pages, by page address: each a label and the slide (1-based)
+   * it starts at. Read through `sectionsFor` (`src/slides/sections.ts`), which drops unusable entries.
+   */
+  slides: { sections: Record<string, SlideSectionRecord[]>; [k: string]: unknown };
   [extra: string]: unknown;
+}
+
+/** One stored section of a slides page: its label and the slide (1-based) it starts at. */
+export interface SlideSectionRecord {
+  label: string;
+  slide: number;
 }

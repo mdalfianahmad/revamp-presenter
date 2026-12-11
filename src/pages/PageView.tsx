@@ -29,6 +29,7 @@ import { formatStamp } from "../offline/format";
 import { cachedImageSources } from "../offline/images";
 import { samePage } from "../offline/record";
 import { fetchFresh } from "./load";
+import { sectionsFor } from "../slides/sections";
 import { SlidesPage } from "./SlidesPage";
 import { pageStoreFor } from "./store";
 import { PAGE_STRINGS as S } from "./strings";
@@ -139,7 +140,7 @@ export function PageView() {
       )}
       {shown.status === "loading" && <p className="page-view__loading">{S.loading}</p>}
       {shown.status === "error" && <Failure shown={shown} retry={() => setAttempt((n) => n + 1)} />}
-      {shown.status === "ok" && kind === "slides" && <SlidesPage title={title} page={shown.page} sources={shown.sources} />}
+      {shown.status === "ok" && kind === "slides" && <SlidesPage title={title} page={shown.page} sources={shown.sources} sections={sectionsFor(config.slides?.sections, url, shown.page.images.length)} />}
       {shown.status === "ok" && kind === "text" && <TextView title={title} page={shown.page} />}
     </section>
   );

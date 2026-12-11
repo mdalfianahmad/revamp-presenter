@@ -6,7 +6,7 @@
  * Everything here is data that the maintainer can change in Settings, so a wrong URL is fixed
  * without a rebuild.
  */
-import type { AppConfig, MenuNode, PageNode, QuranNode, ResourceNode } from "./schema";
+import type { AppConfig, MenuNode, PageNode, QuranNode, ResourceNode, SlideSectionRecord } from "./schema";
 
 /** The newest `configVersion` this app writes and understands. */
 export const CONFIG_VERSION = 3;
@@ -200,6 +200,28 @@ export function seedResources(): MenuNode {
   };
 }
 
+/** Session 24: the Mawlid page (Resources and RECHARGE both open it); its sections are seeded below. */
+const MAWLID_URL = `${SITE}/ad-diya-ul-lami`;
+
+/**
+ * The Mawlid's sections: each label is the title printed on the slide it starts at, read from the
+ * page's 130 slides on 11 December 2026 (slide 1 is the cover). If revamp.sg changes the deck,
+ * these numbers change with it: edit `slides.sections` in the settings file, or this seed.
+ */
+function mawlidSections(): SlideSectionRecord[] {
+  return [
+    { label: "Opening Doa", slide: 2 },
+    { label: "Muqaddimah", slide: 6 },
+    { label: "Quranic Verses", slide: 20 },
+    { label: "Fasal 1", slide: 23 },
+    { label: "Fasal 2", slide: 39 },
+    { label: "Fasal 3", slide: 53 },
+    { label: "Fasal 4", slide: 67 },
+    { label: "Mahallul Qiyam", slide: 84 },
+    { label: "Closing Doa", slide: 107 },
+  ];
+}
+
 /** Defaults for every key other areas read (PRD "Config file"). A fresh copy on every call. */
 export function seedConfig(): AppConfig {
   return {
@@ -214,5 +236,6 @@ export function seedConfig(): AppConfig {
     updates: { checkOnStart: true },
     rail: { entries: [{ view: "resources", label: "Resources" }, { view: "qasidah", label: "Qasidah" }] },
     qasidah: { added: [] },
+    slides: { sections: { [MAWLID_URL]: mawlidSections() } },
   };
 }

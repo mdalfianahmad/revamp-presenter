@@ -14,6 +14,7 @@ import { SendToScreen } from "../presenting/SendToScreen";
 import { useHostKeys } from "../presenting/keys";
 import type { LiveContent } from "../presenting/types";
 import { SendUnavailable } from "./SendUnavailable";
+import { currentSection, type SlideSection } from "./sections";
 import { fillMessage, SLIDE_STRINGS as S } from "./strings";
 import "./slides.css";
 
@@ -31,6 +32,8 @@ export interface SlideViewerProps {
   onIndexChange?(index: number): void;
   /** Session 17: the slide shown first (0-based; default 0), e.g. a qasidah's first page. */
   initialIndex?: number;
+  /** Session 24: the page's sections in slide order; a button each, above the stage. */
+  sections?: readonly SlideSection[];
 }
 
 /** A thumbnail's content, drawn once the thumbnail has scrolled into the strip's view. */
@@ -60,7 +63,7 @@ function LazyThumb({ index, strip, render }: { index: number; strip: React.RefOb
   );
 }
 
-export function SlideViewer({ count, renderSlide, renderThumb, sendContent, stage = "surface", onIndexChange, initialIndex = 0 }: SlideViewerProps) {
+export function SlideViewer({ count, renderSlide, renderThumb, sendContent, stage = "surface", onIndexChange, initialIndex = 0, sections = [] }: SlideViewerProps) {
   const [index, setIndex] = useState(() => Math.min(Math.max(0, count - 1), Math.max(0, initialIndex)));
   const strip = useRef<HTMLDivElement>(null);
   const last = Math.max(0, count - 1);
@@ -88,8 +91,26 @@ export function SlideViewer({ count, renderSlide, renderThumb, sendContent, stag
     return false;
   });
 
+  const inSection = currentSection(sections, index);
+
   return (
     <div className="slide-viewer" data-slide-viewer>
+      {sections.length > 0 && count > 0 && (
+        <div className="slide-viewer__sections" role="group" aria-label={S.sections} data-slide-sections>
+          {sections.map((section, i) => (
+            <button
+              key={section.index}
+              type="button"
+              className="slide-section"
+              aria-current={i === inSection ? "true" : undefined}
+              data-slide-section
+              onClick={() => go(section.index)}
+            >
+              {section.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className={`slide-viewer__stage slide-viewer__stage--${stage}`} data-slide-stage data-stage={stage} data-slide-index={index}>
         {count > 0 ? renderSlide(index) : null}
       </div>
