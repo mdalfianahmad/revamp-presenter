@@ -1056,3 +1056,12 @@ Releases 0.4.0 (PR #31 version bump; tag pushed by Alfian). Decision under "Deci
 - Red first: `tests/repo/us-006-workflows.test.ts` new test failed (`a tag input: expected undefined to be defined`); now `tests/repo` 76 passed.
 - Unverified: the workflow has not run with a tag yet; a session cannot start a manual run. First real run is Alfian's, for v0.4.0.
 - Touched files: `.github/workflows/build-macos.yml`, `tests/repo/us-006-workflows.test.ts`, `docs/RELEASE.md`, `PRD.md`, `NOTES.md`.
+
+### Prep: tablet displays (owner request, 12 December 2026)
+
+Branch `claude/peaceful-newton-4idn7y`, from origin/main 7a6155a. Planning only, no app code. Owner request (verbatim): "we have some android tablets that we used as a secondary display of the slides using some screenshare software. i was wondering if its possible to add a feature to this app, to allow those android tablets to display what the app is displaying on the extended screen, wirelessly".
+- Owner decisions (12 December 2026): browser page, not an Android app, for now; open to anyone on the network, no password; tablets show the same content as the projector, drawn at the tablet's own resolution; presenting to tablets with no projector is wanted; the build runs without him.
+- Written: PRD area K (US-050 to US-055, 50 criteria) with the in-place amendments listed at the top of PRD.md; `prompts/S26-tablet-server.md`, `S27-tablet-page.md`, `S28-tablet-settings.md`, `prompts/RUN-TABLETS.md`; "Tablet displays phase" in SESSIONS.md.
+- Not built, on purpose: Android app, QR code, password, automatic discovery of the laptop. Each is an addition on top of the same server.
+- Next: Alfian merges this pull request, then pastes `prompts/RUN-TABLETS.md`.
+

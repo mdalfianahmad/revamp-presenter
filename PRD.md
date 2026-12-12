@@ -2,6 +2,8 @@
 
 Version 0.2 (approved by Alfian, 3 December 2026). Source of truth: `claude/revamp-presenter-brief.md` v3 plus Alfian's decisions in the prep chat on 3 December 2026: public repo, update check on open, and build sessions that run without his input until the build point (see 9.5).
 
+Amended 12 December 2026 (Alfian): area K, Tablet displays (US-050 to US-055), with the changes to 2.3, 8.1, 8.2, 8.5, 8.8, 8.9, 9.6, "Shared contracts" and US-028-AC8 marked in place.
+
 How sessions read this file: read "Story index" and "Shared contracts" in section 10, then only the feature area named in the session brief. Do not read the whole file.
 
 ## 1. Product overview
@@ -35,7 +37,7 @@ The project is a desktop app for the person running the screen at Revamp, Relite
 
 ### 2.3 Non-goals
 
-- No accounts, roles, sync or multi-user features.
+- No accounts, roles, sync or multi-user features. Tablet displays (area K) are read-only copies of the audience picture on the local network, not a multi-user feature (amended 12 December 2026, Alfian).
 - No editing of Quran or translation text, and no generated Arabic or translation text anywhere.
 - No second translation in v1 (only one with clear terms is available).
 - No clean hadith card from the Sunnah.com API in v1 (the API has no search endpoint and no key exists).
@@ -177,10 +179,12 @@ It is Thursday night and Alfian is setting up for READ. He plugs the projector i
 - sunnah.com: embedded as a separate web surface in the host window with injected CSS. Selectors live in config.
 - Tanzil: text, translation and metadata are bundled files. No runtime calls.
 - Update feed: a static `latest.json` and installer on a public URL (see 8.6).
+- Tablet displays: a web server inside the app, off by default, that serves the audience picture to browsers on the same local network (area K). It sends the presenting state, not video; each tablet draws the picture itself (amended 12 December 2026, Alfian).
 
 ### 8.2 Data storage and privacy
 
 - No personal data is collected. No analytics. No network calls except: resource URLs in config, sunnah.com when the Sunnah view is open, and the update feed.
+- When Tablet displays is on, the app listens on the local network and any device on that network can see what is on the audience display. There is no password (Alfian's decision, 12 December 2026: the network is private and not connected to the internet). Nothing a tablet sends can change what is shown. When it is off, the app listens on no network port (amended 12 December 2026, Alfian).
 - Config: one JSON file in the OS app-config folder.
 - Cache: fetched pages and images in the OS app-data folder.
 - Picked PDFs are copied into the app-data folder so the original can be moved or deleted.
@@ -217,6 +221,9 @@ Critical-path libraries and what each must prove on both runtimes:
 | Window screenshot | Unverified for the app's own window | Crop logic unit-tested; real capture `[manual]` on macOS and Windows |
 | Embedded second web surface | Candidate; multi-webview in one window is an unstable framework feature | Session 1 spike decides the mechanism; real embed `[manual]` on both |
 | Updater | New, unverified | Version comparison and state logic unit-tested; real update `[manual]` on Windows |
+| Tablet server and live stream (amended 12 December 2026, Alfian) | New, unverified on hardware | Server routes and stream tested in `cargo test`; the tablet page tested in headless Chromium and WebKit against the real server; a real tablet `[manual]` |
+
+Tablet displays (amended 12 December 2026, Alfian): the tablet page runs in Chrome for Android 105 or newer (the same `chrome105` build target as the app). Its stand-in for headless tests is Playwright Chromium; WebKit is run as well. Tablets are not a row in the table above because they run no app code other than that one page. The Android version of each tablet is recorded by Alfian `[manual]`.
 
 ### 8.6 Distribution, versioning and updates
 
@@ -248,6 +255,9 @@ Critical-path libraries and what each must prove on both runtimes:
 - Live parsing of `/read-itinerary`: the live wording would erase the READ/NOR difference. Rejected for a seeded, editable list.
 - The CSV's English columns: both are modified copies of the translation (end punctuation and some opening quote marks removed; brackets removed in one). Rejected for Tanzil's `en.sahih` file verbatim.
 - Mirroring the host screen: shows everything. Rejected for explicit send.
+- Tablet displays by screen-share video: adds encoding delay and blurs text. Rejected for sending the presenting state to a page that draws it (amended 12 December 2026, Alfian).
+- Tablet displays as an Android app first: needs a second build pipeline, a signing key and an install on every tablet, and no session can test it. Rejected for a browser page; an app that wraps the same page stays possible later (amended 12 December 2026, Alfian).
+- A password or pairing code for tablets: rejected by Alfian for a private network with no internet (amended 12 December 2026, Alfian).
 
 ### 8.9 Known limitations
 
@@ -259,6 +269,7 @@ Critical-path libraries and what each must prove on both runtimes:
 - macOS: Screen Recording permission prompt on first screenshot; the app may need a restart after granting it. Unverified.
 - In-app update install is a Windows feature. On macOS the app only reports that an update exists.
 - A verse too long for one audience page at the smallest text size is shown across more than one page.
+- Tablet displays (amended 12 December 2026, Alfian): a network that blocks devices from reaching each other (many guest Wi-Fi networks) cannot be used. Windows asks once to allow the app through its firewall. A browser cannot keep a tablet awake over a plain local address, so each tablet needs Android's "Stay awake" setting, and one tap after the page opens to go full screen. A slide image that the laptop shows straight from the internet (not from its saved copy) does not appear on a tablet that has no internet. The laptop's address can change between venues; the tablets then need the new address.
 
 ## 9. Milestones and sequencing
 
@@ -294,6 +305,15 @@ Decision (Alfian, 3 December 2026): sessions ask him nothing and wait for nothin
 - A session never decides its way past these: changing any file under `data/`, handling a secret, dropping a criterion, or contradicting a criterion. Those end the session as failed and stop the run.
 - Every `[manual]` criterion is checked by Alfian at the build point, from `docs/MANUAL-CHECKS.md`. Until then it is recorded as unverified, never as passed.
 - Risk accepted with this decision: mechanisms that need real hardware (second display, embedded sunnah.com, window capture, installer, updater) are first exercised at the build point. A failure there costs a follow-up session.
+
+### 9.6 Tablet displays phase (amended 12 December 2026, Alfian)
+
+Decision (Alfian, 12 December 2026): area K is built by three sessions run one after another by one orchestrating session (`prompts/RUN-TABLETS.md`), each reviewed by a separate fresh-context pass before it is merged. The rules of 9.5 apply unchanged: sessions ask him nothing and wait for nothing, decide forks by "closest to this PRD and the brief, cheapest to reverse", record them in `NOTES.md`, and never decide past `data/`, a secret, or a dropped or contradicted criterion.
+
+- Tablet point: sessions 26 to 28 merged to `main`, the Linux suite green on `main`, and the coverage checksum showing no uncovered automated criterion.
+- Serial, not parallel: the three sessions share the bridge, the build config and the handoff files, and a parallel run would need a second full build tree in one sandbox. The time saved is small next to the risk of a stalled run.
+- Every `[manual]` criterion of area K is checked by Alfian after the tablet point, with real tablets, from `docs/MANUAL-CHECKS.md`. No release is tagged before those checks.
+- Risk accepted: the first real tablet is tried after the tablet point. Sessions prove the server and the page against each other in headless browsers only.
 
 ## 10. User stories
 
@@ -350,6 +370,12 @@ Decision (Alfian, 3 December 2026): sessions ask him nothing and wait for nothin
 | US-047 | Quit, single instance, uninstall | J. Lifecycle and updates |
 | US-048 | macOS development build | J. Lifecycle and updates |
 | US-049 | Host layout at real sizes | B. Navigation |
+| US-050 | Tablet server | K. Tablet displays |
+| US-051 | Live stream and images | K. Tablet displays |
+| US-052 | Tablet page | K. Tablet displays |
+| US-053 | Tablet displays settings | K. Tablet displays |
+| US-054 | Presenting to tablets without a display | K. Tablet displays |
+| US-055 | Tablet setup guide | K. Tablet displays |
 
 ### Shared contracts
 
@@ -402,6 +428,16 @@ Seed tree: Home → REVAMP (READ list, REMIND pdf, CLASS hub with 2 pages), RELI
 **Error format.** Every user-visible failure shows a plain sentence plus a short code (for example `PAGE-FETCH-TIMEOUT`). The same code and the technical detail go to the log. Codes live in one catalogue, `src/log/errors.ts`, which is append-only. Added there for the Qasidah view: `QASIDAH-PDF` (bundled PDF), `QASIDAH-ADD`, `QASIDAH-REMOVE`, `QASIDAH-FILE` (qasidahs added in the app). `RESOURCES-NAV`, `RESOURCES-OFFLINE` and `RESOURCES-LOAD` stay in the catalogue but are unused since the embedded Resources page was replaced by the Resources list (amended 5 December 2026, Alfian).
 
 **Test tagging.** Every automated test names the criterion ID it covers, verbatim, in its test name.
+
+**Tablet displays (owned by area K) (amended 12 December 2026, Alfian).**
+
+- Config keys: `remote.enabled` (bool, default false), `remote.port` (whole number 1024..65535, default 8317).
+- Routes, all read-only: `/` (the tablet page), `/stream` (the live stream), `/asset/<id>` (one image), and the files the tablet page loads from the app's bundle. Nothing else is served.
+- Remote view, the JSON carried by every stream event: `{view, stage, build}`. `view` is the last published audience view (Presenting state plus the idle screen, exactly what the audience window is given), or null when nothing has been published, with every string value that is a `data:image/` URL replaced by `/asset/<id>`. `stage` is `{width, height}`, the audience window's inner size in CSS pixels at that publish, or null when there is no audience window. `build` is the app version.
+- Reference size: when `stage` is null the tablet page and Quran paging both use the audience reference size owned by `src/presenting/limits.ts`.
+- Remote status, what the host is told: `running` (bool), `port`, `addresses` (the laptop's non-loopback IPv4 addresses), `clients` (open streams), and an error code or none.
+- Error codes added to the catalogue: `REMOTE-PORT`, `REMOTE-NO-NETWORK`, `REMOTE-START`.
+- Limits (one module): 16 streams at once, a keep-alive every 15 seconds, a client dropped after 10 seconds without accepting data, a retry every 2 seconds on the tablet.
 
 ### A. Foundation
 
@@ -744,7 +780,7 @@ As the host, I want the audience to see only what I send, so that browsing is pr
 - `US-028-AC5` — Send while `black` makes the new content visible.
 - `US-028-AC6` — Menus, lists, Settings, the update banner and error messages are never part of any audience state.
 - `US-028-AC7` — In the Sunnah view, "Send to screen" starts the screenshot selection (US-039); nothing is sent until the host confirms an area.
-- `US-028-AC8` — When no audience window can exist (no second display and `display.fallbackWindow` off), Send shows "No screen to send to. Connect a display or turn on the big-window option. Code DISPLAY-NONE." and state stays `idle`.
+- `US-028-AC8` — When no audience window can exist (no second display and `display.fallbackWindow` off), Send shows "No screen to send to. Connect a display or turn on the big-window option. Code DISPLAY-NONE." and state stays `idle`. While tablet displays are running, US-054-AC1 applies instead (amended 12 December 2026, Alfian).
 
 #### US-029 · Live control bar
 
@@ -989,3 +1025,90 @@ As the maintainer, I want to run and test on my Mac first, so that most problems
 - `US-048-AC1` — The setup guide gives the commands to run the app in development mode and to make a local macOS build, one command per step with expected output.
 - `US-048-AC2` — No source file branches on the OS except in the files listed in `docs/PLATFORM.md`; a repo test searches for OS checks outside that list.
 - `US-048-AC3` — `[manual]` The local macOS build opens, shows Home, and sends the fixture slides to a second display. Alfian, after the presenting session.
+
+### K. Tablet displays
+
+Added 12 December 2026 (Alfian). Tablets on the same local network show what the audience display shows. The app sends the presenting state; each tablet draws it with the audience renderer.
+
+**Owns:** the tablet server, the live stream, the image route, the tablet page, the Tablet displays settings card, `docs/TABLETS.md`.
+**Depends on:** Presenting state (read only), the audience renderer from area F (reused, never copied), Config file, Error format, the settings card registry, the audience window from area G (its size, read only).
+
+#### US-050 · Tablet server
+
+As the host, I want the app itself to serve the audience picture on the local network, so that tablets need no screen-share software.
+
+- `US-050-AC1` — With tablet displays off (the default), the app has no listening network socket: a connection to `remote.port` on the laptop is refused.
+- `US-050-AC2` — Turning tablet displays on starts the server on `remote.port` on every IPv4 interface within 2 seconds; turning them off closes the socket and every open stream within 2 seconds.
+- `US-050-AC3` — `GET /` returns the tablet page. The page and everything it loads (scripts, styles, fonts, logos) come from the app's production bundle through this server: with every other host blocked, the page finishes loading with no failed request.
+- `US-050-AC4` — The server answers only `GET` and `HEAD`; any other method returns 405. No request changes the presenting state, the config or any file: after `POST`, `PUT` and `DELETE` requests with bodies to every route, all three are unchanged.
+- `US-050-AC5` — An unknown path returns 404. A path containing `..`, `%2e%2e`, a backslash or an absolute file path returns 404 and never a file from outside the bundle. `/index.html` and `/audience.html` (the host and audience pages) return 404.
+- `US-050-AC6` — Every response carries `X-Content-Type-Options: nosniff`. The tablet page carries a Content-Security-Policy that allows scripts, styles, fonts and connections from its own origin only, and images from its own origin, `data:` and `blob:`. The policy text lives in one module.
+- `US-050-AC7` — When the port cannot be opened, the server does not start, the remote status reports not running with `REMOTE-PORT`, and the host and audience windows work as before.
+- `US-050-AC8` — Starting and stopping the server is refused from every window except the host window, and the audience page's bridge has no method for it.
+- `US-050-AC9` — A request line longer than 8 KB, or a request whose headers are not finished within 5 seconds, is closed; other tablets keep receiving the stream meanwhile.
+- `US-050-AC10` — `[manual]` On Windows, turning tablet displays on for the first time shows the firewall question once; after "Allow", a tablet on the same network opens the page. Alfian, on the Windows laptop.
+
+#### US-051 · Live stream and images
+
+As an audience member holding a tablet, I want the tablet to change at the same moment as the main screen, so that I can follow along.
+
+- `US-051-AC1` — `GET /stream` answers with `text/event-stream`. The first event is the current remote view, sent on connect without waiting for a change, with `view` null when nothing has been published yet.
+- `US-051-AC2` — Every published state reaches every connected client, in the order published. A client on the same machine receives it within 250 ms of the publish.
+- `US-051-AC3` — Every string value in the published state that is a `data:image/` URL is replaced by `/asset/<id>`, where `<id>` is the lowercase hex SHA-256 of the image bytes. `GET /asset/<id>` returns exactly those bytes with the URL's media type and `Cache-Control: public, max-age=31536000, immutable`.
+- `US-051-AC4` — No stream event carries image bytes: for a fixture PDF of 3 pages, no event contains `data:image/`, and turning a page sends an event that names the same three `/asset/` paths.
+- `US-051-AC5` — Every other value is delivered unchanged. Verse `arabic` and `translation` strings and the sanitised HTML string in the stream are equal, character for character, to the published ones (Text rule).
+- `US-051-AC6` — The server keeps the images of the latest published state only. An id that was never published, or that belongs only to an earlier state, returns 404.
+- `US-051-AC7` — Every event carries `stage`: the audience window's inner size in CSS pixels at that publish, or null when there is no audience window.
+- `US-051-AC8` — After 15 seconds with nothing to send, the server sends a keep-alive line (clock injectable). A client that accepts no data for 10 seconds is dropped. A client that has stopped reading does not delay the others: with one stalled client, another still receives a publish within 250 ms.
+- `US-051-AC9` — At most 16 streams are open at once; the next one is answered 503. When one closes, a new one is accepted.
+- `US-051-AC10` — The remote status `clients` equals the number of open streams within 2 seconds of a tablet joining or leaving.
+
+#### US-052 · Tablet page
+
+As an audience member, I want the tablet to show the same picture as the main screen, sharp, with nothing else on it, and with nobody having to touch it during the session.
+
+- `US-052-AC1` — The tablet page draws the view with the audience window's own renderer component, not a copy. For a fixture of each content kind, of idle with each `idle.screen` value and of black, with the browser viewport equal to the stage, a screenshot of the tablet page and one of the audience page differ in at most 0.1% of pixels.
+- `US-052-AC2` — The picture is laid out at the stage size and scaled as one piece to the largest size that fits the screen, centred, on black. With a 1920×1080 stage at viewports 1280×800, 800×1280, 2000×1200 and 1024×600, the picture keeps 16:9 within 1 pixel, touches two opposite edges of the screen and is centred.
+- `US-052-AC3` — For the same quran view and stage, each of those viewports shows the same verses on the page as the audience window, with the same line breaks.
+- `US-052-AC4` — Text is drawn by the tablet's browser at the tablet's own resolution: the picture is DOM text and the original image files, never a canvas, a video or a screenshot of another screen.
+- `US-052-AC5` — When `stage` is null the page uses the reference size ("Shared contracts").
+- `US-052-AC6` — Rotating or resizing the screen re-fits the picture within 500 ms with no reload and no new stream connection.
+- `US-052-AC7` — The page background is `#000000` in every state. Before the first event, and while `view` is null, the screen is solid black.
+- `US-052-AC8` — A change arrives on screen within 250 ms of its event. For `slides` and `pdf`, the images one page before and one page after the current one are requested as soon as a page is shown, so a page turn does not wait for a download.
+- `US-052-AC9` — When the connection is lost the last picture stays. The page retries every 2 seconds (timer injectable) without limit and without a touch; after the server is back it shows the current state within 1 second of reconnecting.
+- `US-052-AC10` — After 5 seconds without a connection a small grey mark appears in the bottom-right corner of the screen and nothing else changes; it disappears on reconnect.
+- `US-052-AC11` — When an event's `build` differs from the build the page was loaded with, the page reloads itself, at most once every 60 seconds.
+- `US-052-AC12` — The page shows no cursor, scrollbar, text selection, context menu or focus ring, and pinch and double-tap do not zoom. No touch, key or wheel input sends a request or changes the picture.
+- `US-052-AC13` — The first touch asks the browser for full screen (a browser only allows it after a touch). Nothing visible is added for this.
+- `US-052-AC14` — The built tablet page uses no browser feature newer than the 8.5 baseline (built-output scan), and each browser feature the stream and the scaling rely on has a contract test that passes in Chromium and WebKit.
+- `US-052-AC15` — `[manual]` On a real tablet beside the main screen, 20 page turns show no delay that the eye can see. The tablet's model, Android version and Chrome version are recorded. Alfian.
+- `US-052-AC16` — `[manual]` Five tablets stay connected and awake for 60 minutes with "Stay awake" on and the charger in; none shows the grey mark. Alfian.
+
+#### US-053 · Tablet displays settings
+
+As the maintainer, I want one switch and the address to type, so that setting up at a venue takes a minute.
+
+- `US-053-AC1` — Settings has a "Tablet displays" card with a switch that saves `remote.enabled` and starts or stops the server. When the app opens with `remote.enabled` true, the server starts without Settings being opened.
+- `US-053-AC2` — While running, the card lists one address per network the laptop is on, written `http://<address>:<port>/`, as selectable text, and "N tablets connected", updated within 2 seconds.
+- `US-053-AC3` — With no network, the card shows "This laptop is not on a network. Code REMOTE-NO-NETWORK." The list is refreshed at least every 5 seconds, so the address appears once the laptop joins one.
+- `US-053-AC4` — The port field accepts whole numbers 1024 to 65535 and saves on Enter or on leaving the field. Any other entry (empty, 80, 70000, "abc") shows "Use a number from 1024 to 65535" inline and the saved value is unchanged. A new port while running moves the server to it within 2 seconds.
+- `US-053-AC5` — When the server reports `REMOTE-PORT` the card shows "Tablet displays could not start: port N is used by another program. Code REMOTE-PORT." and no address.
+- `US-053-AC6` — A config file of the previous version gains `remote` with the defaults on first load; every other key is unchanged (frozen fixture file).
+- `US-053-AC7` — The card is reachable by scrolling at a host viewport of 1024×600, and is never shown on the audience display or a tablet.
+- `US-053-AC8` — Turning tablet displays on or off, or changing the port, while live changes neither the presenting state nor the audience window.
+
+#### US-054 · Presenting to tablets without a display
+
+As the host, I want to present to tablets when no projector is connected, so that a small room needs only the laptop and the tablets.
+
+- `US-054-AC1` — With tablet displays running and no audience window possible (no second display and `display.fallbackWindow` off), Send makes the content live, whether or not a tablet is connected.
+- `US-054-AC2` — In that situation the status text reads "Tablets only" where US-032-AC1 would read "No display".
+- `US-054-AC3` — With tablet displays off, US-028-AC8 is unchanged: the `DISPLAY-NONE` message, state stays `idle`.
+- `US-054-AC4` — With no audience window, Quran paging uses the reference size, and the tablet page shows the same verses per page as the host's page list.
+
+#### US-055 · Tablet setup guide
+
+As a volunteer, I want written steps, so that I can set the tablets up without the maintainer.
+
+- `US-055-AC1` — `docs/TABLETS.md` gives the steps, one action per step with what the person should see: turn tablet displays on, read the address, open it on the tablet, save it to the home screen, set "Stay awake", tap once for full screen, and what to do for a blocked network, the firewall question, a changed address and the grey mark. A repo test checks that the port and every `REMOTE-` code named in the guide match the code.
+- `US-055-AC2` — `[manual]` A volunteer who has not seen the app sets up one tablet from the guide alone. Alfian.
