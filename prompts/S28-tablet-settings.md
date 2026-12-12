@@ -13,7 +13,7 @@ You are building one part of Revamp Presenter. CLAUDE.md is loaded automatically
 
 WORKFLOW
 1. PREFLIGHT: confirm `git log -1` on your branch base equals origin/main. Run `sha256sum -c data/SHA256SUMS`. Read NOTES.md and SPIKES.md.
-2. READ: in PRD.md, read "Story index", "Shared contracts", and only these areas of section 10: K. Tablet displays (US-053, US-054, US-055 only), plus "Shared contracts", US-028 and US-032 in F. Presenting (read for reference), US-040 in I. Settings (read for the card pattern), and PRD 5.4 (UI deltas). Read PRD 5.4 (UI deltas) if you build any screen. Open design/Main.dc.html or design/Audience.dc.html only for the screens you build, and only the relevant parts. Do not read the whole PRD.
+2. READ: in PRD.md, read "Story index", "Shared contracts", and only these areas of section 10: K. Tablet displays (US-053, US-054, US-055, US-056, US-057), plus "Shared contracts", US-028 and US-032 in F. Presenting (read for reference), US-040 in I. Settings (read for the card pattern), and PRD 5.4 (UI deltas). Read PRD 5.4 (UI deltas) if you build any screen. Open design/Main.dc.html or design/Audience.dc.html only for the screens you build, and only the relevant parts. Do not read the whole PRD.
 3. PLAN: write a short plan (stories in order, files to create, test list per story) at the top of your NOTES.md session block. Do not wait for approval. Start.
 4. CODE: strict TDD. For each criterion: write the test named with its ID, run it, see it fail, write the code, see it pass. One commit per story, message starting with the story ID. Targeted tests while iterating.
 5. SELF-REVIEW: re-read your full diff against the non-negotiables and every criterion in scope. Fix what you find.
@@ -21,15 +21,15 @@ WORKFLOW
 7. PR: push the branch and open a pull request to main whose description is the gate report, then a table: criterion ID | test | file:line, then "Criteria in scope not closed", then "Decisions for Alfian". Do NOT merge. If `gh pr create` is refused, use `gh api` (REST).
 
 SCOPE
-Stories: US-053, US-054, US-055.
-That is 14 criteria: 13 automated, 1 `[manual]`.
-Automated criteria you must close: US-053-AC1, US-053-AC2, US-053-AC3, US-053-AC4, US-053-AC5, US-053-AC6, US-053-AC7, US-053-AC8, US-054-AC1, US-054-AC2, US-054-AC3, US-054-AC4, US-055-AC1.
-`[manual]` criteria (write their steps into docs/MANUAL-CHECKS.md, never mark passed): US-055-AC2.
+Stories: US-053, US-054, US-055, US-057, and US-056 except AC1 and AC2 (closed by session 26).
+That is 20 criteria: 18 automated, 2 `[manual]`.
+Automated criteria you must close: US-053-AC1, US-053-AC2, US-053-AC3, US-053-AC4, US-053-AC5, US-053-AC6, US-053-AC7, US-053-AC8, US-054-AC1, US-054-AC2, US-054-AC3, US-054-AC4, US-055-AC1, US-056-AC3, US-056-AC4, US-057-AC1, US-057-AC2, US-057-AC3.
+`[manual]` criteria (write their steps into docs/MANUAL-CHECKS.md, never mark passed): US-055-AC2, US-056-AC5.
 Nothing else. Do not start work that belongs to another session, even if it looks quick.
 
 FILE SCOPE
 You own (create and change freely):
-- src/settings/cards/tablets/** (the card, its strings, port validation)
+- src/settings/cards/tablets/** (the card, its strings, port and name validation, the QR code)
 - docs/TABLETS.md
 - tests/** for your own criteria
 Shared extension points (append only; do not restructure, rename or reformat):
@@ -39,6 +39,7 @@ Shared extension points (append only; do not restructure, rename or reformat):
 - The host start-up path only to apply the saved `remote` setting once when the app opens, through the bridge
 - src/platform/memory.ts (only if a test needs the in-memory bridge to report a remote status it cannot yet)
 - docs/SETUP.md (one line pointing to docs/TABLETS.md)
+- package.json, package-lock.json (the QR library only)
 - tests/contract/**, docs/TARGETS.md, docs/PLATFORM.md (when you add a dependency, a browser/OS API or an OS-specific file)
 - tests/fixtures/** (add, never change existing)
 - NOTES.md, docs/MANUAL-CHECKS.md (append)
@@ -48,13 +49,16 @@ NON-NEGOTIABLES
 - With tablet displays off, nothing in presenting changes: every existing US-028, US-031 and US-032 test passes unmodified. If you need to edit one of those tests, stop and record why.
 - The presenting reducer stays one pure function. Whether tablets are running is an input given to it or to the Send gate, never read from the bridge inside it.
 - The migration never drops or rewrites a key it does not own. Test with a frozen fixture of the version that is current on main when you start, not a generated one.
-- The port is saved on Enter or on leaving the field, never per keystroke; an invalid value is never saved or sent to the server.
+- The QR code is made in the app from the address string alone: no network request, no image file, no service. Test it by decoding the drawn code and comparing with the address, character for character.
+- The port and the name are saved on Enter or on leaving the field, never per keystroke; an invalid value is never saved or sent to the server.
 - Labels, messages, the default port and the limits are read from the module that owns them. No literal in a component.
 - The card follows the existing Settings cards' look. Do not redesign.
 - docs/TABLETS.md is written for a volunteer: one action per step, what they should see after it, no jargon. Use fixed example addresses, never "today" or the current version.
 
 FORKS ALREADY DECIDED (do not reopen)
-- No password, QR code, pairing or tablet list by name. The card shows addresses and a count.
+- QR: one small library with no dependencies of its own (candidate `qrcode-generator`), contract test first in Chromium and WebKit. A decoder may be added as a dev dependency for tests only.
+- The name rule in the card is the same rule session 26 enforces on the native side; read NOTES.md, session 26, for where it lives and do not write a second copy if it is reachable.
+- No password, no pairing, no tablet list by name. The card shows addresses, a QR code and a count.
 - "Tablets only" needs the server running, not a connected tablet.
 - Quran paging without an audience window keeps using the reference size it already uses. US-054-AC4 is a test that the tablet page agrees with it, against session 26's fixture server.
 - The guide's "Stay awake" step is Android's Developer options setting; the guide says how to turn Developer options on.
@@ -82,7 +86,7 @@ If the sandbox cannot run a tool an item names (see NOTES.md "Sandbox facts"), r
 [ ] 1. Every story in scope implemented
        Evidence: each story ID and the files implementing it
 
-[ ] 2. Every automated criterion in scope has a test naming its ID (13 criteria)
+[ ] 2. Every automated criterion in scope has a test naming its ID (18 criteria)
        Evidence: criterion ID -> test name -> file:line, for every one
 
 [ ] 3. Coverage checksum run
@@ -120,7 +124,7 @@ If the sandbox cannot run a tool an item names (see NOTES.md "Sandbox facts"), r
         Evidence: any change not traceable to a criterion in scope: name it and justify it, or remove it
 
 [ ] 14. Criteria in scope NOT closed
-        Evidence: name each one and why. The 1 `[manual]` criteria (US-055-AC2) in scope belong here as "manual, unverified". A silently dropped criterion is the worst outcome of a session.
+        Evidence: name each one and why. The 2 `[manual]` criteria (US-055-AC2, US-056-AC5) in scope belong here as "manual, unverified". A silently dropped criterion is the worst outcome of a session.
 
 [ ] 15. Deviations from the PRD and decisions taken
         Evidence: anything built differently than specified, and every line you added to NOTES.md "Decisions for Alfian". An empty list is valid.

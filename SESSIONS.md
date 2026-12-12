@@ -130,13 +130,13 @@ Cloud sessions run on Linux with no display. They cannot open the app window, We
 
 ## Tablet displays phase (added 12 December 2026)
 
-PRD area K, US-050 to US-055: 50 criteria, 46 automated and 4 `[manual]`, each assigned to exactly one session. Run by `prompts/RUN-TABLETS.md` to the tablet point (PRD 9.6).
+PRD area K, US-050 to US-057: 58 criteria, 53 automated and 5 `[manual]`, each assigned to exactly one session. Run by `prompts/RUN-TABLETS.md` to the tablet point (PRD 9.6).
 
 | # | Scope | Stories | Criteria (auto / manual) | Model | Prompt |
 |---|---|---|---|---|---|
-| 26 | Tablet server, live stream and images | US-050, US-051 | 19 / 1 | Opus | `prompts/S26-tablet-server.md` |
+| 26 | Tablet server, live stream and images | US-050, US-051, US-056-AC1, US-056-AC2 | 21 / 1 | Opus | `prompts/S26-tablet-server.md` |
 | 27 | Tablet page | US-052 | 14 / 2 | Sonnet | `prompts/S27-tablet-page.md` |
-| 28 | Settings card, tablets-only presenting, setup guide | US-053, US-054, US-055 | 13 / 1 | Opus | `prompts/S28-tablet-settings.md` |
+| 28 | Settings card with QR code, name address, tablets-only presenting, setup guide | US-053, US-054, US-055, US-056 (AC3 to AC5), US-057 | 18 / 2 | Opus | `prompts/S28-tablet-settings.md` |
 
 Model reasons: 26 opens a network port in the app and everything later depends on it. 27 is one page built on an existing renderer against a clear spec. 28 changes the Send rule and migrates the config across files other sessions own.
 
@@ -158,12 +158,13 @@ One owner for every shared value:
 | Remote status shape and bridge methods | Session 26, src/platform/ | Session 28 |
 | Fixture server and its control port | Session 26 | Sessions 27, 28 (tests) |
 | Stage scaling, retry and mark timings | Session 27, src/remote/ | Session 28 (US-054-AC4 test) |
-| `remote` config key, default port | Session 28, src/config/ | Card, start-up |
+| Name announcement and the name rule | Session 26 | Session 28 (card) |
+| `remote` config key, default port and name | Session 28, src/config/ | Card, start-up |
 | Reference size | Session 3, src/presenting/limits.ts (unchanged) | Quran paging, tablet page |
 
 Checks run on this plan:
 
-- Every criterion observable from a session: yes, except the 4 `[manual]` ones (Windows firewall, real-tablet delay, five tablets for an hour, a volunteer following the guide).
+- Every criterion observable from a session: yes, except the 5 `[manual]` ones (Windows firewall, real-tablet delay, five tablets for an hour, a volunteer following the guide, a real name lookup from a tablet).
 - Everything a story reads has a creator: the bridge methods and status that 28 needs are built by 26; the page that US-054-AC4 tests is built by 27.
 - General rule against specific story: US-028-AC8 (no screen, no Send) against US-054-AC1 (tablets only). Resolved in the PRD: US-028-AC8 now defers to US-054-AC1 while tablet displays are running; 28 must leave every existing US-028 test unmodified.
 - Standing rule against scope: the audience bridge stays read-only (27's bridge sends nothing); `@tauri-apps` stays inside src/platform; the tablet page imports none.

@@ -2,7 +2,7 @@
 
 Version 0.2 (approved by Alfian, 3 December 2026). Source of truth: `claude/revamp-presenter-brief.md` v3 plus Alfian's decisions in the prep chat on 3 December 2026: public repo, update check on open, and build sessions that run without his input until the build point (see 9.5).
 
-Amended 12 December 2026 (Alfian): area K, Tablet displays (US-050 to US-055), with the changes to 2.3, 8.1, 8.2, 8.5, 8.8, 8.9, 9.6, "Shared contracts" and US-028-AC8 marked in place.
+Amended 12 December 2026 (Alfian): area K, Tablet displays (US-050 to US-057), with the changes to 2.3, 8.1, 8.2, 8.5, 8.8, 8.9, 9.6, "Shared contracts" and US-028-AC8 marked in place.
 
 How sessions read this file: read "Story index" and "Shared contracts" in section 10, then only the feature area named in the session brief. Do not read the whole file.
 
@@ -269,7 +269,7 @@ Tablet displays (amended 12 December 2026, Alfian): the tablet page runs in Chro
 - macOS: Screen Recording permission prompt on first screenshot; the app may need a restart after granting it. Unverified.
 - In-app update install is a Windows feature. On macOS the app only reports that an update exists.
 - A verse too long for one audience page at the smallest text size is shown across more than one page.
-- Tablet displays (amended 12 December 2026, Alfian): a network that blocks devices from reaching each other (many guest Wi-Fi networks) cannot be used. Windows asks once to allow the app through its firewall. A browser cannot keep a tablet awake over a plain local address, so each tablet needs Android's "Stay awake" setting, and one tap after the page opens to go full screen. A slide image that the laptop shows straight from the internet (not from its saved copy) does not appear on a tablet that has no internet. The laptop's address can change between venues; the tablets then need the new address.
+- Tablet displays (amended 12 December 2026, Alfian): a network that blocks devices from reaching each other (many guest Wi-Fi networks) cannot be used. Windows asks once to allow the app through its firewall. A browser cannot keep a tablet awake over a plain local address, so each tablet needs Android's "Stay awake" setting, and one tap after the page opens to go full screen. A slide image that the laptop shows straight from the internet (not from its saved copy) does not appear on a tablet that has no internet. The laptop's number address can change between venues; the name address (`http://revamp.local:8317/` by default) is meant to keep working, but whether a tablet can look the name up depends on its Android version (12 or newer is expected to) and is unverified until tried. Two laptops running tablet displays with the same name on one network clash.
 
 ## 9. Milestones and sequencing
 
@@ -376,6 +376,8 @@ Decision (Alfian, 12 December 2026): area K is built by three sessions run one a
 | US-053 | Tablet displays settings | K. Tablet displays |
 | US-054 | Presenting to tablets without a display | K. Tablet displays |
 | US-055 | Tablet setup guide | K. Tablet displays |
+| US-056 | Find the laptop by name | K. Tablet displays |
+| US-057 | QR code for the address | K. Tablet displays |
 
 ### Shared contracts
 
@@ -431,12 +433,13 @@ Seed tree: Home → REVAMP (READ list, REMIND pdf, CLASS hub with 2 pages), RELI
 
 **Tablet displays (owned by area K) (amended 12 December 2026, Alfian).**
 
-- Config keys: `remote.enabled` (bool, default false), `remote.port` (whole number 1024..65535, default 8317).
+- Config keys: `remote.enabled` (bool, default false), `remote.port` (whole number 1024..65535, default 8317), `remote.name` (1 to 32 lowercase letters, digits or hyphens, not starting or ending with a hyphen, default `revamp`).
+- Name address: `http://<remote.name>.local:<port>/`. While the server runs the app announces that name on the local network (mDNS) with the laptop's addresses, and an `_http._tcp` service on the port, so a saved bookmark keeps working when the laptop's number address changes.
 - Routes, all read-only: `/` (the tablet page), `/stream` (the live stream), `/asset/<id>` (one image), and the files the tablet page loads from the app's bundle. Nothing else is served.
 - Remote view, the JSON carried by every stream event: `{view, stage, build}`. `view` is the last published audience view (Presenting state plus the idle screen, exactly what the audience window is given), or null when nothing has been published, with every string value that is a `data:image/` URL replaced by `/asset/<id>`. `stage` is `{width, height}`, the audience window's inner size in CSS pixels at that publish, or null when there is no audience window. `build` is the app version.
 - Reference size: when `stage` is null the tablet page and Quran paging both use the audience reference size owned by `src/presenting/limits.ts`.
-- Remote status, what the host is told: `running` (bool), `port`, `addresses` (the laptop's non-loopback IPv4 addresses), `clients` (open streams), and an error code or none.
-- Error codes added to the catalogue: `REMOTE-PORT`, `REMOTE-NO-NETWORK`, `REMOTE-START`.
+- Remote status, what the host is told: `running` (bool), `port`, `addresses` (the laptop's non-loopback IPv4 addresses), `clients` (open streams), `name` (the announced name, or none when announcing failed), and an error code or none.
+- Error codes added to the catalogue: `REMOTE-PORT`, `REMOTE-NO-NETWORK`, `REMOTE-START`, `REMOTE-NAME`.
 - Limits (one module): 16 streams at once, a keep-alive every 15 seconds, a client dropped after 10 seconds without accepting data, a retry every 2 seconds on the tablet.
 
 ### A. Foundation
@@ -1030,7 +1033,7 @@ As the maintainer, I want to run and test on my Mac first, so that most problems
 
 Added 12 December 2026 (Alfian). Tablets on the same local network show what the audience display shows. The app sends the presenting state; each tablet draws it with the audience renderer.
 
-**Owns:** the tablet server, the live stream, the image route, the tablet page, the Tablet displays settings card, `docs/TABLETS.md`.
+**Owns:** the tablet server, the live stream, the image route, the name announcement, the tablet page, the Tablet displays settings card with its QR code, `docs/TABLETS.md`.
 **Depends on:** Presenting state (read only), the audience renderer from area F (reused, never copied), Config file, Error format, the settings card registry, the audience window from area G (its size, read only).
 
 #### US-050 · Tablet server
@@ -1110,5 +1113,24 @@ As the host, I want to present to tablets when no projector is connected, so tha
 
 As a volunteer, I want written steps, so that I can set the tablets up without the maintainer.
 
-- `US-055-AC1` — `docs/TABLETS.md` gives the steps, one action per step with what the person should see: turn tablet displays on, read the address, open it on the tablet, save it to the home screen, set "Stay awake", tap once for full screen, and what to do for a blocked network, the firewall question, a changed address and the grey mark. A repo test checks that the port and every `REMOTE-` code named in the guide match the code.
+- `US-055-AC1` — `docs/TABLETS.md` gives the steps, one action per step with what the person should see: turn tablet displays on, scan the code or type the name address on the tablet, save it to the home screen, set "Stay awake", tap once for full screen, and what to do for a blocked network, the firewall question, a changed address and the grey mark. A repo test checks that the port and every `REMOTE-` code named in the guide match the code.
 - `US-055-AC2` — `[manual]` A volunteer who has not seen the app sets up one tablet from the guide alone. Alfian.
+
+#### US-056 · Find the laptop by name
+
+As a volunteer, I want one address that works at every venue, so that the tablets' saved bookmark never has to be changed.
+
+- `US-056-AC1` — While the server runs, the app announces `<remote.name>.local` with the laptop's IPv4 addresses and an `_http._tcp` service on `remote.port`. Turning tablet displays off, or changing the name or the port, withdraws the old announcement and makes the new one within 2 seconds.
+- `US-056-AC2` — When the name cannot be announced, the server still runs, and the remote status reports `name` none with `REMOTE-NAME`.
+- `US-056-AC3` — The name field accepts 1 to 32 lowercase letters, digits or hyphens, not starting or ending with a hyphen, and saves on Enter or on leaving the field. Any other entry (empty, "My Laptop", "-a", 33 letters) shows "Use lowercase letters, numbers and hyphens" inline and the saved value is unchanged.
+- `US-056-AC4` — The card lists the name address first, marked as the one to save on the tablets, then the number addresses. With `REMOTE-NAME` it lists the number addresses only and shows "The name address is not available here. Use a number address. Code REMOTE-NAME."
+- `US-056-AC5` — `[manual]` A tablet opens the name address. After the laptop is given a different number address (another network, or the router restarted), the same bookmark opens the page with nothing changed on the tablet. The tablet's Android version is recorded. Alfian.
+
+#### US-057 · QR code for the address
+
+As a volunteer, I want to point the tablet's camera at the laptop, so that I do not type an address.
+
+- `US-057-AC1` — While running, the card shows a QR code that decodes to exactly the name address, or to the first number address when there is no name address.
+- `US-057-AC2` — Pressing any listed address makes the QR code decode to that address; the pressed address is marked.
+- `US-057-AC3` — The QR code is drawn inside the app with no network request, dark on white with a clear margin of at least 4 modules, at least 240 CSS pixels wide. It is never shown on the audience display or a tablet.
+

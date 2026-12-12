@@ -13,7 +13,7 @@ You are building one part of Revamp Presenter. CLAUDE.md is loaded automatically
 
 WORKFLOW
 1. PREFLIGHT: confirm `git log -1` on your branch base equals origin/main. Run `sha256sum -c data/SHA256SUMS`. Read NOTES.md and SPIKES.md.
-2. READ: in PRD.md, read "Story index", "Shared contracts", and only these areas of section 10: K. Tablet displays (US-050, US-051 only), plus the "Tablet displays" entry in "Shared contracts" and PRD 8.2 and 9.6. Read PRD 5.4 (UI deltas) if you build any screen. Open design/Main.dc.html or design/Audience.dc.html only for the screens you build, and only the relevant parts. Do not read the whole PRD.
+2. READ: in PRD.md, read "Story index", "Shared contracts", and only these areas of section 10: K. Tablet displays (US-050, US-051, and US-056-AC1 and US-056-AC2 only), plus the "Tablet displays" entry in "Shared contracts" and PRD 8.2 and 9.6. Read PRD 5.4 (UI deltas) if you build any screen. Open design/Main.dc.html or design/Audience.dc.html only for the screens you build, and only the relevant parts. Do not read the whole PRD.
 3. PLAN: write a short plan (stories in order, files to create, test list per story) at the top of your NOTES.md session block. Do not wait for approval. Start.
 4. CODE: strict TDD. For each criterion: write the test named with its ID, run it, see it fail, write the code, see it pass. One commit per story, message starting with the story ID. Targeted tests while iterating.
 5. SELF-REVIEW: re-read your full diff against the non-negotiables and every criterion in scope. Fix what you find.
@@ -21,15 +21,15 @@ WORKFLOW
 7. PR: push the branch and open a pull request to main whose description is the gate report, then a table: criterion ID | test | file:line, then "Criteria in scope not closed", then "Decisions for Alfian". Do NOT merge. If `gh pr create` is refused, use `gh api` (REST).
 
 SCOPE
-Stories: US-050, US-051.
-That is 20 criteria: 19 automated, 1 `[manual]`.
-Automated criteria you must close: US-050-AC1, US-050-AC2, US-050-AC3, US-050-AC4, US-050-AC5, US-050-AC6, US-050-AC7, US-050-AC8, US-050-AC9, US-051-AC1, US-051-AC2, US-051-AC3, US-051-AC4, US-051-AC5, US-051-AC6, US-051-AC7, US-051-AC8, US-051-AC9, US-051-AC10.
+Stories: US-050, US-051, and two criteria of US-056 (the rest of US-056 is session 28's).
+That is 22 criteria: 21 automated, 1 `[manual]`.
+Automated criteria you must close: US-050-AC1, US-050-AC2, US-050-AC3, US-050-AC4, US-050-AC5, US-050-AC6, US-050-AC7, US-050-AC8, US-050-AC9, US-051-AC1, US-051-AC2, US-051-AC3, US-051-AC4, US-051-AC5, US-051-AC6, US-051-AC7, US-051-AC8, US-051-AC9, US-051-AC10, US-056-AC1, US-056-AC2.
 `[manual]` criteria (write their steps into docs/MANUAL-CHECKS.md, never mark passed): US-050-AC10.
 Nothing else. Do not start work that belongs to another session, even if it looks quick.
 
 FILE SCOPE
 You own (create and change freely):
-- src-tauri/core/src/remote/** (the whole server: listener, routes, stream, image store, limits, the Content-Security-Policy text; no `tauri` dependency)
+- src-tauri/core/src/remote/** (the whole server: listener, routes, stream, image store, the name announcement, limits, the Content-Security-Policy text; no `tauri` dependency)
 - A test-only fixture program in the core crate (an example or a bin target) that serves a folder from disk on 127.0.0.1 with the real server, and has a second, loopback-only control port through which tests publish states. The control port exists in the fixture program only, never in the library or the app
 - src-tauri/src/remote.rs (thin: the commands, the bundle's files, the audience window's inner size at publish)
 - remote.html and src/remote/main.tsx (a minimal shell only: a black page that loads; session 27 builds the page)
@@ -38,7 +38,7 @@ Shared extension points (append only; do not restructure, rename or reformat):
 - src/platform/** (add `remoteApply`, `remoteStatus`, `onRemoteStatus` and their types to the host bridge, its in-memory implementation and its Tauri implementation; change no existing method; add nothing to the audience bridge)
 - src-tauri/src/lib.rs (register your commands; add the one call that hands each published state to the server; change no existing behaviour), src-tauri/core/src/lib.rs (your `mod` line), src-tauri/tauri.conf.json, src-tauri/capabilities/**, src-tauri/permissions/** (host window only)
 - vite.config.ts (add the `remote` input only), playwright.config.ts (add the fixture server only), .github/workflows/test.yml (only if the fixture must be built before Playwright runs; keep every US-006 rule)
-- src/log/errors.ts (append `REMOTE-PORT`, `REMOTE-NO-NETWORK`, `REMOTE-START`)
+- src/log/errors.ts (append `REMOTE-PORT`, `REMOTE-NO-NETWORK`, `REMOTE-START`, `REMOTE-NAME`)
 - package.json, package-lock.json, src-tauri/Cargo.toml, src-tauri/core/Cargo.toml, Cargo.lock (your dependencies only)
 - tests/contract/**, docs/TARGETS.md, docs/PLATFORM.md (when you add a dependency, a browser/OS API or an OS-specific file)
 - tests/fixtures/** (add, never change existing)
@@ -53,7 +53,9 @@ NON-NEGOTIABLES
 - Publishing never waits for a tablet. The existing publish command returns as fast as before; a stalled or slow tablet delays neither it nor the other tablets.
 - Limits and the policy text each live in one module. Time comes from an injectable clock.
 - Each new crate: contract test first, seen red, then a row in docs/TARGETS.md.
-- No password, no TLS, no discovery broadcast, no logging of tablet addresses beyond a count.
+- The name announcement sits behind a small interface with a fake for tests, so US-056-AC1 and AC2 are tested without a real network. It announces only while the server runs and never answers for a name other than the configured one.
+- `remoteApply` takes the port and the name together; the name is validated on the native side too (same rule as "Shared contracts") and an invalid one is refused, never announced.
+- No password, no TLS, no logging of tablet addresses beyond a count.
 
 FORKS ALREADY DECIDED (do not reopen)
 - The stream is Server-Sent Events over plain HTTP/1.1. Not WebSocket.
@@ -61,7 +63,8 @@ FORKS ALREADY DECIDED (do not reopen)
 - Hashing: the `sha2` crate. Base64 decoding and the laptop's network addresses: one small maintained crate each (candidates `base64`, `if-addrs`), each with its contract test.
 - The app's bundle files come from Tauri's asset resolver. If a test shows it cannot serve them from the built app, record it in NOTES.md "Decisions for Alfian" and ship the bundle folder as an app resource instead.
 - The stage size is read from the audience window when a state is published, on the native side. The host page is not changed for it.
-- No QR code, no pairing code, no Android app.
+- Name announcement: mDNS through one maintained pure-Rust crate (candidate `mdns-sd`), with its contract test. If the sandbox and CI have no multicast, the contract test checks the records the crate is given and what it sends on a loopback socket, and the real lookup stays `[manual]` (US-056-AC5). If no crate passes, report US-056-AC1 as not closed; do not write an mDNS responder by hand.
+- The QR code is session 28's. No pairing code, no Android app.
 
 FAIL, DO NOT DECIDE
 End the session as NOT DONE, with the reason, if finishing would require any of: changing a file under data/ or assets/logos/; creating, reading or printing a secret; dropping a criterion or building against its wording; editing PRD.md or CLAUDE.md; a dependency whose contract test fails in WebKit or Chromium with no alternative.
@@ -86,7 +89,7 @@ If the sandbox cannot run a tool an item names (see NOTES.md "Sandbox facts"), r
 [ ] 1. Every story in scope implemented
        Evidence: each story ID and the files implementing it
 
-[ ] 2. Every automated criterion in scope has a test naming its ID (19 criteria)
+[ ] 2. Every automated criterion in scope has a test naming its ID (21 criteria)
        Evidence: criterion ID -> test name -> file:line, for every one
 
 [ ] 3. Coverage checksum run
