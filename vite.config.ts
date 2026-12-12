@@ -45,6 +45,8 @@ export default defineConfig(() => ({
       input: {
         host: resolve(root, "index.html"),
         audience: resolve(root, "audience.html"),
+        // Session 26: the tablet page, served by the tablet server only (src-tauri/core/src/remote).
+        remote: resolve(root, "remote.html"),
       },
     },
   },

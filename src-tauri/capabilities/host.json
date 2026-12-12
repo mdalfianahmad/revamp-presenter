@@ -38,6 +38,8 @@
     "allow-app-quit",
     "allow-bundled-pdf-read",
     "allow-qasidah-pdf-add",
-    "allow-qasidah-pdf-remove"
+    "allow-qasidah-pdf-remove",
+    "allow-remote-apply",
+    "allow-remote-status"
   ]
 }

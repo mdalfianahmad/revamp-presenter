@@ -5,6 +5,7 @@
 import type { AudienceBridge, AudienceViewport, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot, Unsubscribe } from "./bridge";
 import type { SunnahEvent, SunnahSurfaceSpec, SurfaceBounds, WindowCapture } from "./bridge";
 import type { UpdateInfo, UpdateProgress, WheelIntent } from "./bridge";
+import type { RemoteSettings, RemoteStatus } from "./bridge";
 import { version as packageVersion } from "../../package.json";
 import { fetchBundled, isHttpsLink } from "./bundled";
 import { isAllowedNavigation, isAllowedUrl } from "../sunnah/hosts";
@@ -96,6 +97,12 @@ export interface MemoryOptions {
    * neither, the app runs the package.json version, can install, and the feed offers nothing newer.
    */
   update?: MemoryUpdate;
+  /**
+   * Session 26: the modelled tablet server (`presenter_core::remote::controller`). Ports in
+   * `busyPorts` are used by another program; `addresses` are the laptop's (default one,
+   * `192.168.1.10`); with `nameFails` the name cannot be announced.
+   */
+  remote?: { busyPorts?: number[]; addresses?: string[]; nameFails?: boolean };
 }
 
 /** Session 9: what `updateFeed` answers: the feed's text, a failure, or no answer (yet). */
@@ -240,7 +247,20 @@ export interface MemoryBridge {
    * the host page is asked to confirm (`asked`).
    */
   requestHostClose(): "quit" | "asked";
+  /** Session 26: whether the modelled tablet server is listening. */
+  remoteRunning(): boolean;
+  /** Session 26: name announcements in order, `announce <name>:<port>` or `withdraw`. */
+  remoteAnnouncements(): string[];
+  /** Test control: tablets open or close streams (ignored while the server is off). */
+  setRemoteClients(count: number): void;
 }
+
+/** Same rules as `presenter_core::remote::rules` (PRD "Shared contracts", Tablet displays). */
+const REMOTE_PORT_MIN = 1024;
+const REMOTE_PORT_MAX = 65535;
+const REMOTE_DEFAULT_PORT = 8317;
+const REMOTE_NAME_RULE = /^(?!-)[a-z0-9-]{1,32}(?<!-)$/;
+const MEMORY_ADDRESSES = ["192.168.1.10"];
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
 const PDF_SLOTS = ["remind", "btb-zikir", "btb-dua"];
@@ -331,6 +351,21 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
   let captureAnswer: WindowCapture | { error: string } | undefined = options.capture;
   const clipboard: Uint8Array[] = [];
   let failClipboard = false;
+  const remoteOptions = options.remote ?? {};
+  const remoteAddresses = [...(remoteOptions.addresses ?? MEMORY_ADDRESSES)];
+  let remote = { running: false, port: REMOTE_DEFAULT_PORT, clients: 0, name: null as string | null, error: null as RemoteStatus["error"] };
+  const remoteAnnounced: string[] = [];
+  const remoteListeners = new Set<(s: RemoteStatus) => void>();
+  const remoteStatusNow = (): RemoteStatus => ({
+    ...remote,
+    addresses: [...remoteAddresses],
+    error: !remote.running ? remote.error : remoteAddresses.length === 0 ? "REMOTE-NO-NETWORK" : remote.error,
+  });
+  const tellRemote = () => {
+    const status = remoteStatusNow();
+    for (const l of [...remoteListeners]) l(structuredClone(status));
+    return status;
+  };
   const emitSunnah = (event: SunnahEvent) => {
     // Delivered after the call that caused it returns, as the native events are.
     queueMicrotask(() => {
@@ -727,6 +762,41 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       mutations.push("qasidahPdfRemove");
       pdfs.delete(file);
     },
+    // Session 26: models `RemoteController::apply` (`presenter_core::remote::controller`).
+    remoteApply: async ({ enabled, port, name }: RemoteSettings): Promise<RemoteStatus> => {
+      if (!Number.isInteger(port) || port < REMOTE_PORT_MIN || port > REMOTE_PORT_MAX) throw new Error("REMOTE-PORT: the port must be a whole number from 1024 to 65535");
+      if (!REMOTE_NAME_RULE.test(name)) throw new Error("REMOTE-NAME: the name must be 1 to 32 lowercase letters, numbers or hyphens");
+      mutations.push("remoteApply");
+      const withdraw = () => {
+        if (remote.name !== null) remoteAnnounced.push("withdraw");
+        remote.name = null;
+      };
+      if (!enabled) {
+        withdraw();
+        remote = { running: false, port, clients: 0, name: null, error: null };
+      } else if ((remoteOptions.busyPorts ?? []).includes(port)) {
+        withdraw();
+        remote = { running: false, port, clients: 0, name: null, error: "REMOTE-PORT" };
+      } else {
+        const restarted = !remote.running || remote.port !== port;
+        if (remote.name !== name || restarted) {
+          withdraw();
+          if (remoteOptions.nameFails) remote.error = "REMOTE-NAME";
+          else {
+            remoteAnnounced.push(`announce ${name}:${port}`);
+            remote.name = name;
+            remote.error = null;
+          }
+        }
+        remote = { ...remote, running: true, port, clients: restarted ? 0 : remote.clients };
+      }
+      return tellRemote();
+    },
+    remoteStatus: async (): Promise<RemoteStatus> => remoteStatusNow(),
+    onRemoteStatus: async (listener: (status: RemoteStatus) => void): Promise<Unsubscribe> => {
+      remoteListeners.add(listener);
+      return () => remoteListeners.delete(listener);
+    },
   });
 
   return {
@@ -827,6 +897,13 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
     updateInstalls: () => [...installed],
     appQuits: () => quits,
     audienceWheels: () => wheels.map((w) => ({ ...w })),
+    remoteRunning: () => remote.running,
+    remoteAnnouncements: () => [...remoteAnnounced],
+    setRemoteClients: (count) => {
+      if (!remote.running) return;
+      remote.clients = count;
+      tellRemote();
+    },
     requestHostClose: () => {
       if (presentingMode() === "idle") {
         quits++;

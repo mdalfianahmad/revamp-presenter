@@ -6,6 +6,7 @@ import { getCurrentWindow, Window } from "@tauri-apps/api/window";
 import type { SunnahEvent, SunnahSurfaceSpec, SurfaceBounds, WindowCapture } from "./bridge";
 import type { AudienceBridge, AudienceViewport, AudienceWindowSpec, CachedImage, CacheStats, ConfigLoadResult, HostBridge, MonitorReport, PageResponse, PdfSaved, PresentingSnapshot } from "./bridge";
 import type { UpdateInfo, UpdateProgress, WheelIntent } from "./bridge";
+import type { RemoteSettings, RemoteStatus } from "./bridge";
 import { fetchBundled } from "./bundled";
 import type { BundledPdfSource } from "../qasidah/source";
 
@@ -35,6 +36,9 @@ async function captureWindow(): Promise<WindowCapture> {
   const head = JSON.parse(new TextDecoder().decode(raw.subarray(0, cut))) as Omit<WindowCapture, "png">;
   return { ...head, png: raw.slice(cut + 1) };
 }
+
+/** Session 26: must equal `REMOTE_STATUS_EVENT` in `src-tauri/src/remote.rs`. */
+export const REMOTE_STATUS_EVENT = "remote://status";
 
 /** Session 7: must equal `AUDIENCE_LABEL` in `src-tauri/core/src/windows.rs`. */
 export const AUDIENCE_WINDOW_LABEL = "audience";
@@ -123,5 +127,9 @@ export function createTauriHostBridge(): HostBridge {
     // Session 20: qasidahs added in the app, in the slide PDF store (`src-tauri/src/pdf_store.rs`).
     qasidahPdfAdd: (bytes: Uint8Array, taken: string[]) => invoke<PdfSaved>("qasidah_pdf_add", bytes, { headers: { "x-qasidah-taken": taken.join(",") } }),
     qasidahPdfRemove: (file: string) => invoke<void>("qasidah_pdf_remove", { file }),
+    // Session 26: tablet displays (`src-tauri/src/remote.rs`), host window only.
+    remoteApply: ({ enabled, port, name }: RemoteSettings) => invoke<RemoteStatus>("remote_apply", { enabled, port, name }),
+    remoteStatus: () => invoke<RemoteStatus>("remote_status"),
+    onRemoteStatus: (listener: (status: RemoteStatus) => void) => listen<RemoteStatus>(REMOTE_STATUS_EVENT, (e) => listener(e.payload)),
   });
 }

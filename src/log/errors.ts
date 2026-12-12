@@ -54,6 +54,12 @@ export const ERROR_SENTENCES = {
   "QASIDAH-ADD": "The PDF could not be copied, so no qasidah was added.",
   "QASIDAH-REMOVE": "The qasidah could not be removed.",
   "QASIDAH-FILE": "This added qasidah's PDF could not be opened. Remove it and add it again.",
+  // Session 26: tablet displays (PRD "Shared contracts", US-050-AC7, US-053, US-056-AC2).
+  // `{port}` is filled by `fillMessage` (`src/slides/strings.ts`).
+  "REMOTE-PORT": "Tablet displays could not start: port {port} is used by another program.",
+  "REMOTE-NO-NETWORK": "This laptop is not on a network.",
+  "REMOTE-START": "Tablet displays could not start.",
+  "REMOTE-NAME": "The name address is not available here. Use a number address.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SENTENCES;

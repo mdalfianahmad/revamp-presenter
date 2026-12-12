@@ -243,6 +243,39 @@ export interface HostBridge extends AudienceBridge {
    * not an error). Rejects with `PDF-MISSING` for any other name and `PDF-SAVE` when it cannot delete.
    */
   qasidahPdfRemove(file: string): Promise<void>;
+  /**
+   * Session 26: turn tablet displays on or off (PRD "Shared contracts", Tablet displays;
+   * `src-tauri/src/remote.rs`, host window only). Port and name always go together. Answers the
+   * remote status afterwards: a port that cannot be opened is `running` false with `REMOTE-PORT`;
+   * a name that cannot be announced is `running` true, `name` null, `REMOTE-NAME`. Rejects, with
+   * nothing changed and nothing announced, with a message starting `REMOTE-PORT` or `REMOTE-NAME`
+   * when the port or the name breaks the config rules.
+   */
+  remoteApply(settings: RemoteSettings): Promise<RemoteStatus>;
+  /** Session 26: the remote status now. */
+  remoteStatus(): Promise<RemoteStatus>;
+  /** Session 26: every change of the remote status (start, stop, tablets joining or leaving). */
+  onRemoteStatus(listener: (status: RemoteStatus) => void): Promise<Unsubscribe>;
+}
+
+/** Session 26: the `remote` config keys `remoteApply` takes (PRD "Shared contracts"). */
+export interface RemoteSettings {
+  enabled: boolean;
+  port: number;
+  name: string;
+}
+
+/** Session 26: the remote status (PRD "Shared contracts", Tablet displays). */
+export interface RemoteStatus {
+  running: boolean;
+  port: number;
+  /** The laptop's non-loopback IPv4 addresses, dotted. */
+  addresses: string[];
+  /** Open streams. */
+  clients: number;
+  /** The announced name, or null when announcing failed or the server is off. */
+  name: string | null;
+  error: "REMOTE-PORT" | "REMOTE-NO-NETWORK" | "REMOTE-START" | "REMOTE-NAME" | null;
 }
 
 /** Session 9: see `HostBridge.updateInfo`. */

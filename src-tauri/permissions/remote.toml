@@ -1,0 +1,22 @@
+# Tablet displays (session 26). Written by hand, like the generated files beside it, because the
+# command list in build.rs is outside this session's files. Granted to the host window only.
+
+[[permission]]
+identifier = "allow-remote-apply"
+description = "Enables the remote_apply command (turn tablet displays on or off) without any pre-configured scope."
+commands.allow = ["remote_apply"]
+
+[[permission]]
+identifier = "deny-remote-apply"
+description = "Denies the remote_apply command without any pre-configured scope."
+commands.deny = ["remote_apply"]
+
+[[permission]]
+identifier = "allow-remote-status"
+description = "Enables the remote_status command without any pre-configured scope."
+commands.allow = ["remote_status"]
+
+[[permission]]
+identifier = "deny-remote-status"
+description = "Denies the remote_status command without any pre-configured scope."
+commands.deny = ["remote_status"]

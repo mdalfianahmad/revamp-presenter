@@ -1,0 +1,142 @@
+//! The remote view (PRD "Shared contracts", Tablet displays): the JSON every stream event carries,
+//! `{view, stage, build}`, made from the last published state. The state passes through untouched
+//! except for one thing: a whole string value that is a `data:image/` URL becomes `/asset/<id>`,
+//! `<id>` the lowercase hex SHA-256 of the image bytes (US-051-AC3, AC5).
+
+use base64::alphabet;
+use base64::engine::general_purpose::{GeneralPurpose, GeneralPurposeConfig};
+use base64::engine::DecodePaddingMode;
+use base64::Engine;
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use std::collections::HashMap;
+use std::sync::Arc;
+
+/// The path prefix of an image of the latest state.
+pub const ASSET_PREFIX: &str = "/asset/";
+
+/// The audience window's inner size in CSS pixels at a publish (US-051-AC7).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stage {
+    pub width: f64,
+    pub height: f64,
+}
+
+/// What the host last published, and the audience window's size then.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Published {
+    /// The presenting state as given to the audience window; None when nothing was published.
+    pub state: Option<Value>,
+    pub stage: Option<Stage>,
+}
+
+/// An image of the latest state: its media type and exact bytes.
+#[derive(Clone, Debug)]
+pub struct Asset {
+    pub mime: String,
+    pub bytes: Arc<Vec<u8>>,
+}
+
+/// A remote view ready to send: the event's JSON text and the images it names, by id.
+pub struct RemoteView {
+    pub json: String,
+    pub assets: HashMap<String, Asset>,
+}
+
+/// The stage from a window's inner size in physical pixels and its scale factor.
+pub fn stage_from_physical(width: u32, height: u32, scale: f64) -> Option<Stage> {
+    if !(scale.is_finite() && scale > 0.0) {
+        return None;
+    }
+    Some(Stage { width: width as f64 / scale, height: height as f64 / scale })
+}
+
+/// A size as JSON: a whole number when it is one, else the number as it is.
+fn size_json(v: f64) -> Value {
+    if v.fract() == 0.0 && v.is_finite() && v.abs() < 9_007_199_254_740_992.0 {
+        Value::from(v as i64)
+    } else {
+        serde_json::Number::from_f64(v).map(Value::Number).unwrap_or(Value::Null)
+    }
+}
+
+/// Make the remote view of `published` for an app of version `build`.
+pub fn remote_view(published: &Published, build: &str) -> RemoteView {
+    let mut assets = HashMap::new();
+    let view = match &published.state {
+        Some(state) => with_assets(state, &mut assets),
+        None => Value::Null,
+    };
+    let stage = match published.stage {
+        Some(s) => json!({ "width": size_json(s.width), "height": size_json(s.height) }),
+        None => Value::Null,
+    };
+    let json = json!({ "view": view, "stage": stage, "build": build }).to_string();
+    RemoteView { json, assets }
+}
+
+/// A copy of `value` in which every string that is a whole `data:image/` URL is replaced by its
+/// `/asset/<id>` path, the image kept in `assets`. Every other value is copied as it is.
+fn with_assets(value: &Value, assets: &mut HashMap<String, Asset>) -> Value {
+    match value {
+        Value::String(s) if is_data_image(s) => {
+            let (mime, bytes) = decode_data_image(s);
+            let id = asset_id(&bytes);
+            assets.entry(id.clone()).or_insert_with(|| Asset { mime, bytes: Arc::new(bytes) });
+            Value::String(format!("{ASSET_PREFIX}{id}"))
+        }
+        Value::Array(items) => Value::Array(items.iter().map(|v| with_assets(v, assets)).collect()),
+        Value::Object(map) => Value::Object(map.iter().map(|(k, v)| (k.clone(), with_assets(v, assets))).collect()),
+        other => other.clone(),
+    }
+}
+
+/// A `data:image/` URL (the scheme and type compared without regard to case, as URLs are).
+pub fn is_data_image(s: &str) -> bool {
+    s.len() >= 11 && s.as_bytes()[..11].eq_ignore_ascii_case(b"data:image/") && s.contains(',')
+}
+
+/// The media type and bytes of a `data:image/...` URL: base64 when the URL says so, otherwise
+/// percent-decoded. Base64 that does not decode is kept as the URL's raw text bytes, so the image
+/// is still served from `/asset/<id>` and never sent inside an event. A media type outside the
+/// plain `image/<name>` form is served as `application/octet-stream`.
+pub fn decode_data_image(url: &str) -> (String, Vec<u8>) {
+    let (meta, data) = url[5..].split_once(',').unwrap_or((&url[5..], ""));
+    let mut params = meta.split(';');
+    let mime = params.next().unwrap_or("").to_ascii_lowercase();
+    let is_base64 = meta.split(';').skip(1).any(|p| p.eq_ignore_ascii_case("base64"));
+    let plain = mime.strip_prefix("image/").is_some_and(|t| !t.is_empty() && t.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'+' | b'-')));
+    let mime = if plain { mime } else { "application/octet-stream".to_string() };
+    let bytes = if is_base64 {
+        let engine = GeneralPurpose::new(&alphabet::STANDARD, GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent));
+        let compact: String = data.chars().filter(|c| !c.is_ascii_whitespace()).collect();
+        engine.decode(compact.as_bytes()).unwrap_or_else(|_| data.as_bytes().to_vec())
+    } else {
+        percent_decode(data)
+    };
+    (mime, bytes)
+}
+
+fn percent_decode(s: &str) -> Vec<u8> {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        let hex = |c: u8| (c as char).to_digit(16);
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let (Some(h), Some(l)) = (hex(b[i + 1]), hex(b[i + 2])) {
+                out.push((h * 16 + l) as u8);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    out
+}
+
+/// The lowercase hex SHA-256 of `bytes`.
+pub fn asset_id(bytes: &[u8]) -> String {
+    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+}
