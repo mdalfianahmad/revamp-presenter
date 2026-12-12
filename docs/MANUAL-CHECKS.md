@@ -99,6 +99,14 @@ US-043-AC5 is automated, the audience window included (`src-tauri/tests/us_043_a
 |---|---|---|
 | US-043-AC5 (audience window, installed app) | With no network and a prepared cache, every slide of a READ slides item shows on the second display. Alfian, on the Mac and on a Windows laptop. | |
 
+## From session 26: tablet server, live stream and images
+
+The server, the stream, the images and the name announcement are automated (`src-tauri/core/src/remote/tests/`, `src-tauri/src/remote.rs`, `tests/browser/us-050-tablet-page.spec.ts`, `tests/browser/us-051-stream.spec.ts`), on Linux with a loopback client. What only a person can see is the Windows firewall and a real tablet on a real network. The host card that turns tablet displays on is a later session (US-053); until it exists the steps below cannot be run.
+
+| ID | Check | Result |
+|---|---|---|
+| US-050-AC10 | `[manual]` On Windows, turning tablet displays on for the first time shows the firewall question once; after "Allow", a tablet on the same network opens the page. Alfian, on the Windows laptop. Steps under "From session 26 (steps)". | |
+
 ## From the PRD's success metrics (section 7)
 
 | Check | Result |
@@ -184,3 +192,6 @@ Sessions add numbered steps here, grouped by criterion ID.
 - Mawlid sections (no PRD criterion: Alfian's request, 11 December 2026; macOS local build, then Windows installed app, with internet, a second display for the audience): 1. Resources, "Mawlid Ad-Ḍiyā`ul-Lāmi'". 2. Pass if nine buttons show above the slide: Opening Doa, Muqaddimah, Quranic Verses, Fasal 1, Fasal 2, Fasal 3, Fasal 4, Mahallul Qiyam, Closing Doa. 3. Press each: pass if the slide shown carries that section's title (Opening Doa 2, Muqaddimah 6, Quranic Verses 20, Fasal 1 23, Fasal 2 39, Fasal 3 53, Fasal 4 67, Mahallul Qiyam 84, Closing Doa 107 of 130). If the page no longer has 130 slides or a title is on another slide, write the new numbers in the Result column. 4. Press Next from a section's last slide: pass if the next section's button becomes the marked one. 5. Choose "Fasal 3", press "Send to screen": pass if the audience shows that slide. 6. Open REVAMP, RECHARGE: pass if the same buttons show. Write Pass or Fail, the OS and the date.
 - App icon (Alfian's request, 11 December 2026; macOS local build, then Windows installed app): pass if the Dock (macOS) or taskbar and Start menu (Windows) and the installer show the red and green VA mark on white, not the Tauri default. Write Pass or Fail, the OS and the date. Never marked passed by a session.
 
+### From session 26 (steps)
+
+- US-050-AC10, the Windows firewall question (Windows installed app, a private Wi-Fi network that lets devices reach each other, one Android tablet with Chrome 105 or newer on the same network; needs the tablet displays card of US-053): 1. Install the build and open the app. 2. In Settings, turn tablet displays on (port 8317, the default). 3. Pass if Windows shows its firewall question ("Windows Defender Firewall has blocked some features of this app") exactly once; choose "Allow" (private networks). 4. Note the number address the card lists (for example `http://192.168.1.23:8317/`). 5. On the tablet, open Chrome and type that address. Pass if the page opens (black, with no browser error). 6. Turn tablet displays off and on again. Pass if the firewall question does not show a second time. 7. Quit and reopen the app, turn tablet displays on. Pass if there is still no question and the tablet page opens again. 8. Optional, not part of the criterion: type `http://revamp.local:8317/` on the tablet and write down whether it opens and the tablet's Android version. Write Pass or Fail, the Windows version and the date. Never marked passed by a session.

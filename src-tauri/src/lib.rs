@@ -16,6 +16,7 @@ pub mod screenshot;
 pub mod lifecycle;
 pub mod audience_wheel;
 pub mod bundled_pdf;
+pub mod remote;
 
 pub use audience_wheel::AUDIENCE_WHEEL_EVENT;
 
@@ -50,6 +51,7 @@ fn presenting_publish<R: Runtime>(
         return Err("PRESENTING-DENIED: only the host window may change presenting state".into());
     }
     *snapshot.0.lock().map_err(|e| e.to_string())? = Some(state.clone());
+    remote::published(webview.app_handle(), &state);
     webview
         .app_handle()
         .emit_to(AUDIENCE_LABEL, PRESENTING_EVENT, state)
@@ -98,12 +100,15 @@ pub fn build_app<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             audience_wheel::audience_wheel,
             bundled_pdf::bundled_pdf_read,
             pdf_store::qasidah_pdf_add,
-            pdf_store::qasidah_pdf_remove
+            pdf_store::qasidah_pdf_remove,
+            remote::remote_apply,
+            remote::remote_status
         ])
         .setup(|app| {
             app_files::register(app)?;
             pdf_store::register(app)?;
             cache::register(app)?;
+            remote::register(app);
             for spec in startup_windows() {
                 WebviewWindowBuilder::new(app, spec.label, WebviewUrl::App(spec.url.into()))
                     .title(spec.title)

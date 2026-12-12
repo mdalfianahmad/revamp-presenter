@@ -10,3 +10,4 @@ pub mod pdf_store;
 pub mod cache;
 pub mod lifecycle;
 pub mod wheel;
+pub mod remote;
