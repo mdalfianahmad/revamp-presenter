@@ -1112,3 +1112,18 @@ Branch `claude/tender-dirac-8ukblh` (PR #34), pulled at 43c07ac; origin/main is 
 - Flake seen and fixed: 1 run in 4 failed with the audience still 1280x720 after 200 ms (X applies the resize asynchronously); the test now pumps until the size lands (5 s at most). Then 20/20 green.
 - Gate run: lint 0, typecheck 0, build 0, build:contract 0, Vitest 92 files 1025 passed, Playwright 358 passed, `xvfb-run -a cargo test --workspace` 174 passed 0 failed (17 integration test files run, 17 on disk), `cargo check --workspace --all-targets` clean.
 - Touched: `src-tauri/tests/us_051_stage_real_window.rs` (new), `src-tauri/src/remote.rs` (test module only), `NOTES.md`.
+
+## Accepted review findings, session 26 (orchestrator, 12 December 2026)
+#34: gate 16/16 after one recovery round, CI 49034240097 green, re-review MERGE.
+- S26 · PR #34 · `tests/unit/us-050-remote-bridge.test.ts:89`: named US-051-AC1 but asserts the clients count (US-051-AC10). AC1 is covered for real elsewhere (`us_051.rs:26`, `us-051-stream.spec.ts:110`). Rename in a later session.
+- S26 · PR #34 · `src-tauri/core/src/remote/http.rs:133`: `/assets/<name>` serves every bundle asset, including host and audience chunks. "Shared contracts" says only the tablet page's files are served. US-050-AC5 is met; recorded under S26 decisions. Alfian to rule.
+- S26 · PR #34 · `src-tauri/core/src/remote/announce.rs:41`: `enable_addr_auto()` announces every interface's address (loopback included), not the addresses the controller passes; the fake-announcer test checks addresses the real one ignores. Real lookup is [manual] (US-056-AC5).
+- S26 · PR #34 · One commit per story not strictly kept: US-051 and US-056 server code landed in the US-050 commit (dfcc67b); red-then-green order not visible in history for those two.
+- S26 · PR #34 · `src-tauri/src/remote.rs:96`, `controller.rs:45`: each publish clones the state (multi-MB with PDF data URLs), even while tablet displays are off. "Returns as fast as before" unmeasured.
+- S26 · PR #34 · Release-build path of `TauriBundle` (embedded assets, app CSP meta injected into served HTML) has no automated test. Check on the installed app (US-050-AC10 steps).
+- S26 · PR #34 · `src/platform/memory.ts` repeats the port range, default port and name rule from `src-tauri/core/src/remote/rules.rs`. Session 28 should take them from one owner.
+- S26 · PR #34 · Minor literals: `tests/browser/us-050-tablet-page.spec.ts:64` hard-codes `http://127.0.0.1:4173` (not `APP_ORIGIN`); `tests/browser/us-051-stream.spec.ts:108` uses `Date.now()` for a unique marker (not time logic); `remote.html` literal title.
+- S26 · PR #34 · `src/log/errors.ts`: the four REMOTE- user sentences anticipate US-053-AC3/AC5 and US-056-AC4 (PRD wording, harmless).
+- S26 · PR #34 · Branch `claude/tender-dirac-8ukblh` (the cloud session's assigned branch), not `session/26-tablet-server`. PR body lacked the final VERDICT line until the follow-up.
+- S26 · PR #34 · `src-tauri/tests/us_051_stage_real_window.rs` is outside the literal `tests/**`; named in the follow-up gate with its reason. Accepted.
+- S26 · PR #34 · First CI run 49030407386 red (IPv6 mDNS answers); fixed in 43c07ac (IPv4 only). Coverage script points US-050-AC2 and US-051-AC10 at comments; real tests exist (`us_050.rs:47`, `us_051.rs:340`).
