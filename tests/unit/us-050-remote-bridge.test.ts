@@ -27,7 +27,7 @@ describe("US-050 tablet server at the bridge", () => {
     expect(status).toMatchObject({ running: false, port: 8317, clients: 0, name: null, error: "REMOTE-PORT" });
     expect(m.remoteRunning()).toBe(false);
     expect(m.remoteAnnouncements()).toEqual([]);
-    expect(seen.at(-1)).toEqual(status);
+    expect(seen[seen.length - 1]).toEqual(status);
     // Presenting works as before.
     await m.host.publishPresenting({ audience: "idle", live: null, keyboard: "on", idleScreen: "revamp" } as never);
     expect(m.snapshot()).toMatchObject({ audience: "idle" });
