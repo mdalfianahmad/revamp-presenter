@@ -1,0 +1,48 @@
+/*
+ * The tablet page's own layout (US-052): a black screen, one fixed-size stage scaled as one piece,
+ * and the grey mark. The picture itself is drawn by the audience renderer's CSS (render.css), not
+ * copied here. Nothing on the page shows a cursor, scrollbar, selection, focus ring or menu, and
+ * pinch and double-tap do not zoom (touch-action).
+ */
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-audience-bg);
+  color: var(--color-audience-text);
+  font-family: var(--font-ui);
+  cursor: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  overscroll-behavior: none;
+  outline: none;
+}
+.remote-screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-audience-bg);
+}
+.remote-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  overflow: hidden;
+}
+.remote-mark {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-audience-verse-ref);
+  pointer-events: none;
+}
