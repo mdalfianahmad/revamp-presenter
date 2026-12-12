@@ -131,6 +131,7 @@ fn us_056_ac1_mdns_announces_name_local_and_the_http_service_and_answers_for_no_
     }
     let found = found.expect("service found within 2 s");
     assert_eq!(found.get_port(), port);
+    assert!(found.get_addresses().iter().all(|a| a.is_ipv4()), "IPv4 only: {:?}", found.get_addresses());
     let announced: Vec<Ipv4Addr> = found.get_addresses_v4().into_iter().collect();
     // Each interface answers with its own address (a browser on this machine may hear the
     // loopback answer); never an address that is not this machine's.

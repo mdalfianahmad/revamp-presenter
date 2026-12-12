@@ -29,6 +29,11 @@ impl Announcer for MdnsAnnouncer {
     fn announce(&mut self, name: &str, port: u16, addresses: &[Ipv4Addr]) -> Result<(), String> {
         self.withdraw();
         let daemon = mdns_sd::ServiceDaemon::new().map_err(|e| e.to_string())?;
+        // IPv4 only (PRD "Shared contracts": the laptop's IPv4 addresses): no IPv6 answers.
+        if let Err(e) = daemon.disable_interface(mdns_sd::IfKind::IPv6) {
+            let _ = daemon.shutdown();
+            return Err(e.to_string());
+        }
         let ips: Vec<IpAddr> = addresses.iter().map(|a| IpAddr::V4(*a)).collect();
         let info = mdns_sd::ServiceInfo::new(SERVICE_TYPE, name, &format!("{name}.local."), &ips[..], port, None::<std::collections::HashMap<String, String>>)
             .map_err(|e| e.to_string())?
