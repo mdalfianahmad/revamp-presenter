@@ -169,10 +169,6 @@ mod tests {
         text.lines().filter_map(|l| l.strip_prefix("data: ")).map(|j| serde_json::from_str(j).unwrap()).collect()
     }
 
-    fn remote_view_of(published: &Published) -> Value {
-        serde_json::from_str(&presenter_core::remote::view::remote_view(published, "b").json).unwrap()
-    }
-
     fn off(app: &App<MockRuntime>, port: u16) {
         invoke(app, HOST_LABEL, "remote_apply", json!({"enabled": false, "port": port, "name": "revamp"})).unwrap();
     }
@@ -229,26 +225,18 @@ mod tests {
         assert!(app.get_webview_window(AUDIENCE_LABEL).is_some() && app.get_webview_window(HOST_LABEL).is_some());
     }
 
-    // US-051-AC7
+    /// App-side wiring only (not criterion evidence): a publish reaches `/stream` with the app's
+    /// build. The stage at each publish is proven on the real runtime in
+    /// `tests/us_051_stage_real_window.rs`, through the real audience window lookup.
     #[test]
-    fn us_051_ac7_each_publish_carries_the_audience_windows_inner_size_or_null_without_one() {
+    fn a_publish_reaches_the_stream_with_the_apps_build() {
         let app = started_app();
         let port = free_port();
         invoke(&app, HOST_LABEL, "remote_apply", json!({"enabled": true, "port": port, "name": "revamp"})).unwrap();
         invoke(&app, HOST_LABEL, "presenting_publish", json!({"state": {"n": 1}})).unwrap();
-        // The mock runtime's window reports an inner size of 0 x 0 at scale 1: the stage is that size.
-        let audience = app.get_webview_window(AUDIENCE_LABEL).unwrap();
-        let size = audience.inner_size().unwrap();
-        let expected = stage_from_physical(size.width, size.height, audience.scale_factor().unwrap()).unwrap();
         let events = stream_events(port, 1);
         assert_eq!(events[0]["view"], json!({"n": 1}));
-        assert_eq!(events[0]["stage"], json!({"width": expected.width as u64, "height": expected.height as u64}));
         assert_eq!(events[0]["build"], json!(app.package_info().version.to_string()));
-        // The audience window can be closed (US-036): with none, the stage is null. The mock
-        // runtime never removes a destroyed window from the app, so the lookup's None is fed here.
-        assert_eq!(stage_of::<MockRuntime>(None), None);
-        let none = remote_view_of(&Published { state: Some(json!({"n": 2})), stage: stage_of::<MockRuntime>(None) });
-        assert_eq!(none["stage"], Value::Null, "no audience window");
         off(&app, port);
     }
 
