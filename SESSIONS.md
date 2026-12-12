@@ -127,3 +127,47 @@ Cloud sessions run on Linux with no display. They cannot open the app window, We
 2. Alfian works through `docs/MANUAL-CHECKS.md` on his Mac, then on a Windows laptop. One pass, one batched punch list.
 3. The punch list is grouped into two or three fresh, scoped fix sessions. Not patched in one long conversation.
 4. Before the first tagged release: create the updater key (`docs/RELEASE.md`).
+
+## Tablet displays phase (added 12 December 2026)
+
+PRD area K, US-050 to US-055: 50 criteria, 46 automated and 4 `[manual]`, each assigned to exactly one session. Run by `prompts/RUN-TABLETS.md` to the tablet point (PRD 9.6).
+
+| # | Scope | Stories | Criteria (auto / manual) | Model | Prompt |
+|---|---|---|---|---|---|
+| 26 | Tablet server, live stream and images | US-050, US-051 | 19 / 1 | Opus | `prompts/S26-tablet-server.md` |
+| 27 | Tablet page | US-052 | 14 / 2 | Sonnet | `prompts/S27-tablet-page.md` |
+| 28 | Settings card, tablets-only presenting, setup guide | US-053, US-054, US-055 | 13 / 1 | Opus | `prompts/S28-tablet-settings.md` |
+
+Model reasons: 26 opens a network port in the app and everything later depends on it. 27 is one page built on an existing renderer against a clear spec. 28 changes the Send rule and migrates the config across files other sessions own.
+
+Why serial: 27 and 28 own different files, but both append to `NOTES.md`, `docs/MANUAL-CHECKS.md` and `docs/TARGETS.md`, both test against session 26's fixture server, and US-054-AC4 needs the page from 27. Two sessions at once would also need two full Rust build trees in one sandbox. Expected saving from a parallel run: under an hour, unattended.
+
+File ownership (new paths):
+
+| Session | Owns |
+|---|---|
+| 26 | src-tauri/core/src/remote/**, the fixture program in the core crate, src-tauri/src/remote.rs, the bridge's remote methods, the `remote.html` shell, the `remote` build input, the Playwright fixture server entry, the three `REMOTE-` codes |
+| 27 | src/remote/**, src/platform/remote.ts, remote.html; declared edit to src/audience/render/** (sizes follow the stage, output unchanged) |
+| 28 | src/settings/cards/tablets/**, docs/TABLETS.md; declared edits to src/config/** (`remote` key, one migration step) and src/presenting/** (Send rule and one status string) |
+
+One owner for every shared value:
+
+| Value | Owner | Used by |
+|---|---|---|
+| Routes, remote view shape, server limits, policy text | Session 26, src-tauri/core/src/remote/ | Sessions 27, 28 |
+| Remote status shape and bridge methods | Session 26, src/platform/ | Session 28 |
+| Fixture server and its control port | Session 26 | Sessions 27, 28 (tests) |
+| Stage scaling, retry and mark timings | Session 27, src/remote/ | Session 28 (US-054-AC4 test) |
+| `remote` config key, default port | Session 28, src/config/ | Card, start-up |
+| Reference size | Session 3, src/presenting/limits.ts (unchanged) | Quran paging, tablet page |
+
+Checks run on this plan:
+
+- Every criterion observable from a session: yes, except the 4 `[manual]` ones (Windows firewall, real-tablet delay, five tablets for an hour, a volunteer following the guide).
+- Everything a story reads has a creator: the bridge methods and status that 28 needs are built by 26; the page that US-054-AC4 tests is built by 27.
+- General rule against specific story: US-028-AC8 (no screen, no Send) against US-054-AC1 (tablets only). Resolved in the PRD: US-028-AC8 now defers to US-054-AC1 while tablet displays are running; 28 must leave every existing US-028 test unmodified.
+- Standing rule against scope: the audience bridge stays read-only (27's bridge sends nothing); `@tauri-apps` stays inside src/platform; the tablet page imports none.
+- Sandbox: no tablet, no Windows firewall, WebKit and the pinned Chromium may be missing (then "pending CI").
+- External setup: none. No secret, no account, no key. Nothing for Alfian to create before the run.
+- CI cost: three pull requests, one Linux run each, free (public repo). No Windows or macOS build is triggered.
+
