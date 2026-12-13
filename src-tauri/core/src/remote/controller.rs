@@ -4,6 +4,7 @@
 use super::announce::Announcer;
 use super::bundle::BundleSource;
 use super::clock::Clock;
+use super::images::ImageFetcher;
 use super::net::Addresses;
 use super::rules::{valid_name, valid_port, DEFAULT_PORT};
 use super::server::{ClientsListener, RemoteServer, ServerConfig, StartError};
@@ -88,6 +89,8 @@ pub struct RemoteController {
     generation: Arc<AtomicU64>,
     /// The status last told, kept so a stream joining or leaving can be told at once.
     told: Arc<Mutex<RemoteStatus>>,
+    /// Fetches slide images from the web for tablets while the server runs (S29-slides).
+    fetcher: Option<Arc<dyn ImageFetcher>>,
 }
 
 impl RemoteController {
@@ -102,7 +105,14 @@ impl RemoteController {
             name_failed: false,
             generation: Arc::new(AtomicU64::new(0)),
             told: Arc::new(Mutex::new(RemoteStatus::default())),
+            fetcher: None,
         }
+    }
+
+    /// The fetcher of slide images from the web, used by every server started after this
+    /// (S29-slides). Nothing is fetched while tablet displays are off.
+    pub fn set_image_fetcher(&mut self, fetcher: Arc<dyn ImageFetcher>) {
+        self.fetcher = Some(fetcher);
     }
 
     pub fn publisher(&self) -> Publisher {
@@ -193,7 +203,7 @@ impl RemoteController {
         });
         let Ok(mut slot) = self.publisher.0.lock() else { return };
         let config = ServerConfig { bind: self.parts.bind, port, build: self.parts.build.clone() };
-        match RemoteServer::start(config, self.parts.bundle.clone(), self.parts.clock.clone(), slot.latest.as_ref().clone(), on_clients) {
+        match RemoteServer::start_with(config, self.parts.bundle.clone(), self.parts.clock.clone(), slot.latest.as_ref().clone(), on_clients, self.fetcher.clone()) {
             Ok(server) => {
                 slot.server = Some(server.publisher());
                 self.server = Some(server);

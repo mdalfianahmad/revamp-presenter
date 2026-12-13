@@ -10,7 +10,8 @@
 use super::bundle::BundleSource;
 use super::clock::Clock;
 use super::http::{method_allowed, parse_request_line, read_head, route, Route};
-use super::limits::{KEEPALIVE_AFTER, LINGER_BYTES, LINGER_TIME, MAX_STREAMS, POLL, RESPONSE_WRITE_TIMEOUT, STALLED_CLIENT_DROP, STOP_WAIT, TABLET_RETRY};
+use super::images::{ImageFetcher, WebImages};
+use super::limits::{ASSET_FETCH_WAIT, KEEPALIVE_AFTER, LINGER_BYTES, LINGER_TIME, MAX_STREAMS, POLL, RESPONSE_WRITE_TIMEOUT, STALLED_CLIENT_DROP, STOP_WAIT, TABLET_RETRY};
 use super::policy::{ASSET_CACHE_CONTROL, NOSNIFF, TABLET_PAGE_CSP};
 use super::view::{remote_view, remote_view_after, Asset, Published};
 use std::collections::HashMap;
@@ -45,6 +46,8 @@ pub type ClientsListener = Arc<dyn Fn(usize) + Send + Sync>;
 struct Current {
     event: Arc<str>,
     assets: HashMap<String, Asset>,
+    /// Slide images from the web the latest view names: `<id>` to address (S29-slides).
+    web: HashMap<String, String>,
 }
 
 struct Client {
@@ -57,6 +60,8 @@ struct Shared {
     clock: Arc<dyn Clock>,
     bundle: Arc<dyn BundleSource>,
     current: Mutex<Current>,
+    /// The laptop's fetches of those images, when the app gave a fetcher.
+    web_images: Option<WebImages>,
     clients: Mutex<Vec<Client>>,
     next_id: AtomicU64,
     connections: AtomicUsize,
@@ -78,6 +83,12 @@ fn event_text(json: &str) -> Arc<str> {
 
 impl RemoteServer {
     pub fn start(config: ServerConfig, bundle: Arc<dyn BundleSource>, clock: Arc<dyn Clock>, initial: Published, on_clients: ClientsListener) -> Result<Self, StartError> {
+        Self::start_with(config, bundle, clock, initial, on_clients, None)
+    }
+
+    /// As `start`, with the fetcher of slide images from the web (S29-slides). Without one, such an
+    /// image is still named `/asset/<id>` and answered 404.
+    pub fn start_with(config: ServerConfig, bundle: Arc<dyn BundleSource>, clock: Arc<dyn Clock>, initial: Published, on_clients: ClientsListener, fetcher: Option<Arc<dyn ImageFetcher>>) -> Result<Self, StartError> {
         let listener = TcpListener::bind((config.bind, config.port)).map_err(|e| match e.kind() {
             ErrorKind::AddrInUse | ErrorKind::PermissionDenied | ErrorKind::AddrNotAvailable => StartError::Port(e),
             _ => StartError::Start(e),
@@ -85,11 +96,16 @@ impl RemoteServer {
         let port = listener.local_addr().map_err(StartError::Start)?.port();
         listener.set_nonblocking(true).map_err(StartError::Start)?;
         let view = remote_view(&initial, &config.build);
+        let web_images = fetcher.map(WebImages::start);
+        if let Some(w) = &web_images {
+            w.want(&view.fetch_order);
+        }
         let shared = Arc::new(Shared {
             stop: AtomicBool::new(false),
             clock,
             bundle,
-            current: Mutex::new(Current { event: event_text(&view.json), assets: view.assets.clone() }),
+            current: Mutex::new(Current { event: event_text(&view.json), assets: view.assets.clone(), web: view.web.clone() }),
+            web_images,
             clients: Mutex::new(Vec::new()),
             next_id: AtomicU64::new(0),
             connections: AtomicUsize::new(0),
@@ -106,7 +122,11 @@ impl RemoteServer {
                 // Ends when every sender is gone (the server stopped).
                 while let Ok(p) = published.recv() {
                     let view = remote_view_after(&p, &build, Some((prev.0.as_ref(), &prev.1)));
-                    worker_shared.broadcast(event_text(&view.json), view.assets.clone());
+                    worker_shared.broadcast(event_text(&view.json), view.assets.clone(), view.web.clone());
+                    // The host's state, not a tablet, says which web images the laptop fetches.
+                    if let Some(w) = &worker_shared.web_images {
+                        w.want(&view.fetch_order);
+                    }
                     prev = (p, view);
                 }
             })
@@ -158,6 +178,9 @@ impl RemoteServer {
         let (dead, _) = mpsc::channel();
         self.publish = dead;
         self.worker.take();
+        if let Some(w) = &self.shared.web_images {
+            w.stop();
+        }
     }
 }
 
@@ -171,9 +194,9 @@ impl Drop for RemoteServer {
 
 impl Shared {
     /// Make `event` the current view and queue it for every stream, in publish order.
-    fn broadcast(&self, event: Arc<str>, assets: HashMap<String, Asset>) {
+    fn broadcast(&self, event: Arc<str>, assets: HashMap<String, Asset>, web: HashMap<String, String>) {
         let Ok(mut current) = self.current.lock() else { return };
-        *current = Current { event: event.clone(), assets };
+        *current = Current { event: event.clone(), assets, web };
         if let Ok(clients) = self.clients.lock() {
             for c in clients.iter() {
                 let _ = c.queue.send(event.clone());
@@ -265,7 +288,16 @@ fn handle(mut stream: TcpStream, shared: &Shared) {
             None => answer(stream, is_head, Answer::text(404, "Not Found")),
         },
         Route::Asset(id) => {
-            let found = shared.current.lock().ok().and_then(|c| c.assets.get(&id).cloned());
+            let (held, web) = match shared.current.lock() {
+                Ok(c) => (c.assets.get(&id).cloned(), c.web.get(&id).cloned()),
+                Err(_) => (None, None),
+            };
+            // A slide image from the web that the latest state names: held, or once the laptop's
+            // fetch of it ends. The request only waits; it never starts a fetch.
+            let found = held.or_else(|| {
+                let url = web?;
+                shared.web_images.as_ref()?.get(&url, ASSET_FETCH_WAIT)
+            });
             match found {
                 Some(a) => answer(stream, is_head, Answer::new(200, "OK", &a.mime, a.bytes.as_ref().clone()).with("Cache-Control", ASSET_CACHE_CONTROL)),
                 None => answer(stream, is_head, Answer::text(404, "Not Found")),

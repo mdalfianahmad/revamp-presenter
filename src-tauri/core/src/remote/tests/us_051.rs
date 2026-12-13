@@ -83,7 +83,10 @@ fn us_051_ac3_data_image_urls_become_asset_paths_named_by_sha256_and_the_asset_r
     publish(&h, json!({"live": {"kind": "slides", "payload": {"images": [png, jpeg, "https://images.squarespace-cdn.com/a.jpg", png], "index": 0}}, "nested": [{"deep": {"svg": svg}}]}));
     let e = c.next_json(MS250).unwrap();
     let (png_id, jpeg_id, svg_id) = (sha256_hex(PNG_BYTES), sha256_hex(JPEG), sha256_hex(SVG.as_bytes()));
-    assert_eq!(e["view"]["live"]["payload"]["images"], json!([format!("/asset/{png_id}"), format!("/asset/{jpeg_id}"), "https://images.squarespace-cdn.com/a.jpg", format!("/asset/{png_id}")]));
+    // US-051-AC3 amended 13 December 2026 (Alfian, S29): a slide image address in a `slides` view
+    // also becomes `/asset/<id>`, the id the SHA-256 of the address (was: delivered unchanged).
+    let web_id = sha256_hex(b"https://images.squarespace-cdn.com/a.jpg");
+    assert_eq!(e["view"]["live"]["payload"]["images"], json!([format!("/asset/{png_id}"), format!("/asset/{jpeg_id}"), format!("/asset/{web_id}"), format!("/asset/{png_id}")]));
     assert_eq!(e["view"]["nested"][0]["deep"]["svg"], json!(format!("/asset/{svg_id}")));
     for (id, bytes, mime) in [(&png_id, PNG_BYTES, "image/png"), (&jpeg_id, JPEG, "image/jpeg"), (&svg_id, SVG.as_bytes(), "image/svg+xml")] {
         assert!(id.len() == 64 && id.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()), "lowercase hex sha-256");

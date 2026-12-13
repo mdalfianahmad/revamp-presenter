@@ -7,8 +7,15 @@
 //! `POST /publish` with `{"state": <presenting state>, "stage": {"width", "height"} | null}`, and
 //! `GET /status` answers `{"clients": n}`. The control port exists in this program only, never in
 //! the library or the app; it is the only place in the repo that reads a request body.
+//!
+//! Session 29: slide images from the web are fetched as the app fetches them (`CachedFetcher`: a
+//! saved copy first, else the network, then saved), with a cache folder of this program's own
+//! under the system temp folder and a plain `http://` GET (the browser tests serve their slide
+//! images from a local server; the app itself uses its page fetcher, which also does https).
 
+use presenter_core::cache::Cache;
 use presenter_core::remote::bundle::DirBundle;
+use presenter_core::remote::images::{CachedFetcher, ImageFetcher};
 use presenter_core::remote::clock::SystemClock;
 use presenter_core::remote::server::{RemoteServer, ServerConfig};
 use presenter_core::remote::view::{Published, Stage};
@@ -16,6 +23,7 @@ use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::sync::Arc;
+use std::time::Duration;
 
 /// The app version the fixture's events name (a fixture version, never the app's own).
 const FIXTURE_BUILD: &str = "0.0.0-fixture";
@@ -27,13 +35,16 @@ fn main() {
         std::process::exit(2);
     };
     let (port, control): (u16, u16) = (port.parse().expect("port"), control.parse().expect("control port"));
+    let cache = std::env::temp_dir().join(format!("remote-fixture-cache-{}", std::process::id()));
+    let fetcher: Arc<dyn ImageFetcher> = Arc::new(CachedFetcher { cache: Cache::new(cache), network: http_get });
     let server = Arc::new(
-        RemoteServer::start(
+        RemoteServer::start_with(
             ServerConfig { bind: Ipv4Addr::LOCALHOST, port, build: FIXTURE_BUILD.into() },
             Arc::new(DirBundle::new(dir)),
             Arc::new(SystemClock::new()),
             Published::default(),
             Arc::new(|_| {}),
+            Some(fetcher),
         )
         .unwrap_or_else(|e| panic!("tablet server did not start: {e:?}")),
     );
@@ -80,4 +91,24 @@ fn control_request(stream: TcpStream, server: &RemoteServer) {
     let text = answer.to_string();
     let mut out = stream;
     let _ = write!(out, "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n{text}", text.len());
+}
+
+/// A plain HTTP/1.0 GET of an `http://host:port/path` address: the content type and the body of a
+/// 200 answer, else an error. Fixture only (the app fetches with its own page fetcher).
+fn http_get(url: &str) -> Result<(String, Vec<u8>), String> {
+    let rest = url.strip_prefix("http://").ok_or("PAGE-URL-SCHEME: fixture fetches http only")?;
+    let (host, path) = rest.split_once('/').map(|(h, p)| (h, format!("/{p}"))).unwrap_or((rest, "/".into()));
+    let mut stream = TcpStream::connect(host).map_err(|e| format!("PAGE-OFFLINE: {e}"))?;
+    stream.set_read_timeout(Some(Duration::from_secs(10))).map_err(|e| e.to_string())?;
+    write!(stream, "GET {path} HTTP/1.0\r\nHost: {host}\r\n\r\n").map_err(|e| format!("PAGE-OFFLINE: {e}"))?;
+    let mut raw = Vec::new();
+    stream.read_to_end(&mut raw).map_err(|e| format!("PAGE-OFFLINE: {e}"))?;
+    let end = raw.windows(4).position(|w| w == b"\r\n\r\n").ok_or("PAGE-HTTP: no answer")?;
+    let head = String::from_utf8_lossy(&raw[..end]).to_string();
+    let status = head.split_whitespace().nth(1).unwrap_or("");
+    if status != "200" {
+        return Err(format!("PAGE-HTTP: the image request answered {status}"));
+    }
+    let content_type = head.lines().filter_map(|l| l.split_once(':')).find(|(k, _)| k.trim().eq_ignore_ascii_case("content-type")).map(|(_, v)| v.trim().to_string()).unwrap_or_default();
+    Ok((content_type, raw[end + 4..].to_vec()))
 }

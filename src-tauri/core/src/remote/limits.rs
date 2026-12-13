@@ -43,3 +43,11 @@ pub const LINGER_TIME: Duration = Duration::from_millis(500);
 
 /// A write to a page or image client that makes no progress for this long ends that connection.
 pub const RESPONSE_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// How many slide images from the web the laptop fetches at once for tablets (S29-slides).
+pub const IMAGE_FETCH_WORKERS: usize = 4;
+
+/// How long a tablet's request for a slide image from the web waits for the laptop's fetch of it
+/// to end before it is answered 404 (the tablet then shows the slide's placeholder, as the audience
+/// window does for an image that fails). Longer than the app's own fetch time limit (15 s).
+pub const ASSET_FETCH_WAIT: Duration = Duration::from_secs(20);

@@ -4,10 +4,12 @@
 //! audience window's inner size at each publish. The server never starts by itself: only
 //! `remote_apply` from the host window starts it.
 
+use presenter_core::cache::Cache;
 use presenter_core::remote::announce::MdnsAnnouncer;
 use presenter_core::remote::bundle::{BundleFile, BundleSource};
 use presenter_core::remote::clock::SystemClock;
 use presenter_core::remote::controller::{ControllerParts, Publisher, RemoteController};
+use presenter_core::remote::images::{CachedFetcher, ImageFetcher};
 use presenter_core::remote::net::SystemAddresses;
 use presenter_core::remote::view::{stage_from_physical, Published, Stage};
 use presenter_core::windows::{AUDIENCE_LABEL, HOST_LABEL};
@@ -61,10 +63,21 @@ fn host_only<R: Runtime>(webview: &Webview<R>) -> Result<(), String> {
     }
 }
 
+/// How the laptop fetches a slide image from the web for tablets (S29-slides): its offline cache
+/// first (the same folder as `cache.rs`, US-043), else the same image fetch "Prepare for offline"
+/// uses, and what it fetched is saved there. Runs only while tablet displays are on, on the
+/// server's own fetch threads, for addresses the host published.
+pub fn image_fetcher(cache_dir: std::path::PathBuf) -> Arc<dyn ImageFetcher> {
+    Arc::new(CachedFetcher {
+        cache: Cache::new(cache_dir),
+        network: |url: &str| crate::cache::fetch_image(url, crate::fetch::FETCH_TIMEOUT, true).map(|f| (f.content_type, f.bytes)),
+    })
+}
+
 /// Create the (stopped) controller. Called once from `build_app`'s setup.
 pub fn register<R: Runtime>(app: &tauri::App<R>) {
     let handle = app.handle().clone();
-    let controller = RemoteController::new(ControllerParts {
+    let mut controller = RemoteController::new(ControllerParts {
         bundle: Arc::new(TauriBundle::new(app.handle().clone())),
         clock: Arc::new(SystemClock::new()),
         addresses: Arc::new(SystemAddresses),
@@ -75,6 +88,9 @@ pub fn register<R: Runtime>(app: &tauri::App<R>) {
             let _ = handle.emit_to(HOST_LABEL, REMOTE_STATUS_EVENT, status.to_json());
         }),
     });
+    if let Ok(data) = app.path().app_data_dir() {
+        controller.set_image_fetcher(image_fetcher(data.join(crate::cache::CACHE_DIR)));
+    }
     app.manage(RemoteState { publisher: controller.publisher(), controller: Mutex::new(controller) });
 }
 
@@ -297,6 +313,46 @@ mod tests {
         let first = stream_events(port, 1);
         assert_eq!(first[0]["view"]["live"]["payload"]["page"], json!(4), "the last state published while off");
         off(&app, port);
+    }
+
+    // S29-slides: the app's tablet server fetches a slide image from the web through the image
+    // fetch of the offline cache, saves it in that cache, and serves it at /asset/<id>.
+    #[test]
+    fn s29_slides_the_app_serves_a_web_slide_image_to_tablets_and_saves_it_in_the_offline_cache() {
+        let image: Vec<u8> = (0..=255u8).rev().collect();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let body = image.clone();
+        std::thread::spawn(move || {
+            for s in listener.incoming() {
+                let Ok(mut s) = s else { continue };
+                let mut buf = [0u8; 4096];
+                let _ = s.read(&mut buf);
+                let _ = s.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).as_bytes());
+                let _ = s.write_all(&body);
+            }
+        });
+        let app = started_app();
+        let url = format!("http://{addr}/s29/slide.jpg?format=1500w");
+        let port = free_port();
+        invoke(&app, HOST_LABEL, "remote_apply", json!({"enabled": true, "port": port, "name": "revamp"})).unwrap();
+        published(app.handle(), json!({"audience": "live", "live": {"kind": "slides", "payload": {"images": [url], "index": 0}, "title": "S"}, "keyboard": "on", "idleScreen": "revamp"}));
+        let events = stream_events(port, 1);
+        let path = events[0]["view"]["live"]["payload"]["images"][0].as_str().unwrap().to_string();
+        assert_eq!(path, format!("/asset/{}", presenter_core::cache::sha256_hex(url.as_bytes())));
+        let mut s = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+        s.write_all(format!("GET {path} HTTP/1.1\r\n\r\n").as_bytes()).unwrap();
+        let mut raw = Vec::new();
+        s.read_to_end(&mut raw).unwrap();
+        let end = raw.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let head = String::from_utf8_lossy(&raw[..end]).to_string();
+        assert!(head.starts_with("HTTP/1.1 200"), "{head}");
+        assert!(head.contains("Content-Type: image/jpeg"), "{head}");
+        assert_eq!(&raw[end + 4..], &image[..]);
+        let cache = app.state::<Cache>();
+        assert_eq!(cache.get_image(&url).unwrap().map(|i| i.bytes), Some(image), "saved in the offline cache");
+        off(&app, port);
+        let _ = std::fs::remove_file(cache.dir().join(presenter_core::cache::image_file_name(&url)));
     }
 
     // US-050-AC3

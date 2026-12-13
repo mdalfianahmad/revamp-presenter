@@ -15,6 +15,8 @@ Do the steps in order. Each step is one thing to do, and says what you should se
 
 The addresses below are examples. Your laptop shows its own.
 
+Going to a venue with no internet? Before you leave, run "Prepare for offline" in Settings while the laptop is still online, so the laptop has every slide to show on the big screen and the tablets.
+
 ## Part 1. On the laptop: turn tablet displays on
 
 1. Connect the laptop to the venue's Wi-Fi.
