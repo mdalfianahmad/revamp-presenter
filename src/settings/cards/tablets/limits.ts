@@ -22,3 +22,29 @@ export const QR = {
   dark: "#000000",
   light: "#ffffff",
 } as const;
+
+/**
+ * The picture "Show on screen" sends (S29-qr, Alfian's request, 13 December 2026): the QR code of
+ * the chosen address with the address under it, drawn into a PNG at the audience's 16:9 size and
+ * presented as an `image` (the existing content kind; no new payload). Dark on white inside a white
+ * square with the margin of `QR`, on the audience's black, the address in white below.
+ */
+export const QR_SCREEN = {
+  width: 1920,
+  height: 1080,
+  background: "#000000",
+  /** Largest side of the white square (code and margin), in pixels; modules are whole pixels. */
+  codeMaxPx: 760,
+  /** Space above the square. */
+  top: 90,
+  /** Space between the square and the address, and the address's height (its font size). */
+  textGap: 50,
+  textPx: 64,
+  /** The address never runs wider than this; a long one is drawn smaller to fit. */
+  textMaxWidth: 1760,
+  textColour: "#ffffff",
+  /** The app's own UI face (bundled), then any sans-serif. */
+  fontFamily: '"DM Sans", sans-serif',
+  fontWeight: 600,
+  type: "image/png",
+} as const;

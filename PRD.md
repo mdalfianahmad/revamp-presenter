@@ -6,7 +6,7 @@ Amended 12 December 2026 (Alfian): area K, Tablet displays (US-050 to US-057), w
 
 Amended 13 December 2026 (Alfian): the double-tap half of US-052-AC12 moved to the `[manual]` US-052-AC15, marked in place.
 
-Amended 13 December 2026 (Alfian, session 29 tablet fixes): US-051-AC8 and the "Shared contracts" limits line (a keep-alive every second instead of every 15 seconds); US-051-AC3 and the "Shared contracts" remote view line (slide image addresses in a `slides` view are served to tablets by the laptop); marked in place.
+Amended 13 December 2026 (Alfian, session 29 tablet fixes): US-051-AC8 and the "Shared contracts" limits line (a keep-alive every second instead of every 15 seconds); US-051-AC3 and the "Shared contracts" remote view line (slide image addresses in a `slides` view are served to tablets by the laptop); US-057-AC3 ("Show on screen" presents the QR code); marked in place.
 
 How sessions read this file: read "Story index" and "Shared contracts" in section 10, then only the feature area named in the session brief. Do not read the whole file.
 
@@ -1136,5 +1136,5 @@ As a volunteer, I want to point the tablet's camera at the laptop, so that I do 
 
 - `US-057-AC1` — While running, the card shows a QR code that decodes to exactly the name address, or to the first number address when there is no name address.
 - `US-057-AC2` — Pressing any listed address makes the QR code decode to that address; the pressed address is marked.
-- `US-057-AC3` — The QR code is drawn inside the app with no network request, dark on white with a clear margin of at least 4 modules, at least 240 CSS pixels wide. It is never shown on the audience display or a tablet.
+- `US-057-AC3` — The QR code is drawn inside the app with no network request, dark on white with a clear margin of at least 4 modules, at least 240 CSS pixels wide. It is never shown on the audience display or a tablet, except when the host presses "Show on screen" beside it: that sends the code of the chosen address, with the address under it, as an `image` through the normal Send, so Stop, Black and the next Send take it off (amended 13 December 2026, Alfian).
 
