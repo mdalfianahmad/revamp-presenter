@@ -253,6 +253,11 @@ export interface MemoryBridge {
   remoteAnnouncements(): string[];
   /** Test control: tablets open or close streams (ignored while the server is off). */
   setRemoteClients(count: number): void;
+  /**
+   * Session 28 test control: the laptop joins or leaves networks. Like the native side, no status
+   * event is sent for it: the next `remoteStatus` answers the new addresses.
+   */
+  setRemoteAddresses(addresses: string[]): void;
 }
 
 /** Same rules as `presenter_core::remote::rules` (PRD "Shared contracts", Tablet displays). */
@@ -352,7 +357,7 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
   const clipboard: Uint8Array[] = [];
   let failClipboard = false;
   const remoteOptions = options.remote ?? {};
-  const remoteAddresses = [...(remoteOptions.addresses ?? MEMORY_ADDRESSES)];
+  let remoteAddresses = [...(remoteOptions.addresses ?? MEMORY_ADDRESSES)];
   let remote = { running: false, port: REMOTE_DEFAULT_PORT, clients: 0, name: null as string | null, error: null as RemoteStatus["error"] };
   const remoteAnnounced: string[] = [];
   const remoteListeners = new Set<(s: RemoteStatus) => void>();
@@ -903,6 +908,9 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       if (!remote.running) return;
       remote.clients = count;
       tellRemote();
+    },
+    setRemoteAddresses: (addresses) => {
+      remoteAddresses = [...addresses];
     },
     requestHostClose: () => {
       if (presentingMode() === "idle") {

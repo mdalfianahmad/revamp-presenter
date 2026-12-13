@@ -1,0 +1,37 @@
+{
+  "configVersion": 3,
+  "resources": {
+    "id": "home",
+    "label": "Home",
+    "type": "menu",
+    "layout": "hub",
+    "children": [
+      {
+        "id": "revamp",
+        "label": "REVAMP (venue copy)",
+        "type": "menu",
+        "programme": "revamp",
+        "layout": "hub",
+        "children": [
+          { "id": "remind", "label": "REMIND", "type": "pdf", "slot": "remind" },
+          { "id": "class-before", "label": "Doa before class", "type": "page", "url": "https://www.revamp.sg/doa-before-studying", "render": "slides" },
+          { "id": "q-67", "label": "Surah Al-Mulk", "type": "quran", "mode": "surah", "surah": 67 },
+          { "id": "future", "label": "From a newer app", "type": "video", "src": "fixture.mp4" }
+        ]
+      },
+      { "id": "relite", "label": "RELITE", "type": "menu", "programme": "relite", "layout": "hub", "children": [] },
+      { "id": "btb", "label": "BTB", "type": "menu", "programme": "btb", "layout": "hub", "children": [] }
+    ]
+  },
+  "display": { "target": "Hall Projector", "fallbackWindow": false, "note": "kept" },
+  "idle": { "screen": "relite" },
+  "text": { "defaultZoom": 220 },
+  "quran": { "textMode": "ar", "lastJuz": 29, "bookmark": { "surah": 18, "ayah": 10 }, "lastSurah": 36 },
+  "pdf": { "slots": { "remind": { "file": "remind-3.pdf", "originalName": "REMIND week 12.pdf", "picked": "2026-12-01T09:30:00.000Z" } } },
+  "sunnah": { "url": "https://sunnah.com", "hideSelectors": ["#fixture-only", "footer"], "allowedHosts": ["sunnah.com", "challenges.cloudflare.com", "example.org"] },
+  "updates": { "checkOnStart": false },
+  "rail": { "entries": [{ "view": "qasidah", "label": "Qasidah" }, { "view": "resources", "label": "Resources" }] },
+  "qasidah": { "added": [{ "id": "added:qasidah-1", "file": "qasidah-1.pdf", "transliteration": "Ṭala'a al-Badru 'Alaynā", "arabic": "طَلَعَ الْبَدْرُ عَلَيْنَا", "originalName": "talaa.pdf", "added": "2026-12-05T08:00:00.000Z" }] },
+  "slides": { "sections": { "https://www.revamp.sg/ad-diya-ul-lami": [{ "label": "Opening Doa", "slide": 2 }, { "label": "Fasal 1", "slide": 23 }] } },
+  "venueNote": { "written": "by hand", "list": [1, 2, 3] }
+}

@@ -15,6 +15,7 @@ import { PdfCard } from "./cards/pdf/PdfCard";
 import { DisplayCard } from "./cards/display/DisplayCard";
 import { ResourcesCard } from "./cards/resources/ResourcesCard";
 import { OfflineCard } from "./cards/offline/OfflineCard";
+import { TabletsCard } from "./cards/tablets/TabletsCard";
 
 export interface SettingsCardDef {
   id: string;
@@ -31,6 +32,8 @@ export const settingsCards: SettingsCardDef[] = [
   { id: "pdf", order: 300, component: PdfCard },
   // Session 6: Prepare for offline.
   { id: "offline", order: 400, component: OfflineCard },
+  // Session 28: Tablet displays.
+  { id: "tablets", order: 500, component: TabletsCard },
 ];
 
 export function orderedSettingsCards(): SettingsCardDef[] {

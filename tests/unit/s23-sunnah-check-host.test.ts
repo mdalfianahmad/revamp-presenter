@@ -39,7 +39,7 @@ describe("Sunnah: the site's bot check may load its frame", () => {
     const raw = JSON.parse(fixture("v2-sunnah.json"));
     const { mem, store } = await open(fixture("v2-sunnah.json"));
     const c = store.getState().config;
-    expect(c.configVersion).toBe(3);
+    expect(c.configVersion).toBeGreaterThanOrEqual(3);
     expect(c.sunnah.allowedHosts).toEqual(["sunnah.com", CHECK_HOST]);
     expect(c.sunnah.hideSelectors).toEqual(raw.sunnah.hideSelectors);
     expect(c.sunnah.url).toBe(raw.sunnah.url);
@@ -63,7 +63,7 @@ describe("Sunnah: the site's bot check may load its frame", () => {
   test("US-002-AC5: a version 1 file passes both steps", async () => {
     const { store } = await open(fixture("v1.json"));
     const c = store.getState().config;
-    expect(c.configVersion).toBe(3);
+    expect(c.configVersion).toBeGreaterThanOrEqual(3);
     expect(c.quran.bookmark).toEqual({ surah: 18, ayah: 10 });
     expect(c.sunnah.allowedHosts).toContain(CHECK_HOST);
   });

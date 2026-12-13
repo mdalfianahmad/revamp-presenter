@@ -1,0 +1,19 @@
+/* The "Tablet displays" settings card: the Display card's label and checkbox rows (display.css), a
+   list of addresses as selectable text and the QR code on white. No new colours: theme tokens only. */
+.tablets-card__fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 14px; }
+.tablets-card .field-input { height: 40px; font-size: 15px; }
+.tablets-card__note { margin: 0; font-size: 13px; color: var(--color-text-muted); }
+.tablets-card__message { margin: 0; font-size: 13px; }
+.tablets-card__live { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.tablets-card__list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 220px; min-width: 0; }
+.tablets-card__addresses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tablets-card__address { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--color-border-strong); cursor: pointer; }
+.tablets-card__address:hover { background: var(--color-surface-hover); }
+.tablets-card__address:focus-visible { outline: 3px solid var(--color-text); outline-offset: 2px; }
+.tablets-card__address--on { border-color: var(--color-text); }
+.tablets-card__url { font-size: 15px; user-select: text; -webkit-user-select: text; cursor: text; overflow-wrap: anywhere; }
+.tablets-card__tag { font-size: 12px; color: var(--color-text-muted); }
+.tablets-card__tag--shown { color: var(--color-text); }
+.tablets-card__clients { font-size: 13px; color: var(--color-text-muted); }
+.tablets-card__code { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-muted); }
+.tablets-card__qr { display: block; flex: none; }

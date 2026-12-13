@@ -1184,3 +1184,16 @@ Branch `session/27-tablet-page` (draft PR #35), on top of b34ac17; no history re
 - S27 · PR #35 · TDD: browser specs written after the code and proven able to fail by mutation, not red first (unit and contract tests were red first).
 - S27 · PR #35 · Two commits for one story (b34ac17 + fix 654f4dc).
 - S27 · PR #35 · Known risk for US-052-AC16: no watchdog for a silently dead connection (EventSource reconnects only on error). "Loaded build" is the first event's build. Both in S27 decisions.
+
+### S28: Tablet settings, tablets-only presenting and the setup guide (tablet displays 3 of 3)
+
+Branch `session/28-tablet-settings`, base 1e8dc3a = origin/main at start (`git log -1` equal). `sha256sum -c data/SHA256SUMS` all OK at start.
+
+Plan (stories in order; every test carries its criterion ID):
+1. Contract first: `qrcode-generator` (runtime, no dependencies of its own) in `tests/contract/us-057-qrcode.spec.ts` (Chromium and WebKit, production build of a contract page, network blocked: the drawn SVG is rasterised and decoded with `jsqr`, a dev dependency, and compared with the text). Seen red, then rows in `docs/TARGETS.md`.
+2. US-053 settings card. Files: `src/settings/cards/tablets/{strings,rules,limits,addresses,qr,status,TabletsCard,QrCode,TabletRuntime}.ts(x)`, `tablets.css`; `src/config/{schema,seed,migrate}.ts` (`remote` key, version 4, one step); `src/settings/registry.ts` (order 500); `src/app/shell/ShellApp.tsx` (mount `TabletRuntime`: the saved setting applied once at open). Tests (`tests/unit/us-053-*.test.tsx`, `tests/browser/us-053-card.spec.ts`): AC1 switch saves and starts/stops, starts at open without Settings; AC2 one address per network, selectable, "N tablets connected" within 2 s; AC3 no network sentence and a refresh every 5 s or less (fake scheduler); AC4 port rules, Enter or blur only, inline message, saved value unchanged, server moved within 2 s; AC5 REMOTE-PORT sentence and no address; AC6 frozen v3 fixture gains `remote`, every other key unchanged; AC7 1024x600 reachable, never on audience or tablet page; AC8 toggling and port change while live leave presenting state and the audience window unchanged.
+3. US-054 tablets only. `src/presenting/screen.ts` (tablets-running input, pure target function), `PresentingProvider.tsx` (Send gate), `strings.ts` ("Tablets only"). Tests: AC1 Send live with 0 and 2 tablets; AC2 status text; AC3 tablets off (and failed to start) gives DISPLAY-NONE, idle; AC4 host paginates at the reference size with no audience window (unit) and the tablet page from session 26's fixture server shows the same verses per page as that list (browser).
+4. US-056 AC3, AC4: name field (same rule as `presenter_core::remote::rules`, checked against that file by a repo test), name address first and marked, REMOTE-NAME sentence and number addresses only.
+5. US-057: QR of the name address (or first number address), pressed address selected and marked, drawn in the app (SVG from the module matrix), dark on white, 4-module margin, at least 240 CSS px; decoded from the drawn pixels in the browser test and from the drawn SVG in the unit test.
+6. US-055-AC1: `docs/TABLETS.md` and a repo test (port and every `REMOTE-` code named equal the code); one line in `docs/SETUP.md`.
+7. `[manual]` US-055-AC2, US-056-AC5: steps in `docs/MANUAL-CHECKS.md`.
