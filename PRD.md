@@ -4,6 +4,8 @@ Version 0.2 (approved by Alfian, 3 December 2026). Source of truth: `claude/reva
 
 Amended 12 December 2026 (Alfian): area K, Tablet displays (US-050 to US-057), with the changes to 2.3, 8.1, 8.2, 8.5, 8.8, 8.9, 9.6, "Shared contracts" and US-028-AC8 marked in place.
 
+Amended 13 December 2026 (Alfian): the double-tap half of US-052-AC12 moved to the `[manual]` US-052-AC15, marked in place.
+
 How sessions read this file: read "Story index" and "Shared contracts" in section 10, then only the feature area named in the session brief. Do not read the whole file.
 
 ## 1. Product overview
@@ -1081,10 +1083,10 @@ As an audience member, I want the tablet to show the same picture as the main sc
 - `US-052-AC9` — When the connection is lost the last picture stays. The page retries every 2 seconds (timer injectable) without limit and without a touch; after the server is back it shows the current state within 1 second of reconnecting.
 - `US-052-AC10` — After 5 seconds without a connection a small grey mark appears in the bottom-right corner of the screen and nothing else changes; it disappears on reconnect.
 - `US-052-AC11` — When an event's `build` differs from the build the page was loaded with, the page reloads itself, at most once every 60 seconds.
-- `US-052-AC12` — The page shows no cursor, scrollbar, text selection, context menu or focus ring, and pinch and double-tap do not zoom. No touch, key or wheel input sends a request or changes the picture.
+- `US-052-AC12` — The page shows no cursor, scrollbar, text selection, context menu or focus ring, and pinch does not zoom. No touch, key or wheel input sends a request or changes the picture. (Amended 13 December 2026, Alfian: "double-tap does not zoom" moved to US-052-AC15, because no headless browser can perform a zooming double tap.)
 - `US-052-AC13` — The first touch asks the browser for full screen (a browser only allows it after a touch). Nothing visible is added for this.
 - `US-052-AC14` — The built tablet page uses no browser feature newer than the 8.5 baseline (built-output scan), and each browser feature the stream and the scaling rely on has a contract test that passes in Chromium and WebKit.
-- `US-052-AC15` — `[manual]` On a real tablet beside the main screen, 20 page turns show no delay that the eye can see. The tablet's model, Android version and Chrome version are recorded. Alfian.
+- `US-052-AC15` — `[manual]` On a real tablet beside the main screen, 20 page turns show no delay that the eye can see, and a double tap on the page does not zoom it. The tablet's model, Android version and Chrome version are recorded. Alfian. (Double tap added 13 December 2026, Alfian, from US-052-AC12.)
 - `US-052-AC16` — `[manual]` Five tablets stay connected and awake for 60 minutes with "Stay awake" on and the charger in; none shows the grey mark. Alfian.
 
 #### US-053 · Tablet displays settings
