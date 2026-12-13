@@ -12,7 +12,7 @@ import { fillMessage } from "../../../slides/strings";
 import { EditableField } from "../resources/EditableField";
 import { addressList, statusMessage } from "./addresses";
 import { TABLETS_CARD } from "./limits";
-import { parsePort } from "./rules";
+import { parseName, parsePort } from "./rules";
 import { useRemoteStatus } from "./status";
 import { TABLETS_CARD_STRINGS as S } from "./strings";
 import "./tablets.css";
@@ -64,6 +64,23 @@ export function TabletsCard({ scheduler = systemScheduler }: { scheduler?: Sched
             }}
           />
         </label>
+        <label className="display-card__label">
+          {S.name}
+          <EditableField
+            field="remote-name"
+            name={S.name}
+            value={remote.name}
+            readOnly={readOnly}
+            validate={(draft) => (parseName(draft) === null ? S.nameInvalid : null)}
+            onCommit={(draft) => {
+              const name = parseName(draft);
+              if (name === null) return;
+              void store.update((c) => {
+                c.remote.name = name;
+              });
+            }}
+          />
+        </label>
       </div>
       {!remote.enabled && <p className="tablets-card__note">{S.off}</p>}
       {remote.enabled && status === null && <p className="tablets-card__note">{S.starting}</p>}
@@ -82,6 +99,11 @@ export function TabletsCard({ scheduler = systemScheduler }: { scheduler?: Sched
                   <span className="tablets-card__url" data-address-url data-selectable="">
                     {a.url}
                   </span>
+                  {a.kind === "name" && (
+                    <span className="tablets-card__tag" data-address-save>
+                      {S.saveThisOne}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

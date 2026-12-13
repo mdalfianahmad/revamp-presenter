@@ -31,7 +31,7 @@ test("US-053-AC7: at a 1024x600 host window the Tablet displays card and every c
   // Below the first screenful: it is reached by scrolling the Settings area.
   const top = await page.locator(card).evaluate((n) => n.getBoundingClientRect().top);
   expect(top).toBeGreaterThan(600);
-  for (const f of ["remote-enabled", "remote-port"]) expect(await reachable(page, `${card} [data-field="${f}"]`), f).toBe(true);
+  for (const f of ["remote-enabled", "remote-port", "remote-name"]) expect(await reachable(page, `${card} [data-field="${f}"]`), f).toBe(true);
   await page.locator(`${card} [data-field="remote-enabled"]`).check();
   await expect(page.locator(`${card} [data-address]`).first()).toBeVisible();
   const rows = await page.locator(`${card} [data-address]`).count();
