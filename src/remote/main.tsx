@@ -1,14 +1,21 @@
 /**
- * Tablet page entry (remote.html), served to tablets by the tablet server (PRD area K).
- *
- * Session 26: a minimal shell only, a black page that loads, so the server's page route and the
- * bundle files it serves are tested (US-050-AC3). Session 27 builds the page.
+ * Tablet page entry (remote.html), served to tablets by the tablet server (PRD area K, US-052).
+ * It runs in a plain browser: no Tauri, no host bridge. The one bridge it gets reads the stream
+ * and has no method that sends anything (`src/platform/remote.ts`).
  */
+import { createRoot } from "react-dom/client";
+import { createRemoteBridge } from "../platform/remote";
+import { browserEnv } from "./env";
+import { REMOTE_PAGE } from "./limits";
+import { TabletApp } from "./TabletApp";
+import "./fonts.css";
+import "../styles/tokens.css";
 
-/** The page's background until session 27 draws the audience view. */
-const SHELL_BACKGROUND = "#000";
-
-const root = document.documentElement;
-root.style.background = SHELL_BACKGROUND;
-// Read by the browser tests to know the page's script ran.
-root.dataset.remoteShell = "ready";
+const el = document.getElementById("root");
+if (el) {
+  const env = browserEnv();
+  const bridge = createRemoteBridge({ streamPath: REMOTE_PAGE.streamPath, retryMs: REMOTE_PAGE.retryMs, timers: env.timers });
+  createRoot(el).render(<TabletApp bridge={bridge} env={env} />);
+  // Read by the browser tests to know the page's script ran.
+  document.documentElement.dataset.remoteShell = "ready";
+}

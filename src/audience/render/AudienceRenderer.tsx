@@ -32,6 +32,12 @@ const DEFAULT_IDLE = seedConfig().idle.screen;
 
 export interface AudienceRendererProps {
   view: AudienceView | null;
+  /**
+   * The check applied to `view` before it is drawn. The audience window and the host preview use
+   * the default, `parseAudienceView`. The tablet page (session 27) passes its own, which accepts
+   * `/asset/` image paths in place of data URLs (`src/remote/view.ts`).
+   */
+  parse?: (view: unknown, fallbackIdle: IdleScreen) => AudienceView | null;
   /** Size of the surface in CSS pixels (the audience window, or the preview's reference size). */
   width: number;
   height: number;
@@ -55,7 +61,7 @@ function Slide({ src, n, height }: { src: string; n: number; height: number }) {
 }
 
 /** What the audience draws for the current slide: the sent cached copy, else the image's address. */
-function slideSource(payload: SlidesPayload): string {
+export function slideSource(payload: SlidesPayload): string {
   const { sources } = payload as SlidesPayload & { sources?: string[] };
   return sources?.[payload.index] ?? payload.images[payload.index];
 }
@@ -130,9 +136,9 @@ function Idle({ screen }: { screen: IdleScreen }) {
   );
 }
 
-export function AudienceRenderer({ view: given, width, height }: AudienceRendererProps) {
+export function AudienceRenderer({ view: given, width, height, parse = parseAudienceView }: AudienceRendererProps) {
   // Checked again here: whatever arrives, only a well-formed view of the five kinds is drawn.
-  const view = parseAudienceView(given, DEFAULT_IDLE);
+  const view = parse(given, DEFAULT_IDLE);
   const style = { width: `${width}px`, height: `${height}px` };
   if (view && view.audience === "black") {
     return <div className="audience-screen" data-audience-screen="black" style={style} />;

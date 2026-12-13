@@ -46,3 +46,8 @@ export function getHostBridge(): HostBridge {
 export function getAudienceBridge(): AudienceBridge {
   return isTauri() ? createTauriAudienceBridge() : pageMemoryBridge().audience;
 }
+
+// Session 27: the tablet page's read-only bridge. The tablet page itself imports `./remote`
+// directly, so its bundle carries no Tauri code.
+export { createRemoteBridge } from "./remote";
+export type { RemoteEvent, TabletBridge } from "./remote";
