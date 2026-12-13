@@ -51,11 +51,10 @@ fn presenting_publish<R: Runtime>(
         return Err("PRESENTING-DENIED: only the host window may change presenting state".into());
     }
     *snapshot.0.lock().map_err(|e| e.to_string())? = Some(state.clone());
-    remote::published(webview.app_handle(), &state);
-    webview
-        .app_handle()
-        .emit_to(AUDIENCE_LABEL, PRESENTING_EVENT, state)
-        .map_err(|e| e.to_string())
+    let emitted = webview.app_handle().emit_to(AUDIENCE_LABEL, PRESENTING_EVENT, &state);
+    // The tablet server takes the state over (no copy); with tablet displays off it only keeps it.
+    remote::published(webview.app_handle(), state);
+    emitted.map_err(|e| e.to_string())
 }
 
 /// Configure the app: state, commands, and the startup windows from `core::windows`.

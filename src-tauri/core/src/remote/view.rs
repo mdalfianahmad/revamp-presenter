@@ -1,7 +1,10 @@
 //! The remote view (PRD "Shared contracts", Tablet displays): the JSON every stream event carries,
 //! `{view, stage, build}`, made from the last published state. The state passes through untouched
-//! except for one thing: a whole string value that is a `data:image/` URL becomes `/asset/<id>`,
-//! `<id>` the lowercase hex SHA-256 of the image bytes (US-051-AC3, AC5).
+//! except for one thing: a whole string value that is an image URL becomes `/asset/<id>`
+//! (US-051-AC3, AC5): a `data:image/` URL anywhere, `<id>` the lowercase hex SHA-256 of the image
+//! bytes; and (S29-slides, US-051-AC3 amended 13 December 2026) an http or https slide image
+//! address in a `slides` view (`live.payload.images` and `live.payload.sources`), `<id>` the
+//! lowercase hex SHA-256 of the address, the image fetched by the laptop (`images.rs`).
 
 use base64::alphabet;
 use base64::engine::general_purpose::{GeneralPurpose, GeneralPurposeConfig};
@@ -41,6 +44,16 @@ pub struct Asset {
 pub struct RemoteView {
     pub json: String,
     pub assets: HashMap<String, Asset>,
+    /// The view as sent (images as `/asset/<id>`), kept so the next publish can reuse its ids.
+    pub view: Value,
+    /// How many image URLs were decoded and hashed to make this view (S29-freeze: each distinct
+    /// image once; a page turn decodes none).
+    pub decoded: usize,
+    /// Slide images from the web this view names: `<id>` to address (S29-slides).
+    pub web: HashMap<String, String>,
+    /// The web addresses of the slides drawn (a slide with a saved copy draws that instead), the
+    /// current slide first, then outwards: what the laptop fetches, in that order.
+    pub fetch_order: Vec<String>,
 }
 
 /// The stage from a window's inner size in physical pixels and its scale factor.
@@ -62,32 +75,142 @@ fn size_json(v: f64) -> Value {
 
 /// Make the remote view of `published` for an app of version `build`.
 pub fn remote_view(published: &Published, build: &str) -> RemoteView {
-    let mut assets = HashMap::new();
-    let view = match &published.state {
-        Some(state) => with_assets(state, &mut assets),
+    remote_view_after(published, build, None)
+}
+
+/// As `remote_view`, reusing the work of the previous publish (S29-freeze): a `data:image/` URL
+/// equal, character for character, to the one at the same place in the previous state keeps that
+/// state's `/asset/<id>` and bytes without being decoded or hashed again. The result is the same as
+/// `remote_view` (same JSON, same ids, same bytes); only images the new state names are kept
+/// (US-051-AC6).
+pub fn remote_view_after(published: &Published, build: &str, prev: Option<(&Published, &RemoteView)>) -> RemoteView {
+    let mut work = Work { assets: HashMap::new(), decoded: 0, prev_assets: prev.map(|(_, v)| &v.assets) };
+    let mut view = match &published.state {
+        Some(state) => {
+            let before = prev.and_then(|(p, v)| p.state.as_ref().map(|s| (s, &v.view)));
+            work.convert(state, before)
+        }
         None => Value::Null,
     };
+    let (web, fetch_order) = web_slides(&mut view);
     let stage = match published.stage {
         Some(s) => json!({ "width": size_json(s.width), "height": size_json(s.height) }),
         None => Value::Null,
     };
-    let json = json!({ "view": view, "stage": stage, "build": build }).to_string();
-    RemoteView { json, assets }
+    let json = json!({ "view": &view, "stage": stage, "build": build }).to_string();
+    RemoteView { json, assets: work.assets, view, decoded: work.decoded, web, fetch_order }
 }
 
-/// A copy of `value` in which every string that is a whole `data:image/` URL is replaced by its
-/// `/asset/<id>` path, the image kept in `assets`. Every other value is copied as it is.
-fn with_assets(value: &Value, assets: &mut HashMap<String, Asset>) -> Value {
-    match value {
-        Value::String(s) if is_data_image(s) => {
-            let (mime, bytes) = decode_data_image(s);
-            let id = asset_id(&bytes);
-            assets.entry(id.clone()).or_insert_with(|| Asset { mime, bytes: Arc::new(bytes) });
-            Value::String(format!("{ASSET_PREFIX}{id}"))
+/// An http or https address (scheme compared without regard to case).
+pub fn is_web_url(s: &str) -> bool {
+    let b = s.as_bytes();
+    (b.len() > 7 && b[..7].eq_ignore_ascii_case(b"http://")) || (b.len() > 8 && b[..8].eq_ignore_ascii_case(b"https://"))
+}
+
+/// In a `slides` view, every whole string of `payload.images` and `payload.sources` that is an
+/// http or https address becomes `/asset/<SHA-256 of the address>`. Nothing else is touched. Gives
+/// the ids with their addresses, and the addresses of the slides drawn, current first, then outwards.
+fn web_slides(view: &mut Value) -> (HashMap<String, String>, Vec<String>) {
+    let mut web = HashMap::new();
+    let mut order = Vec::new();
+    let Some(live) = view.get_mut("live").and_then(Value::as_object_mut) else { return (web, order) };
+    if live.get("kind").and_then(Value::as_str) != Some("slides") {
+        return (web, order);
+    }
+    let Some(payload) = live.get_mut("payload").and_then(Value::as_object_mut) else { return (web, order) };
+    let count = payload.get("images").and_then(Value::as_array).map(Vec::len).unwrap_or(0);
+    let index = payload.get("index").and_then(Value::as_u64).unwrap_or(0) as usize;
+    // What each slide draws (its saved copy when it has one, else its address), before replacing.
+    let drawn = |i: usize| -> Option<String> {
+        let source = payload.get("sources").and_then(Value::as_array).and_then(|s| s.get(i)).and_then(Value::as_str);
+        let image = payload.get("images").and_then(Value::as_array).and_then(|s| s.get(i)).and_then(Value::as_str);
+        source.or(image).filter(|s| is_web_url(s)).map(String::from)
+    };
+    let mut seen = std::collections::HashSet::new();
+    let mut add = |i: usize, order: &mut Vec<String>| {
+        if let Some(url) = drawn(i) {
+            if seen.insert(url.clone()) {
+                order.push(url);
+            }
         }
-        Value::Array(items) => Value::Array(items.iter().map(|v| with_assets(v, assets)).collect()),
-        Value::Object(map) => Value::Object(map.iter().map(|(k, v)| (k.clone(), with_assets(v, assets))).collect()),
-        other => other.clone(),
+    };
+    if index < count {
+        add(index, &mut order);
+    }
+    for step in 1..count.max(1) {
+        if index + step < count {
+            add(index + step, &mut order);
+        }
+        if step <= index && index - step < count {
+            add(index - step, &mut order);
+        }
+    }
+    for key in ["images", "sources"] {
+        if let Some(Value::Array(items)) = payload.get_mut(key) {
+            for item in items.iter_mut() {
+                if let Value::String(s) = item {
+                    if is_web_url(s) {
+                        let id = asset_id(s.as_bytes());
+                        web.insert(id.clone(), std::mem::take(s));
+                        *s = format!("{ASSET_PREFIX}{id}");
+                    }
+                }
+            }
+        }
+    }
+    (web, order)
+}
+
+struct Work<'a> {
+    assets: HashMap<String, Asset>,
+    decoded: usize,
+    prev_assets: Option<&'a HashMap<String, Asset>>,
+}
+
+impl Work<'_> {
+    /// A copy of `value` in which every string that is a whole `data:image/` URL is replaced by its
+    /// `/asset/<id>` path, the image kept in `assets`. Every other value is copied as it is.
+    /// `before` is the previous state and its view at the same place, when there is one.
+    fn convert(&mut self, value: &Value, before: Option<(&Value, &Value)>) -> Value {
+        match value {
+            Value::String(s) if is_data_image(s) => {
+                if let Some(reused) = self.reuse(s, before) {
+                    return reused;
+                }
+                let (mime, bytes) = decode_data_image(s);
+                self.decoded += 1;
+                let id = asset_id(&bytes);
+                self.assets.entry(id.clone()).or_insert_with(|| Asset { mime, bytes: Arc::new(bytes) });
+                Value::String(format!("{ASSET_PREFIX}{id}"))
+            }
+            Value::Array(items) => {
+                let prev = match before {
+                    Some((Value::Array(a), Value::Array(b))) if a.len() == b.len() => Some((a, b)),
+                    _ => None,
+                };
+                Value::Array(items.iter().enumerate().map(|(i, v)| self.convert(v, prev.and_then(|(a, b)| Some((a.get(i)?, b.get(i)?))))).collect())
+            }
+            Value::Object(map) => {
+                let prev = match before {
+                    Some((Value::Object(a), Value::Object(b))) => Some((a, b)),
+                    _ => None,
+                };
+                Value::Object(map.iter().map(|(k, v)| (k.clone(), self.convert(v, prev.and_then(|(a, b)| Some((a.get(k)?, b.get(k)?)))))).collect())
+            }
+            other => other.clone(),
+        }
+    }
+
+    /// The previous view's path for `s`, when the previous state had exactly `s` at this place.
+    fn reuse(&mut self, s: &str, before: Option<(&Value, &Value)>) -> Option<Value> {
+        let (Value::String(old), Value::String(path)) = before? else { return None };
+        if old.len() != s.len() || old != s {
+            return None;
+        }
+        let id = path.strip_prefix(ASSET_PREFIX)?;
+        let asset = self.prev_assets?.get(id)?.clone();
+        self.assets.entry(id.to_string()).or_insert(asset);
+        Some(Value::String(path.clone()))
     }
 }
 

@@ -26,6 +26,10 @@ export const TABLETS_CARD_STRINGS = {
   /** Under the QR code. */
   qrCaption: "Point the tablet's camera here",
   qrLabel: "QR code of {address}",
+  /** Beside the QR code: presents it, with its address, on the audience screen and the tablets (S29-qr). */
+  showOnScreen: "Show on screen",
+  /** The title of that live content in the host's live panel. */
+  shownTitle: "Address for the tablets",
   /** While tablet displays are off. */
   off: "Off. Turn it on to see the address for the tablets.",
   /** While the switch is on and the server has not answered yet. */

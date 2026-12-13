@@ -9,6 +9,7 @@ pub mod bundle;
 pub mod clock;
 pub mod controller;
 pub mod http;
+pub mod images;
 pub mod limits;
 pub mod net;
 pub mod policy;

@@ -3,17 +3,21 @@
  * name save their `remote` keys; `TabletRuntime` applies the saved setting to the server. While the
  * server runs the card lists the name address first, then one number address per network, the
  * number of tablets connected and a QR code of the chosen address. It is part of Settings, which
- * only the host window shows: nothing here is ever sent to the audience or a tablet.
+ * only the host window shows: nothing here is sent to the audience or a tablet, except the QR code
+ * with its address when "Show on screen" is pressed (S29-qr): sent through the normal Send as an
+ * `image`, so Stop, Black and the next Send take it off like any live content.
  */
 import { useState } from "react";
 import { useHostBridge } from "../../../app/shell/bridge-context";
 import { useConfigState, useConfigStore } from "../../../config/react";
+import { usePresenting } from "../../../presenting/PresentingProvider";
 import { systemScheduler, type Scheduler } from "../../../displays/scheduler";
 import { fillMessage } from "../../../slides/strings";
 import { EditableField } from "../resources/EditableField";
 import { addressList, statusMessage } from "./addresses";
 import { TABLETS_CARD } from "./limits";
 import { QrCode } from "./QrCode";
+import { qrScreenPng } from "./qrImage";
 import { parseName, parsePort } from "./rules";
 import { useRemoteStatus } from "./status";
 import { TABLETS_CARD_STRINGS as S } from "./strings";
@@ -25,6 +29,8 @@ export function TabletsCard({ scheduler = systemScheduler }: { scheduler?: Sched
   const { config, readOnly } = useConfigState();
   const status = useRemoteStatus(bridge, { scheduler, ms: TABLETS_CARD.refreshMs });
   const [picked, setPicked] = useState<string | null>(null);
+  const { send } = usePresenting();
+  const [sendProblem, setSendProblem] = useState<string | null>(null);
 
   const remote = config.remote;
   const list = addressList(status);
@@ -142,6 +148,19 @@ export function TabletsCard({ scheduler = systemScheduler }: { scheduler?: Sched
             <figure className="tablets-card__code">
               <QrCode text={shown.url} />
               <figcaption>{S.qrCaption}</figcaption>
+              <button
+                type="button"
+                className="button tablets-card__show"
+                data-qr-show
+                onClick={() => setSendProblem(send({ kind: "image", payload: { png: qrScreenPng(shown.url) }, title: S.shownTitle }))}
+              >
+                {S.showOnScreen}
+              </button>
+              {sendProblem && (
+                <p role="alert" className="field-error" data-qr-show-problem>
+                  {sendProblem}
+                </p>
+              )}
             </figure>
           )}
         </div>

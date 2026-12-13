@@ -4,10 +4,12 @@
 //! audience window's inner size at each publish. The server never starts by itself: only
 //! `remote_apply` from the host window starts it.
 
+use presenter_core::cache::Cache;
 use presenter_core::remote::announce::MdnsAnnouncer;
 use presenter_core::remote::bundle::{BundleFile, BundleSource};
 use presenter_core::remote::clock::SystemClock;
 use presenter_core::remote::controller::{ControllerParts, Publisher, RemoteController};
+use presenter_core::remote::images::{CachedFetcher, ImageFetcher};
 use presenter_core::remote::net::SystemAddresses;
 use presenter_core::remote::view::{stage_from_physical, Published, Stage};
 use presenter_core::windows::{AUDIENCE_LABEL, HOST_LABEL};
@@ -61,10 +63,21 @@ fn host_only<R: Runtime>(webview: &Webview<R>) -> Result<(), String> {
     }
 }
 
+/// How the laptop fetches a slide image from the web for tablets (S29-slides): its offline cache
+/// first (the same folder as `cache.rs`, US-043), else the same image fetch "Prepare for offline"
+/// uses, and what it fetched is saved there. Runs only while tablet displays are on, on the
+/// server's own fetch threads, for addresses the host published.
+pub fn image_fetcher(cache_dir: std::path::PathBuf) -> Arc<dyn ImageFetcher> {
+    Arc::new(CachedFetcher {
+        cache: Cache::new(cache_dir),
+        network: |url: &str| crate::cache::fetch_image(url, crate::fetch::FETCH_TIMEOUT, true).map(|f| (f.content_type, f.bytes)),
+    })
+}
+
 /// Create the (stopped) controller. Called once from `build_app`'s setup.
 pub fn register<R: Runtime>(app: &tauri::App<R>) {
     let handle = app.handle().clone();
-    let controller = RemoteController::new(ControllerParts {
+    let mut controller = RemoteController::new(ControllerParts {
         bundle: Arc::new(TauriBundle::new(app.handle().clone())),
         clock: Arc::new(SystemClock::new()),
         addresses: Arc::new(SystemAddresses),
@@ -75,6 +88,9 @@ pub fn register<R: Runtime>(app: &tauri::App<R>) {
             let _ = handle.emit_to(HOST_LABEL, REMOTE_STATUS_EVENT, status.to_json());
         }),
     });
+    if let Ok(data) = app.path().app_data_dir() {
+        controller.set_image_fetcher(image_fetcher(data.join(crate::cache::CACHE_DIR)));
+    }
     app.manage(RemoteState { publisher: controller.publisher(), controller: Mutex::new(controller) });
 }
 
@@ -90,10 +106,31 @@ fn stage_of<R: Runtime>(window: Option<tauri::WebviewWindow<R>>) -> Option<Stage
 }
 
 /// Hand a published presenting state to the tablet server (called by `presenting_publish`). Takes
-/// one short lock and returns; the server turns it into events on its own thread.
-pub fn published<R: Runtime>(app: &AppHandle<R>, state: &Value) {
+/// the state over (never copies it), takes one short lock and returns; the server turns it into
+/// events on its own thread. With tablet displays off nothing else happens: the state is only kept
+/// for when they are turned on, and the audience window is not looked up (S29-freeze).
+pub fn published<R: Runtime>(app: &AppHandle<R>, state: impl IntoState) {
     if let Some(remote) = app.try_state::<RemoteState>() {
-        remote.publisher.publish(Published { state: Some(state.clone()), stage: audience_stage(app) });
+        let stage = if remote.publisher.running() { audience_stage(app) } else { None };
+        remote.publisher.publish(Published { state: Some(state.into_state()), stage });
+    }
+}
+
+/// A state the hook can take: an owned one is taken over as it is (the app's publish command); a
+/// borrowed one is copied (kept so callers that hold a reference, such as tests, still work).
+pub trait IntoState {
+    fn into_state(self) -> Value;
+}
+
+impl IntoState for Value {
+    fn into_state(self) -> Value {
+        self
+    }
+}
+
+impl IntoState for &Value {
+    fn into_state(self) -> Value {
+        self.clone()
     }
 }
 
@@ -103,6 +140,10 @@ pub fn published<R: Runtime>(app: &AppHandle<R>, state: &Value) {
 pub async fn remote_apply<R: Runtime>(webview: Webview<R>, state: State<'_, RemoteState>, enabled: bool, port: u32, name: String) -> Result<Value, String> {
     host_only(&webview)?;
     let mut controller = state.controller.lock().map_err(|e| format!("REMOTE-START: {e}"))?;
+    if enabled {
+        // The hook skips the audience window's size while off; the kept state gets it now.
+        state.publisher.set_stage_if_stopped(audience_stage(webview.app_handle()));
+    }
     controller.apply(enabled, port, &name).map(|s| s.to_json())
 }
 
@@ -238,6 +279,80 @@ mod tests {
         assert_eq!(events[0]["view"], json!({"n": 1}));
         assert_eq!(events[0]["build"], json!(app.package_info().version.to_string()));
         off(&app, port);
+    }
+
+    // S29-freeze: with tablet displays off the publish hook copies nothing, looks nothing up and
+    // starts nothing: its time does not grow with the state's size (a measured ceiling, a third of
+    // one copy of the state on this machine). The state handed over while off is still the first
+    // event once tablet displays are turned on.
+    #[test]
+    fn s29_freeze_with_tablet_displays_off_the_publish_hook_does_no_tablet_work() {
+        let app = started_app();
+        let big = (0..4).map(|i| format!("data:image/png;base64,{}", ["QUJD", "REVG", "R0hJ", "SktM"][i].repeat(2 << 20))).collect::<Vec<_>>();
+        let state = |page: usize| json!({"audience": "live", "live": {"kind": "pdf", "payload": {"slot": "remind", "pageCount": 4, "page": page, "pages": big}, "title": "P"}, "keyboard": "on", "idleScreen": "revamp"});
+        let copy = {
+            let s = state(1);
+            let t = Instant::now();
+            let c = s.clone();
+            let d = t.elapsed();
+            drop(c);
+            d
+        };
+        let mut took = Vec::new();
+        for page in 1..=4 {
+            let owned = state(page);
+            let t = Instant::now();
+            published(app.handle(), owned);
+            took.push(t.elapsed());
+        }
+        took.sort();
+        assert!(took[took.len() / 2] < copy / 3, "publish hook with tablets off took {took:?}; one copy of the state takes {copy:?}");
+        assert_eq!(invoke(&app, HOST_LABEL, "remote_status", json!({})).unwrap()["running"], json!(false), "nothing started");
+        let port = free_port();
+        invoke(&app, HOST_LABEL, "remote_apply", json!({"enabled": true, "port": port, "name": "revamp"})).unwrap();
+        let first = stream_events(port, 1);
+        assert_eq!(first[0]["view"]["live"]["payload"]["page"], json!(4), "the last state published while off");
+        off(&app, port);
+    }
+
+    // S29-slides: the app's tablet server fetches a slide image from the web through the image
+    // fetch of the offline cache, saves it in that cache, and serves it at /asset/<id>.
+    #[test]
+    fn s29_slides_the_app_serves_a_web_slide_image_to_tablets_and_saves_it_in_the_offline_cache() {
+        let image: Vec<u8> = (0..=255u8).rev().collect();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let body = image.clone();
+        std::thread::spawn(move || {
+            for s in listener.incoming() {
+                let Ok(mut s) = s else { continue };
+                let mut buf = [0u8; 4096];
+                let _ = s.read(&mut buf);
+                let _ = s.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).as_bytes());
+                let _ = s.write_all(&body);
+            }
+        });
+        let app = started_app();
+        let url = format!("http://{addr}/s29/slide.jpg?format=1500w");
+        let port = free_port();
+        invoke(&app, HOST_LABEL, "remote_apply", json!({"enabled": true, "port": port, "name": "revamp"})).unwrap();
+        published(app.handle(), json!({"audience": "live", "live": {"kind": "slides", "payload": {"images": [url], "index": 0}, "title": "S"}, "keyboard": "on", "idleScreen": "revamp"}));
+        let events = stream_events(port, 1);
+        let path = events[0]["view"]["live"]["payload"]["images"][0].as_str().unwrap().to_string();
+        assert_eq!(path, format!("/asset/{}", presenter_core::cache::sha256_hex(url.as_bytes())));
+        let mut s = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+        s.write_all(format!("GET {path} HTTP/1.1\r\n\r\n").as_bytes()).unwrap();
+        let mut raw = Vec::new();
+        s.read_to_end(&mut raw).unwrap();
+        let end = raw.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let head = String::from_utf8_lossy(&raw[..end]).to_string();
+        assert!(head.starts_with("HTTP/1.1 200"), "{head}");
+        assert!(head.contains("Content-Type: image/jpeg"), "{head}");
+        assert_eq!(&raw[end + 4..], &image[..]);
+        let cache = app.state::<Cache>();
+        assert_eq!(cache.get_image(&url).unwrap().map(|i| i.bytes), Some(image), "saved in the offline cache");
+        off(&app, port);
+        let _ = std::fs::remove_file(cache.dir().join(presenter_core::cache::image_file_name(&url)));
     }
 
     // US-050-AC3

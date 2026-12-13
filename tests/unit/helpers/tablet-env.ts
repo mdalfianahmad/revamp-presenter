@@ -6,7 +6,13 @@ import { FakeSource, ManualTimers } from "./tablet-fakes";
 
 export const RETRY = 2000;
 
-export function makeTablet(screen = { width: 1280, height: 800 }) {
+/**
+ * `manualDefer`: the page's deferred draws wait in `deferred` until a test runs them (S29: the
+ * page draws only the newest of the events that arrived since it last drew). Without it a deferred
+ * draw runs at once, as every US-052 test expects.
+ */
+export function makeTablet(screen = { width: 1280, height: 800 }, { manualDefer = false } = {}) {
+  const deferred: (() => void)[] = [];
   FakeSource.reset();
   const timers = new ManualTimers();
   const store = new Map<string, string>();
@@ -31,10 +37,15 @@ export function makeTablet(screen = { width: 1280, height: 800 }) {
       loaded.push(url);
       return { release: () => void released.push(url) };
     },
+    defer: (fn) => (manualDefer ? void deferred.push(fn) : fn()),
   };
   const bridge = createRemoteBridge({ streamPath: "/stream", retryMs: RETRY, openStream: (p) => new FakeSource(p), timers });
   return {
-    env, bridge, timers, store, reload, requestFullscreen, loaded, released,
+    env, bridge, timers, store, reload, requestFullscreen, loaded, released, deferred,
+    /** Run the deferred draws queued so far (as the browser does once the arrived events are taken in). */
+    runDeferred() {
+      for (const fn of deferred.splice(0)) fn();
+    },
     resize(width: number, height: number) {
       state.screen = { width, height };
       resizeListeners.forEach((l) => l());

@@ -6,8 +6,10 @@ use std::time::Duration;
 /// Streams open at once; the next one is answered 503 (US-051-AC9).
 pub const MAX_STREAMS: usize = 16;
 
-/// A keep-alive line after this long with nothing to send (US-051-AC8).
-pub const KEEPALIVE_AFTER: Duration = Duration::from_secs(15);
+/// A keep-alive line after this long with nothing to send, so again about every second while a
+/// stream is open (US-051-AC8, amended 13 December 2026, Alfian: was 15 s). The small, steady
+/// traffic keeps a tablet's Wi-Fi from going into power save between page turns (S29-freeze).
+pub const KEEPALIVE_AFTER: Duration = Duration::from_secs(1);
 
 /// A stream client that accepts no data for this long is dropped (US-051-AC8).
 pub const STALLED_CLIENT_DROP: Duration = Duration::from_secs(10);
@@ -41,3 +43,11 @@ pub const LINGER_TIME: Duration = Duration::from_millis(500);
 
 /// A write to a page or image client that makes no progress for this long ends that connection.
 pub const RESPONSE_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// How many slide images from the web the laptop fetches at once for tablets (S29-slides).
+pub const IMAGE_FETCH_WORKERS: usize = 4;
+
+/// How long a tablet's request for a slide image from the web waits for the laptop's fetch of it
+/// to end before it is answered 404 (the tablet then shows the slide's placeholder, as the audience
+/// window does for an image that fails). Longer than the app's own fetch time limit (15 s).
+pub const ASSET_FETCH_WAIT: Duration = Duration::from_secs(20);
