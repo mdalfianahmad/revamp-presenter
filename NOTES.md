@@ -1227,3 +1227,13 @@ S28 fix (recovery on PR #36, gate item 11, under ruling L, 13 December 2026):
 - `src/host/preview/StatusDot.tsx`: kept as the minimal ruling L (i) edit for US-054-AC2 (reads `tabletsOnly` from `usePresenting()`, string `PRESENTING_STRINGS.status.tabletsOnly`). Moving the choice into `src/presenting` with StatusDot identical to main is not possible: on main StatusDot picks `S.none` itself from `screenAvailable`, so any "Tablets only" text needs a change there. No US-028/US-032 test changed.
 - Merged origin/main (NOTES.md conflict only: kept every S28 line and the Orchestrator · L line).
 - Gate run: lint 0, typecheck 0, Vitest 105 files / 1173 passed, Playwright (build + build:contract) 480 passed / 2 skipped, `xvfb-run -a cargo test --workspace` 174 passed, `cargo check` 0, data checksums OK. (A first `cargo test` without `xvfb-run` failed only US-039-AC4, which needs a display by design; rerun as CI runs it.)
+
+## Accepted review findings, session 28 (orchestrator, 13 December 2026)
+#36: gate 15/16 (item 11), run stopped, ruling L approved by Alfian, recovery 16/16, CI 49073450376 green, review MERGE.
+- S28 · PR #36 · `tests/browser/us-054-tablets.spec.ts:26` (US-054-AC4): the host's page list is stood in for by the audience page at the reference size; the host side is proved separately (`tests/unit/us-054-tablets-only.test.tsx:200`). No single test compares the host's list with the tablet page.
+- S28 · PR #36 · `src/platform/memory.ts:264-267` still repeats the port and name rules; now two TypeScript copies with `src/settings/cards/tablets/rules.ts`. Follow-up: make memory.ts import rules.ts.
+- S28 · PR #36 · DEFECT: `src/quran/QuranView.tsx:200`: in tablets-only mode a juz Send does not save `quran.lastJuz`. Needs a fix session.
+- S28 · PR #36 · `tests/unit/s23-sunnah-check-host.test.ts:12`: the import line changed too (needed to read `CONFIG_VERSION` from its owner); named in the PR; within ruling L(ii).
+- S28 · PR #36 · `src/settings/cards/tablets/TabletsCard.tsx:138`: "1 tablet connected" for one (PRD writes "N tablets connected"); the `=== 1` plural check is an inline literal.
+- S28 · PR #36 · Test hygiene: `tests/browser/us-057-qr.spec.ts:51` hardcodes `127.0.0.1:4173` (not `APP_ORIGIN`); `tests/contract/us-057-qrcode.spec.ts:24` attaches its request listener after `goto` (the `blocked` fixture still covers external requests).
+- S28 · PR #36 · PR body keeps the superseded 15/16 report above the 16/16 follow-up.
