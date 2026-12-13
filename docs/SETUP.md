@@ -100,6 +100,7 @@ If the session ends early (a usage limit, a timeout): start a new session the sa
 4. **Install on Windows.** Download the installer from the GitHub Actions run linked in `BUILD-POINT.md`. Windows shows a blue "Windows protected your PC" box because the installer is unsigned. Click **More info**, then **Run anyway**. Then do the Windows rows of `docs/MANUAL-CHECKS.md`.
 5. **Give me the results in one batch.** Everything that failed becomes one punch list, grouped into two or three fix sessions (`docs/LANDING.md`).
 6. **Before the first real release:** create the updater key, following `docs/RELEASE.md`. Until you do, the app runs normally but cannot update itself.
+7. **Tablet displays:** volunteers set up the tablets at a venue with `docs/TABLETS.md`.
 
 ## Things that take longest: start them early
 
