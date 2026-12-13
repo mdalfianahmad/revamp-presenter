@@ -139,10 +139,16 @@ impl IntoState for &Value {
 #[tauri::command]
 pub async fn remote_apply<R: Runtime>(webview: Webview<R>, state: State<'_, RemoteState>, enabled: bool, port: u32, name: String) -> Result<Value, String> {
     host_only(&webview)?;
+    // Read before the lock (S30): off the main thread a window getter waits for the main thread,
+    // which may itself be waiting for `controller` in `remote_status`.
+    let stage = if enabled { audience_stage(webview.app_handle()) } else { None };
+    // Never call a window getter, `run_on_main_thread`, or anything else that waits for the main
+    // thread while holding `controller` (or the publisher's lock): `remote_status` takes
+    // `controller` on the main thread, so that wait never ends and the app hangs (S30).
     let mut controller = state.controller.lock().map_err(|e| format!("REMOTE-START: {e}"))?;
     if enabled {
         // The hook skips the audience window's size while off; the kept state gets it now.
-        state.publisher.set_stage_if_stopped(audience_stage(webview.app_handle()));
+        state.publisher.set_stage_if_stopped(stage);
     }
     controller.apply(enabled, port, &name).map(|s| s.to_json())
 }
