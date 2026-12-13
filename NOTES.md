@@ -1285,3 +1285,14 @@ Session log (S29, 13 December 2026):
 - No new dependency. New browser API use (canvas 2D to PNG) has its contract `tests/contract/s29-qr-screen.spec.ts` and a row in `docs/TARGETS.md`.
 - Gate run: lint 0, typecheck 0, Vitest 107 files (107 on disk) / 1179 passed, build and build:contract 0, fixture rebuilt, Playwright 68 spec files, 496 passed / 4 skipped (two S29 measurement runs, opt-in, and the two existing skips), `xvfb-run -a cargo test --workspace` 186 passed / 0 failed / 1 ignored (the measurement harness), `cargo check --workspace --all-targets` 0, coverage 321/346 (the 25 uncovered are the `[manual]` and OS-dialog criteria, as on main), `sha256sum -c data/SHA256SUMS` all OK. `cargo fmt --check` differs on main too (not a CI gate); not run over the tree.
 - Not closed: the freeze cause on the owner's Wi-Fi cannot be reproduced here (no network shaping); real-tablet checks in `docs/MANUAL-CHECKS.md` "From session 29". PRD 8.9's known-limitation sentence on online slides is stale (outside the area). Quran events stay 211 KB (next lever if needed). Older S28 open items (QuranView `lastJuz`, `memory.ts` rule copy) untouched.
+
+## Accepted review findings, session 29 (orchestrator, 13 December 2026)
+#37: gate 16/16, CI 49108082850 green, review MERGE.
+- S29 · PR #37 · `tests/browser/s29-slides.spec.ts:97`: the re-show after the image host is closed likely passes from the tablet browser's own cache (`immutable`); the laptop cache is proven by `s29_slides.rs:255` and `src-tauri/src/remote.rs:321`.
+- S29 · PR #37 · `src-tauri/core/src/remote/server.rs:126-130`: `broadcast` runs before `web_images.want`; a tablet asking in that microsecond gap gets 404. Swap the order in a later session.
+- S29 · PR #37 · Web image id is the SHA-256 of its address, served `immutable`: if revamp.sg replaces an image at the same address, tablets may keep the old picture (as amended US-051-AC3 defines).
+- S29 · PR #37 · QR: no single test decodes the PNG taken from the published state itself (browser test decodes the live preview; unit test uses a mocked PNG). Together they cover it.
+- S29 · PR #37 · Coalescing proven in jsdom with a manual defer only; no browser-level evidence against React's own batching.
+- S29 · PR #37 · `images.rs` `get` uses `Instant::now()` for the 20 s asset-wait deadline (recorded S29 decision).
+- S29 · PR #37 · PRD 8.9 still says online slides do not reach tablets (outside the session's editable area). Needs a dated amendment.
+- S29 · PR #37 · PR footer is not the required attribution line; the coverage parser now also matches IDs in the amendments paragraph (total unchanged).
