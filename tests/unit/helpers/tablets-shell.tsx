@@ -3,6 +3,7 @@
 // `clearInterval` are faked, so the card's status refresh can be moved by whole seconds.
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { expect, vi } from "vitest";
+import jsQR from "jsqr";
 import { ShellApp } from "../../../src/app/shell/ShellApp";
 import type { AppConfig } from "../../../src/config/schema";
 import type { ConfigStore } from "../../../src/config/store";
@@ -95,4 +96,31 @@ export async function advance(ms: number) {
     vi.advanceTimersByTime(ms);
   });
   await settle();
+}
+
+/**
+ * Read the QR code the card draws: the modules of its SVG path (unit squares `M<x> <y>h1v1h-1z`)
+ * are painted at 4 pixels a module on white and decoded with `jsqr`. Null when nothing decodes.
+ */
+export function decodeDrawnQr(): string | null {
+  const svg = card().querySelector("svg[data-qr]");
+  if (!svg) return null;
+  const [, , w, h] = svg.getAttribute("viewBox")!.split(" ").map(Number);
+  const d = svg.querySelector("path")!.getAttribute("d")!;
+  const px = 4;
+  const width = w * px;
+  const height = h * px;
+  const data = new Uint8ClampedArray(width * height * 4).fill(255);
+  for (const m of d.matchAll(/M(\d+) (\d+)h1v1h-1z/g)) {
+    const [x, y] = [Number(m[1]), Number(m[2])];
+    for (let j = 0; j < px; j++) {
+      for (let i = 0; i < px; i++) {
+        const k = ((y * px + j) * width + x * px + i) * 4;
+        data[k] = data[k + 1] = data[k + 2] = 0;
+      }
+    }
+  }
+  // Every module of the path was a unit square: nothing else is drawn in the path.
+  expect(d.replace(/M\d+ \d+h1v1h-1z/g, "")).toBe("");
+  return jsQR(data, width, height)?.data ?? null;
 }

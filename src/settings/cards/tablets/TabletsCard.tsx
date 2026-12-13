@@ -5,6 +5,7 @@
  * number of tablets connected and a QR code of the chosen address. It is part of Settings, which
  * only the host window shows: nothing here is ever sent to the audience or a tablet.
  */
+import { useState } from "react";
 import { useHostBridge } from "../../../app/shell/bridge-context";
 import { useConfigState, useConfigStore } from "../../../config/react";
 import { systemScheduler, type Scheduler } from "../../../displays/scheduler";
@@ -12,6 +13,7 @@ import { fillMessage } from "../../../slides/strings";
 import { EditableField } from "../resources/EditableField";
 import { addressList, statusMessage } from "./addresses";
 import { TABLETS_CARD } from "./limits";
+import { QrCode } from "./QrCode";
 import { parseName, parsePort } from "./rules";
 import { useRemoteStatus } from "./status";
 import { TABLETS_CARD_STRINGS as S } from "./strings";
@@ -22,9 +24,11 @@ export function TabletsCard({ scheduler = systemScheduler }: { scheduler?: Sched
   const store = useConfigStore();
   const { config, readOnly } = useConfigState();
   const status = useRemoteStatus(bridge, { scheduler, ms: TABLETS_CARD.refreshMs });
+  const [picked, setPicked] = useState<string | null>(null);
 
   const remote = config.remote;
   const list = addressList(status);
+  const shown = list.find((a) => a.url === picked) ?? list[0] ?? null;
   const problem = statusMessage(status);
   const running = status?.running === true;
 
@@ -94,23 +98,52 @@ export function TabletsCard({ scheduler = systemScheduler }: { scheduler?: Sched
           <div className="tablets-card__list">
             <span className="display-card__label">{S.addresses}</span>
             <ul className="tablets-card__addresses">
-              {list.map((a) => (
-                <li key={a.url} data-address={a.url} data-address-kind={a.kind} className="tablets-card__address">
-                  <span className="tablets-card__url" data-address-url data-selectable="">
-                    {a.url}
-                  </span>
-                  {a.kind === "name" && (
-                    <span className="tablets-card__tag" data-address-save>
-                      {S.saveThisOne}
+              {list.map((a) => {
+                const on = a.url === shown?.url;
+                return (
+                  <li
+                    key={a.url}
+                    data-address={a.url}
+                    data-address-kind={a.kind}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={on}
+                    className={`tablets-card__address${on ? " tablets-card__address--on" : ""}`}
+                    onClick={() => setPicked(a.url)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setPicked(a.url);
+                      }
+                    }}
+                  >
+                    <span className="tablets-card__url" data-address-url data-selectable="">
+                      {a.url}
                     </span>
-                  )}
-                </li>
-              ))}
+                    {a.kind === "name" && (
+                      <span className="tablets-card__tag" data-address-save>
+                        {S.saveThisOne}
+                      </span>
+                    )}
+                    {on && (
+                      <span className="tablets-card__tag tablets-card__tag--shown" data-address-shown>
+                        {S.shownInCode}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
             <span className="tablets-card__clients" data-remote-clients>
               {status!.clients === 1 ? S.connected.one : fillMessage(S.connected.other, { n: status!.clients })}
             </span>
           </div>
+          {shown && (
+            <figure className="tablets-card__code">
+              <QrCode text={shown.url} />
+              <figcaption>{S.qrCaption}</figcaption>
+            </figure>
+          )}
         </div>
       )}
     </div>
