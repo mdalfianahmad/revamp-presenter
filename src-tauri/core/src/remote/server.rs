@@ -12,7 +12,7 @@ use super::clock::Clock;
 use super::http::{method_allowed, parse_request_line, read_head, route, Route};
 use super::limits::{KEEPALIVE_AFTER, LINGER_BYTES, LINGER_TIME, MAX_STREAMS, POLL, RESPONSE_WRITE_TIMEOUT, STALLED_CLIENT_DROP, STOP_WAIT, TABLET_RETRY};
 use super::policy::{ASSET_CACHE_CONTROL, NOSNIFF, TABLET_PAGE_CSP};
-use super::view::{remote_view, Asset, Published};
+use super::view::{remote_view, remote_view_after, Asset, Published};
 use std::collections::HashMap;
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
@@ -66,7 +66,7 @@ struct Shared {
 pub struct RemoteServer {
     shared: Arc<Shared>,
     port: u16,
-    publish: mpsc::Sender<Published>,
+    publish: mpsc::Sender<Arc<Published>>,
     accept: Option<JoinHandle<()>>,
     worker: Option<JoinHandle<()>>,
 }
@@ -89,22 +89,25 @@ impl RemoteServer {
             stop: AtomicBool::new(false),
             clock,
             bundle,
-            current: Mutex::new(Current { event: event_text(&view.json), assets: view.assets }),
+            current: Mutex::new(Current { event: event_text(&view.json), assets: view.assets.clone() }),
             clients: Mutex::new(Vec::new()),
             next_id: AtomicU64::new(0),
             connections: AtomicUsize::new(0),
             on_clients,
         });
-        let (publish, published) = mpsc::channel::<Published>();
+        let (publish, published) = mpsc::channel::<Arc<Published>>();
         let worker_shared = shared.clone();
         let build = config.build;
         let worker = std::thread::Builder::new()
             .name("remote-publish".into())
             .spawn(move || {
+                // The previous state and its view: images it already decoded are reused (S29-freeze).
+                let mut prev: (Arc<Published>, super::view::RemoteView) = (Arc::new(initial), view);
                 // Ends when every sender is gone (the server stopped).
                 while let Ok(p) = published.recv() {
-                    let view = remote_view(&p, &build);
-                    worker_shared.broadcast(event_text(&view.json), view.assets);
+                    let view = remote_view_after(&p, &build, Some((prev.0.as_ref(), &prev.1)));
+                    worker_shared.broadcast(event_text(&view.json), view.assets.clone());
+                    prev = (p, view);
                 }
             })
             .map_err(StartError::Start)?;
@@ -123,11 +126,11 @@ impl RemoteServer {
 
     /// Hand a published state to the server. Never waits for a client.
     pub fn publish(&self, published: Published) {
-        let _ = self.publish.send(published);
+        let _ = self.publish.send(Arc::new(published));
     }
 
-    /// A sender that hands published states to this server (see `publish`).
-    pub fn publisher(&self) -> mpsc::Sender<Published> {
+    /// A sender that hands published states to this server (see `publish`), shared, not copied.
+    pub fn publisher(&self) -> mpsc::Sender<Arc<Published>> {
         self.publish.clone()
     }
 

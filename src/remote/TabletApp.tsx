@@ -21,6 +21,7 @@ import { fit, resolveStage } from "./fit";
 import { REMOTE_PAGE } from "./limits";
 import { createMark } from "./mark";
 import { createPreloader, neighbourImages } from "./preload";
+import { createLatest } from "./coalesce";
 import { createBuildGuard } from "./reload";
 import { parseTabletView } from "./view";
 import "./remote.css";
@@ -63,7 +64,7 @@ export function TabletApp({ bridge, env }: TabletAppProps) {
   useEffect(() => {
     let active = true;
     const stops: (() => void)[] = [];
-    const onEvent = (event: RemoteEvent) => {
+    const draw = (event: RemoteEvent) => {
       guard.seen(event.build);
       if (event.view === null) {
         setPicture(null);
@@ -73,6 +74,10 @@ export function TabletApp({ bridge, env }: TabletAppProps) {
       // Not a view of the five kinds, idle or black: the last picture stays.
       if (view) setPicture({ view, stage: resolveStage(event.stage) });
     };
+    // Only the newest of the events that arrived since the last draw is drawn (S29-freeze).
+    const latest = createLatest(env.defer, draw);
+    stops.push(latest.stop);
+    const onEvent = (event: RemoteEvent) => latest.push(event);
     void Promise.all([bridge.onRemote(onEvent), bridge.onConnection(mark.connection)]).then((unsubscribers) => {
       if (!active) {
         unsubscribers.forEach((u) => u());
@@ -86,7 +91,7 @@ export function TabletApp({ bridge, env }: TabletAppProps) {
       stops.forEach((s) => s());
       bridge.close();
     };
-  }, [bridge, guard, mark]);
+  }, [bridge, guard, mark, env]);
 
   useEffect(
     () => () => {

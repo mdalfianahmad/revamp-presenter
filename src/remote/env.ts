@@ -22,6 +22,11 @@ export interface TabletEnv {
   requestFullscreen(): void;
   /** Start fetching an image so a later page turn does not wait for it. */
   loadImage(url: string): { release(): void };
+  /**
+   * Run `fn` once the stream events that have arrived are taken in (a task after them), so the page
+   * draws only the newest of them (S29-freeze, `coalesce.ts`).
+   */
+  defer(fn: () => void): void;
 }
 
 type FullscreenElement = HTMLElement & { webkitRequestFullscreen?: () => void };
@@ -72,5 +77,6 @@ export function browserEnv(): TabletEnv {
       img.src = url;
       return { release: () => void (img.onload = null) };
     },
+    defer: (fn) => void browserTimers.set(fn, 0),
   };
 }

@@ -1237,3 +1237,30 @@ S28 fix (recovery on PR #36, gate item 11, under ruling L, 13 December 2026):
 - S28 · PR #36 · `src/settings/cards/tablets/TabletsCard.tsx:138`: "1 tablet connected" for one (PRD writes "N tablets connected"); the `=== 1` plural check is an inline literal.
 - S28 · PR #36 · Test hygiene: `tests/browser/us-057-qr.spec.ts:51` hardcodes `127.0.0.1:4173` (not `APP_ORIGIN`); `tests/contract/us-057-qrcode.spec.ts:24` attaches its request listener after `goto` (the `blocked` fixture still covers external requests).
 - S28 · PR #36 · PR body keeps the superseded 15/16 report above the 16/16 follow-up.
+
+### S29: Tablet displays fix session (owner testing, 13 December 2026): freezes, online slides on tablets, QR on the audience screen
+
+Branch `session/29-tablet-fixes`, base 9bf1c85 = origin/main at start (`git merge-base` equal). `sha256sum -c data/SHA256SUMS` all OK at start.
+
+Plan (Alfian approved "run it"; one commit per part, each starting "S29"):
+- A. Freezes. Measure first with a harness against the real server (`src-tauri/core/src/remote/measure.rs`, `#[ignore]`, release build; realistic sequence: slides with big data URLs, a 20-page PDF, Quran pages): per publish, time of the publish call, publish to bytes written per client, and in Chromium on the real tablet page publish to event and to DOM. Then: heartbeat about every second (limits module, injectable clock; US-051-AC8 amended in place), the tablet page draws only the newest of several pending states (coalesce, never older after newer), and lighter per-publish work only where the numbers show it (each distinct image decoded and hashed once; no tablet work with tablets off).
+- B. Online slides on tablets: slide image URLs (http/https) in a `slides` view become `/asset/<id>`; the laptop fetches each once (saved copy first, then the network, stored in the offline cache) in the background after the publish, never because a tablet asked; the page CSP is unchanged. US-051-AC3 amended in place (dated) for the extension.
+- C. "Show on screen" in the Tablet displays card: the QR code of the chosen address with the address under it, drawn into a PNG and sent as an existing `image` payload through the normal Send; Stop, Black and the next Send take it off. US-057-AC3 ("never shown on the audience display or a tablet") amended in place for the button.
+
+Part A measurements (S29-freeze, 13 December 2026, this sandbox: Linux x86_64, 4 CPUs). Rust harness `src-tauri/core/src/remote/tests/s29_measure.rs` (release, real server on 127.0.0.1, system clock, 3 stream clients, publishes 300 ms apart through the app's `Publisher`; slides = 12 cached images of 600 KB, PDF = 20 pages of 300 KB, Quran = 250 verses of a juz). Browser harness `tests/browser/s29-freeze-measure.spec.ts` (`S29_MEASURE=1`, Chromium, the real tablet page from the per-worker fixture server, a debug build).
+
+| What | Before (main 9bf1c85) | After (S29) |
+|---|---|---|
+| Publish call, tablets off (app hook: one deep copy of the state) | p50 1.16 ms, p95 3.72 ms, max 4.39 ms | 0.03 / 0.18 / 0.32 ms (state handed over, no copy, no window lookup) |
+| Publish call, tablets on, slides (hook copy + publisher copy) | p50 8.88 ms, p95 9.40 ms | 0.03 / 0.03 / 0.10 ms |
+| Publish call, tablets on, PDF | p50 7.23 ms, p95 7.76 ms | 0.03 / 0.04 / 0.04 ms |
+| Publish to whole event at each client, slides | p50 26.3 ms, p95 27.5 ms, max 27.5 ms | p50 1.55 ms; p95/max 29 ms = the first publish of the deck only (each image decoded once) |
+| Publish to event, PDF page turns | p50 21.8 ms, p95 27.0 ms, max 29.8 ms | p50 1.40 ms, p95 1.59 ms, max 15.2 ms (first publish) |
+| Publish to event, Quran pages | p50 1.28 ms, p95 1.58 ms | p50 1.07 ms, p95 1.27 ms |
+| Publish to event, PDF burst (50 ms apart) | p50 21.4 ms, p95 30.7 ms | p50 1.24 ms, p95 1.44 ms |
+| Event size | image states 1.7 KB; Quran 211.6 KB (the whole verse list on every page turn) | unchanged |
+| Browser: publish to event / to DOM, slides | p50 7.7 / 8.7 ms, max 17.8 / 320 ms (first image load) | p50 3.0 / 4.1 ms, max 3.6 / 308 ms (first image load) |
+| Browser: PDF 20 pages | p50 11.1 / 11.5 ms, p95 16.7 / 17.2 ms | p50 3.5 / 4.1 ms, p95 5.2 / 5.9 ms |
+| Browser: Quran pages | p50 2.7 / 3.5 ms, max 3.8 / 96 ms | p50 2.0 / 2.7 ms, max 3.2 / 4.4 ms |
+
+Reading: nothing on loopback comes near half a second. The work that scaled with the state was (1) every publish decoding and hashing every image of the state again on the server's publish thread (about 20 to 30 ms per publish for a 7 to 10 MB state here; more on a slower laptop and in a debug build), and (2) one or two deep copies of the whole state on the host's main thread in the publish command, even with tablets off (`presenting_publish` is a synchronous command). Both are fixed. No lock contention was seen (the publish thread holds the view lock only to swap it). Nagle is already off (`set_nodelay`). The tablet page applied every event in order; it now draws only the newest pending one. Event size: Quran events are 211 KB; on loopback that costs 1 ms, and its cost on Wi-Fi cannot be measured here (no network shaping in this sandbox: `tc netem` is not in its kernel), so the stream is not compressed (see the S29 decision line). The likely cause of the owner's freezes, a tablet's Wi-Fi power save holding packets between page turns, needs a real tablet: steps in `docs/MANUAL-CHECKS.md` ("From session 29").

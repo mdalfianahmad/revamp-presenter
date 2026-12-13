@@ -6,8 +6,10 @@ use std::time::Duration;
 /// Streams open at once; the next one is answered 503 (US-051-AC9).
 pub const MAX_STREAMS: usize = 16;
 
-/// A keep-alive line after this long with nothing to send (US-051-AC8).
-pub const KEEPALIVE_AFTER: Duration = Duration::from_secs(15);
+/// A keep-alive line after this long with nothing to send, so again about every second while a
+/// stream is open (US-051-AC8, amended 13 December 2026, Alfian: was 15 s). The small, steady
+/// traffic keeps a tablet's Wi-Fi from going into power save between page turns (S29-freeze).
+pub const KEEPALIVE_AFTER: Duration = Duration::from_secs(1);
 
 /// A stream client that accepts no data for this long is dropped (US-051-AC8).
 pub const STALLED_CLIENT_DROP: Duration = Duration::from_secs(10);

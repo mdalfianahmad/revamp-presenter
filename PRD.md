@@ -6,6 +6,8 @@ Amended 12 December 2026 (Alfian): area K, Tablet displays (US-050 to US-057), w
 
 Amended 13 December 2026 (Alfian): the double-tap half of US-052-AC12 moved to the `[manual]` US-052-AC15, marked in place.
 
+Amended 13 December 2026 (Alfian, session 29 tablet fixes): US-051-AC8 and the "Shared contracts" limits line (a keep-alive every second instead of every 15 seconds), marked in place.
+
 How sessions read this file: read "Story index" and "Shared contracts" in section 10, then only the feature area named in the session brief. Do not read the whole file.
 
 ## 1. Product overview
@@ -442,7 +444,7 @@ Seed tree: Home → REVAMP (READ list, REMIND pdf, CLASS hub with 2 pages), RELI
 - Reference size: when `stage` is null the tablet page and Quran paging both use the audience reference size owned by `src/presenting/limits.ts`.
 - Remote status, what the host is told: `running` (bool), `port`, `addresses` (the laptop's non-loopback IPv4 addresses), `clients` (open streams), `name` (the announced name, or none when announcing failed), and an error code or none.
 - Error codes added to the catalogue: `REMOTE-PORT`, `REMOTE-NO-NETWORK`, `REMOTE-START`, `REMOTE-NAME`.
-- Limits (one module): 16 streams at once, a keep-alive every 15 seconds, a client dropped after 10 seconds without accepting data, a retry every 2 seconds on the tablet.
+- Limits (one module): 16 streams at once, a keep-alive every second (amended 13 December 2026, Alfian: was 15 seconds, see US-051-AC8), a client dropped after 10 seconds without accepting data, a retry every 2 seconds on the tablet.
 
 ### A. Foundation
 
@@ -1064,7 +1066,7 @@ As an audience member holding a tablet, I want the tablet to change at the same 
 - `US-051-AC5` — Every other value is delivered unchanged. Verse `arabic` and `translation` strings and the sanitised HTML string in the stream are equal, character for character, to the published ones (Text rule).
 - `US-051-AC6` — The server keeps the images of the latest published state only. An id that was never published, or that belongs only to an earlier state, returns 404.
 - `US-051-AC7` — Every event carries `stage`: the audience window's inner size in CSS pixels at that publish, or null when there is no audience window.
-- `US-051-AC8` — After 15 seconds with nothing to send, the server sends a keep-alive line (clock injectable). A client that accepts no data for 10 seconds is dropped. A client that has stopped reading does not delay the others: with one stalled client, another still receives a publish within 250 ms.
+- `US-051-AC8` — After 1 second with nothing to send, the server sends a keep-alive line, so about every second while a stream is open (clock injectable) (amended 13 December 2026, Alfian: was 15 seconds; the steady small traffic keeps a tablet's Wi-Fi awake between page turns). A client that accepts no data for 10 seconds is dropped. A client that has stopped reading does not delay the others: with one stalled client, another still receives a publish within 250 ms.
 - `US-051-AC9` — At most 16 streams are open at once; the next one is answered 503. When one closes, a new one is accepted.
 - `US-051-AC10` — The remote status `clients` equals the number of open streams within 2 seconds of a tablet joining or leaving.
 

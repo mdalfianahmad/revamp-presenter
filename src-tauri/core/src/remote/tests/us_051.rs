@@ -262,9 +262,10 @@ fn us_051_ac7_every_event_carries_the_stage_at_that_publish_or_null() {
     assert_eq!(stage_from_physical(1280, 720, f64::NAN), None);
 }
 
-// US-051-AC8
+// US-051-AC8 (amended 13 December 2026, Alfian: a keep-alive about every second, not after 15 s)
 #[test]
-fn us_051_ac8_a_keep_alive_line_after_15s_with_nothing_to_send() {
+fn us_051_ac8_a_keep_alive_line_after_1s_with_nothing_to_send_and_again_every_second_while_the_stream_is_open() {
+    assert_eq!(KEEPALIVE_AFTER, Duration::from_secs(1), "PRD US-051-AC8 (amended): after 1 second with nothing to send");
     let h = start_server(Published::default());
     let mut c = Sse::connect(h.port());
     c.next_event(Duration::from_secs(1)).unwrap();
@@ -272,16 +273,24 @@ fn us_051_ac8_a_keep_alive_line_after_15s_with_nothing_to_send() {
     let settle = || std::thread::sleep(Duration::from_millis(100));
     settle();
     h.clock.advance(KEEPALIVE_AFTER - Duration::from_millis(100));
-    assert_eq!(c.next_block(Duration::from_millis(300)), None, "nothing before 15 s");
+    assert_eq!(c.next_block(Duration::from_millis(300)), None, "nothing before 1 s");
     h.clock.advance(Duration::from_millis(100));
     assert_eq!(c.next_block(Duration::from_millis(500)).as_deref(), Some(": keep-alive"));
+    // Again every second while nothing else is sent (keeps the tablet's Wi-Fi awake).
+    for _ in 0..3 {
+        settle();
+        h.clock.advance(KEEPALIVE_AFTER - Duration::from_millis(100));
+        assert_eq!(c.next_block(Duration::from_millis(300)), None, "not before the next second");
+        h.clock.advance(Duration::from_millis(100));
+        assert_eq!(c.next_block(Duration::from_millis(500)).as_deref(), Some(": keep-alive"));
+    }
     // A publish restarts the wait.
     publish(&h, json!({"n": 1}));
     c.next_event(MS250).unwrap();
     settle();
-    h.clock.advance(Duration::from_secs(10));
+    h.clock.advance(KEEPALIVE_AFTER - Duration::from_millis(100));
     assert_eq!(c.next_block(Duration::from_millis(300)), None);
-    h.clock.advance(Duration::from_secs(5));
+    h.clock.advance(Duration::from_millis(100));
     assert_eq!(c.next_block(Duration::from_millis(500)).as_deref(), Some(": keep-alive"));
 }
 
