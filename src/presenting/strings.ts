@@ -23,6 +23,8 @@ export const PRESENTING_STRINGS = {
     live: "Live",
     black: "Audience: black",
     none: "No display",
+    /** Session 28 (US-054-AC2): no audience window can exist and tablet displays are running. */
+    tabletsOnly: "Tablets only",
   },
   previewLabel: "Audience preview",
   /** The live preview panel (session 14) and its collapse/expand control. */

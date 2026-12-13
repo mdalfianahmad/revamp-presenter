@@ -15,7 +15,7 @@ import { INITIAL_PRESENTING, presentingReducer, type PresentingAction } from "./
 import { HostKeysContext, isTextField, routeKey, type HostKeyHandler, type HostKeyRegistry } from "./keys";
 import { HOST_MIN_WINDOW } from "./limits";
 import { measureLiveText } from "./metrics";
-import { audienceCanExist, useSecondDisplay } from "./screen";
+import { audienceCanExist, presentTarget, useSecondDisplay, useTabletsRunning } from "./screen";
 import { createWheelDriver, isWheelIntent, routeWheel, wheelStep, wheelViewports, type WheelDriver } from "./wheel";
 import type { AudienceView, LiveContent, PresentingState } from "./types";
 
@@ -25,6 +25,8 @@ export interface PresentingApi {
   view: AudienceView;
   /** An audience window can exist (second display or big-window option). */
   screenAvailable: boolean;
+  /** Session 28 (US-054): no audience window can exist, and Send presents to the running tablet displays. */
+  tabletsOnly: boolean;
   /** Send content; returns the message to show when nothing could be sent, else null. */
   send(content: LiveContent): string | null;
   /** True while the current view offers "Send to screen". */
@@ -58,6 +60,8 @@ export function PresentingProvider({ children }: { children: ReactNode }) {
   const { config } = useConfigState();
   const secondDisplay = useSecondDisplay();
   const screenAvailable = audienceCanExist(secondDisplay, config.display.fallbackWindow);
+  const target = presentTarget(screenAvailable, useTabletsRunning());
+  const tabletsOnly = target === "tablets";
   const idleScreen = config.idle.screen;
 
   const [state, rawDispatch] = useReducer(presentingReducer, INITIAL_PRESENTING);
@@ -99,11 +103,12 @@ export function PresentingProvider({ children }: { children: ReactNode }) {
 
   const send = useCallback(
     (content: LiveContent): string | null => {
-      if (!screenAvailable) return logger.report("DISPLAY-NONE");
-      dispatch({ type: "send", content, screenAvailable });
+      if (target === "none") return logger.report("DISPLAY-NONE");
+      // The reducer is told only that there is somewhere to present (a window or the tablets).
+      dispatch({ type: "send", content, screenAvailable: true });
       return null;
     },
-    [screenAvailable, logger, dispatch],
+    [target, logger, dispatch],
   );
 
   // The "Send to screen" buttons on screen, most recent last.
@@ -226,8 +231,8 @@ export function PresentingProvider({ children }: { children: ReactNode }) {
 
   const view = useMemo<AudienceView>(() => ({ ...state, idleScreen }), [state, idleScreen]);
   const api = useMemo<PresentingApi>(
-    () => ({ state, view, screenAvailable, send, canSend, registerSend, pressSend, ...controls, wheel, wheelBusy }),
-    [state, view, screenAvailable, send, canSend, registerSend, pressSend, controls, wheel, wheelBusy],
+    () => ({ state, view, screenAvailable, tabletsOnly, send, canSend, registerSend, pressSend, ...controls, wheel, wheelBusy }),
+    [state, view, screenAvailable, tabletsOnly, send, canSend, registerSend, pressSend, controls, wheel, wheelBusy],
   );
   return (
     <Ctx.Provider value={api}>

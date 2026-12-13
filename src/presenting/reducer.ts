@@ -16,7 +16,10 @@ export const SCROLL_STEPS = [SCROLL_STEP_VIEWPORTS, -SCROLL_STEP_VIEWPORTS, PAGE
 export const INITIAL_PRESENTING: PresentingState = Object.freeze({ audience: "idle", live: null, keyboard: "on" }) as PresentingState;
 
 export type PresentingAction =
-  /** `screenAvailable`: an audience window can exist (US-028-AC8). */
+  /**
+   * `screenAvailable`: there is somewhere to present: an audience window can exist (US-028-AC8), or
+   * none can and tablet displays are running (US-054-AC1). Worked out by the caller, never here.
+   */
   | { type: "send"; content: unknown; screenAvailable: boolean }
   /** Adopt a state read back from the bridge when the host page loads. */
   | { type: "restore"; state: unknown }
