@@ -103,3 +103,7 @@ harness = false
 [[test]]
 name = "s17_resources_surface"
 harness = false
+
+[[test]]
+name = "s30_launch_with_tablets"
+harness = false
