@@ -9,8 +9,8 @@ import "./preview.css";
 const S = PRESENTING_STRINGS.status;
 
 export function StatusDot() {
-  const { state, screenAvailable } = usePresenting();
-  const text = !screenAvailable ? S.none : state.audience === "live" ? S.live : state.audience === "black" ? S.black : S.ready;
+  const { state, screenAvailable, tabletsOnly } = usePresenting();
+  const text = !screenAvailable ? (tabletsOnly ? S.tabletsOnly : S.none) : state.audience === "live" ? S.live : state.audience === "black" ? S.black : S.ready;
   const red = state.audience === "live";
   return (
     <div className="status">

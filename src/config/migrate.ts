@@ -11,9 +11,12 @@
  * - 2: `quran.bookmark` is `{surah, ayah}` or null; the keys above exist.
  * - 3 (session 23, the first real step): `sunnah.allowedHosts` holds the host of sunnah.com's bot
  *      check frame (`SUNNAH_CHECK_HOST`), so hadith search can pass the check.
+ * - 4 (session 28): `remote` (tablet displays) exists, with its defaults when the file had none.
+ *      The step adds that one key and touches nothing else.
  */
 import { isSurahNumber, type AppConfig, type VerseRef } from "./schema";
 import { CONFIG_VERSION, SUNNAH_CHECK_HOST, seedConfig, seedResources } from "./seed";
+import { defaultRemote } from "../settings/cards/tablets/rules";
 
 type Json = Record<string, unknown>;
 
@@ -45,6 +48,12 @@ const STEPS: { from: number; up: (c: Json) => void }[] = [
       if (isObject(c.sunnah) && Array.isArray(c.sunnah.allowedHosts) && !c.sunnah.allowedHosts.includes(SUNNAH_CHECK_HOST)) {
         c.sunnah.allowedHosts.push(SUNNAH_CHECK_HOST);
       }
+    },
+  },
+  {
+    from: 3,
+    up: (c) => {
+      if (c.remote === undefined) c.remote = defaultRemote();
     },
   },
 ];

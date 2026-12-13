@@ -7,9 +7,10 @@
  * without a rebuild.
  */
 import type { AppConfig, MenuNode, PageNode, QuranNode, ResourceNode, SlideSectionRecord } from "./schema";
+import { defaultRemote } from "../settings/cards/tablets/rules";
 
 /** The newest `configVersion` this app writes and understands. */
-export const CONFIG_VERSION = 3;
+export const CONFIG_VERSION = 4;
 
 /**
  * Session 23: the host of the frame sunnah.com's bot check ("verifying you are not a bot",
@@ -237,5 +238,6 @@ export function seedConfig(): AppConfig {
     rail: { entries: [{ view: "resources", label: "Resources" }, { view: "qasidah", label: "Qasidah" }] },
     qasidah: { added: [] },
     slides: { sections: { [MAWLID_URL]: mawlidSections() } },
+    remote: defaultRemote(),
   };
 }

@@ -124,6 +124,11 @@ export interface AppConfig {
    * it starts at. Read through `sectionsFor` (`src/slides/sections.ts`), which drops unusable entries.
    */
   slides: { sections: Record<string, SlideSectionRecord[]>; [k: string]: unknown };
+  /**
+   * Session 28: tablet displays (PRD "Shared contracts", Tablet displays). Rules and defaults:
+   * `src/settings/cards/tablets/rules.ts`. Added to older files by the version 3 to 4 step.
+   */
+  remote: { enabled: boolean; port: number; name: string; [k: string]: unknown };
   [extra: string]: unknown;
 }
 
