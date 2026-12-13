@@ -1172,3 +1172,15 @@ Branch `session/27-tablet-page` (draft PR #35), on top of b34ac17; no history re
 - S26 · PR #34 · Branch `claude/tender-dirac-8ukblh` (the cloud session's assigned branch), not `session/26-tablet-server`. PR body lacked the final VERDICT line until the follow-up.
 - S26 · PR #34 · `src-tauri/tests/us_051_stage_real_window.rs` is outside the literal `tests/**`; named in the follow-up gate with its reason. Accepted.
 - S26 · PR #34 · First CI run 49030407386 red (IPv6 mDNS answers); fixed in 43c07ac (IPv4 only). Coverage script points US-050-AC2 and US-051-AC10 at comments; real tests exist (`us_050.rs:47`, `us_051.rs:340`).
+
+## Accepted review findings, session 27 (orchestrator, 13 December 2026)
+#35: gate 15/16 (session) and 15/16 (recovery) on US-052-AC12 double-tap; run stopped (STOPPED.md); Alfian amended AC12 (double-tap to manual AC15); effective gate 16/16; CI 49041442675 green; review MERGE. Merged with a merge commit as RUN-TABLETS requires (not squashed).
+- S27 · PR #35 · `src/audience/render/AudienceRenderer.tsx:53,71`: optional `parse` prop and exported `slideSource`, beyond the "stage sizing only" edit. Reason named (defect below); default unchanged; US-033/US-025 tests unmodified. `slideSource` export not named in the PR.
+- S27 · PR #35 · DEFECT for area F: `src/presenting/validate.ts` rejects `/asset/<hash>` image and slide sources; worked around in `src/remote/view.ts`. Needs a fix session.
+- S27 · PR #35 · DEFECT for area K server: `src-tauri/core/src/remote/policy.rs` `font-src` lacks `data:`; `src/remote/fonts.css` leaves out the Scheherazade New latin-ext face, so Latin Extended characters in that font fall back on tablets. Needs a fix session.
+- S27 · PR #35 · `tests/browser/us-052-live.spec.ts:198` name still says "pinch and double-tap do not zoom" (asserts CSS/meta only; real pinch proof is `us-052-zoom.spec.ts:105`); `:250` name claims "long press" that is not performed; `tests/unit/us-052-app.test.tsx:389` tagged AC8 but also asserts AC9–AC11 numbers. Rename in a later session.
+- S27 · PR #35 · Pinch tested in Chromium only; WebKit skipped with reason (no two-finger touch in Playwright WebKit). Tablets run Android Chrome.
+- S27 · PR #35 · `docs/MANUAL-CHECKS.md` US-052-AC15 step 7: parenthesis on pinch is out of date; reword to the amended AC15 (double tap now part of it).
+- S27 · PR #35 · TDD: browser specs written after the code and proven able to fail by mutation, not red first (unit and contract tests were red first).
+- S27 · PR #35 · Two commits for one story (b34ac17 + fix 654f4dc).
+- S27 · PR #35 · Known risk for US-052-AC16: no watchdog for a silently dead connection (EventSource reconnects only on error). "Loaded build" is the first event's build. Both in S27 decisions.
