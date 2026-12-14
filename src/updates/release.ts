@@ -1,7 +1,8 @@
 /**
  * Release naming (US-044): the one version source, the installer file name and the asset links
  * the update feed points at. Pure; used by the release script (`release-cli.ts`) that the
- * Windows workflow runs, and by tests.
+ * Windows and macOS workflows run, and by tests. Session 31 added the macOS update archive and the
+ * merge of its feed entry (US-046-AC7, amended 14 December 2026).
  */
 import { parseVersion } from "./version.ts";
 
@@ -55,4 +56,43 @@ export function buildFeed(args: { version: string; notes: string; date: string; 
     pub_date: new Date(args.date).toISOString(),
     platforms: { "windows-x86_64": { signature: args.signature, url: args.url } },
   };
+}
+
+/** Session 31: the updater key of the Mac build (the macOS workflow builds on Apple Silicon). */
+export const MAC_UPDATER_TARGET = "darwin-aarch64";
+
+/** The update archive Tauri writes for a macOS app bundle (`createUpdaterArtifacts`). */
+export function tauriMacArchiveFileName(productName: string): string {
+  return `${productName}.app.tar.gz`;
+}
+
+/** The published update archive name: with the version and the architecture, no spaces. */
+export function macArchiveFileName(productName: string, version: string): string {
+  if (!parseVersion(version)) throw new Error(`bad version ${version}`);
+  return `${productName.trim().split(/\s+/).join("-")}_${version}_aarch64.app.tar.gz`;
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * The feed `feedText` with `target`'s entry set to `url` and `signature`. Every other field and
+ * every other platform's entry is kept as it is (the Windows entry the Windows release wrote).
+ * Refuses a feed that is not a well-formed update feed or that names another version than the
+ * build's, so a Mac archive is never paired with a different release.
+ */
+export function mergePlatform(feedText: string, entry: { version: string; target: string; url: string; signature: string }): UpdateFeed {
+  let feed: unknown;
+  try {
+    feed = JSON.parse(feedText);
+  } catch {
+    throw new Error("latest.json is not JSON");
+  }
+  if (!isObject(feed) || !parseVersion(feed.version) || !isObject(feed.platforms)) throw new Error("latest.json is not an update feed");
+  for (const [name, p] of Object.entries(feed.platforms)) {
+    if (!isObject(p) || typeof p.url !== "string" || typeof p.signature !== "string") throw new Error(`latest.json has a broken entry ${name}`);
+  }
+  if (feed.version !== entry.version) throw new Error(`latest.json is for version ${String(feed.version)}, this build is ${entry.version}`);
+  if (!entry.target) throw new Error("no platform key");
+  if (!entry.signature) throw new Error("the feed needs the update archive's signature");
+  return { ...(feed as unknown as UpdateFeed), platforms: { ...(feed.platforms as UpdateFeed["platforms"]), [entry.target]: { signature: entry.signature, url: entry.url } } };
 }

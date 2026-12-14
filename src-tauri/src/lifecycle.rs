@@ -1,8 +1,8 @@
 //! Area J (session 9): the update check, the update install and quit handling. Pure decisions
 //! live in `presenter_core::lifecycle`; this file holds the Tauri commands and window hooks.
 //!
-//! OS-specific (docs/PLATFORM.md): updates install in the app on Windows only (PRD 8.6,
-//! US-046-AC7), decided with `cfg!(windows)` in `can_install`.
+//! OS-specific (docs/PLATFORM.md): updates install in the app on Windows and macOS (PRD 8.6,
+//! US-046-AC7, amended 14 December 2026), decided from `std::env::consts::OS` in `can_install`.
 
 use presenter_core::lifecycle::{feed_fetch_error, feed_status_error, host_close, presenting, pubkey_configured, HostClose, UPDATE_CHECK_TIMEOUT};
 use presenter_core::windows::{AUDIENCE_LABEL, HOST_LABEL};
@@ -41,9 +41,14 @@ pub fn configured_feed(updater: Option<&Value>) -> Result<String, String> {
         .ok_or_else(|| "UPDATE-NOT-CONFIGURED: no update feed URL".into())
 }
 
-/// Whether updates install in the app on this platform (Windows only).
+/// Whether updates install in the app on the OS named `os` (`std::env::consts::OS`).
+pub fn installs_in_app(os: &str) -> bool {
+    matches!(os, "windows" | "macos")
+}
+
+/// Whether updates install in the app on this platform.
 pub fn can_install() -> bool {
-    cfg!(windows)
+    installs_in_app(std::env::consts::OS)
 }
 
 fn host_only<R: Runtime>(webview: &Webview<R>) -> Result<(), String> {
@@ -62,13 +67,15 @@ pub fn fetch_feed(url: &str, use_env_proxy: bool) -> Result<String, String> {
     Ok(response.body)
 }
 
-/// The running version (package.json's, through tauri.conf.json; US-044-AC2) and whether this
-/// platform installs updates.
+/// The running version (package.json's, through tauri.conf.json; US-044-AC2), whether this
+/// platform installs updates, and the key the updater looks up in the feed's `platforms`
+/// (`{os}-{arch}`, for example `darwin-aarch64`; null where the updater knows none). The host
+/// treats a feed with no entry for that key as "no update" (US-046-AC7).
 #[tauri::command]
 pub fn update_info<R: Runtime>(webview: Webview<R>) -> Result<Value, String> {
     host_only(&webview)?;
     let version = webview.app_handle().package_info().version.to_string();
-    Ok(json!({ "version": version, "canInstall": can_install() }))
+    Ok(json!({ "version": version, "canInstall": can_install(), "target": tauri_plugin_updater::target() }))
 }
 
 /// The update feed's text. Host window only; off the main thread.
@@ -98,7 +105,7 @@ pub fn install_refusal<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
         return Some("UPDATE-BUSY: stop presenting to update".into());
     }
     if !can_install() {
-        return Some("UPDATE-UNSUPPORTED: updates install in the app on Windows only".into());
+        return Some("UPDATE-UNSUPPORTED: updates install in the app on Windows and macOS only".into());
     }
     if let Err(e) = configured_feed(updater_config(app).as_ref()) {
         return Some(e);
@@ -285,6 +292,47 @@ mod tests {
             "endpoints": [ok]
         });
         assert_eq!(configured_feed(Some(&with_key)).unwrap(), with_key["endpoints"][0].as_str().unwrap());
+    }
+
+    #[test]
+    fn us_046_ac7_updates_install_in_the_app_on_macos_as_on_windows() {
+        // US-046-AC7
+        assert!(installs_in_app("macos"), "macOS installs updates in the app (amended 14 December 2026)");
+        assert!(installs_in_app("windows"));
+        assert!(!installs_in_app("linux"), "Linux builds are for CI only");
+        assert_eq!(can_install(), installs_in_app(std::env::consts::OS));
+    }
+
+    #[test]
+    fn us_046_ac7_update_info_names_the_updater_platform_key() {
+        // US-046-AC7
+        use tauri::ipc::{CallbackFn, InvokeBody};
+        use tauri::test::{get_ipc_response, mock_builder, mock_context, noop_assets, INVOKE_KEY};
+        use tauri::webview::InvokeRequest;
+        let mut app = crate::build_app(mock_builder()).build(mock_context(noop_assets())).expect("app builds");
+        #[allow(deprecated)]
+        app.run_iteration(|_, _| {});
+        let webview = app.get_webview_window(HOST_LABEL).expect("host exists");
+        let answer = get_ipc_response(
+            &webview,
+            InvokeRequest {
+                cmd: "update_info".into(),
+                callback: CallbackFn(0),
+                error: CallbackFn(1),
+                url: "tauri://localhost".parse().unwrap(),
+                body: InvokeBody::Json(json!({})),
+                headers: Default::default(),
+                invoke_key: INVOKE_KEY.to_string(),
+            },
+        )
+        .map(|r| r.deserialize::<Value>().unwrap())
+        .expect("the host gets an answer");
+        // The key the updater looks up in latest.json's platforms (`{os}-{arch}`), e.g.
+        // `darwin-aarch64` on an Apple Silicon Mac, `windows-x86_64` on Windows.
+        assert_eq!(answer["target"], json!(tauri_plugin_updater::target()));
+        if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+            assert_eq!(answer["target"], "linux-x86_64");
+        }
     }
 
     #[test]

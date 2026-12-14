@@ -13,6 +13,8 @@ export interface CheckDeps {
   /** The feed's text (the bridge's `updateFeed`). Rejects with `UPDATE-...: ...` on failure. */
   feed: () => Promise<string>;
   running: string;
+  /** This platform's updater key (`HostBridge.updateInfo`); see `judgeFeed`. */
+  target?: string | null;
   /** Resolves after `ms` milliseconds. */
   wait: (ms: number) => Promise<void>;
 }
@@ -25,10 +27,10 @@ function failed(e: unknown): CheckResult {
   return cause ? { kind: "failed", cause } : { kind: "failed" };
 }
 
-export async function checkForUpdate({ feed, running, wait }: CheckDeps): Promise<CheckResult> {
+export async function checkForUpdate({ feed, running, target, wait }: CheckDeps): Promise<CheckResult> {
   // Same message shape as the native side's own timeout (`src-tauri/src/lifecycle.rs`).
   const timeout = wait(UPDATE_CHECK_TIMEOUT_MS).then(() => failed(new Error("UPDATE-TIMEOUT: no answer within the time limit")));
-  const answer = feed().then((text): CheckResult => judgeFeed(text, running), failed);
+  const answer = feed().then((text): CheckResult => judgeFeed(text, running, target), failed);
   return Promise.race([answer, timeout]);
 }
 

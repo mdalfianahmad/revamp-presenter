@@ -8,6 +8,8 @@ Amended 13 December 2026 (Alfian): the double-tap half of US-052-AC12 moved to t
 
 Amended 13 December 2026 (Alfian, session 29 tablet fixes): US-051-AC8 and the "Shared contracts" limits line (a keep-alive every second instead of every 15 seconds); US-051-AC3 and the "Shared contracts" remote view line (slide image addresses in a `slides` view are served to tablets by the laptop); US-057-AC3 ("Show on screen" presents the QR code); marked in place.
 
+Amended 14 December 2026 (Alfian: "get the remote update done for both windows and mac"): macOS installs updates in the app like Windows. US-046-AC7 changed, the `[manual]` US-046-AC8 added, and the macOS line of 8.6, marked in place.
+
 How sessions read this file: read "Story index" and "Shared contracts" in section 10, then only the feature area named in the session brief. Do not read the whole file.
 
 ## 1. Product overview
@@ -232,7 +234,7 @@ Tablet displays (amended 12 December 2026, Alfian): the tablet page runs in Chro
 ### 8.6 Distribution, versioning and updates
 
 - Windows: an NSIS `.exe` installer built by GitHub Actions, per-user install, unsigned. The installer embeds the WebView2 bootstrapper for machines that lack WebView2 (needs internet during install on those machines only). Exact option names are confirmed in session 1.
-- macOS: a `.dmg` or `.app` built on Alfian's Mac for testing. Not notarized. Amended 11 December 2026 (Alfian): a manual run of the macOS workflow given a release tag attaches the ad-hoc signed `.dmg` (Apple Silicon) to that GitHub Release. macOS still has no in-app install (US-046-AC7).
+- macOS: a `.dmg` or `.app` built on Alfian's Mac for testing. Not notarized. Amended 11 December 2026 (Alfian): a manual run of the macOS workflow given a release tag attaches the ad-hoc signed `.dmg` (Apple Silicon) to that GitHub Release. Amended 14 December 2026 (Alfian: "get the remote update done for both windows and mac"): the same run, when the updater key secret exists, also attaches the signed macOS update archive and adds its `darwin-aarch64` entry to that release's `latest.json`, so macOS installs updates in the app like Windows (US-046-AC7, US-046-AC8). A Mac on a version without the in-app install updates by hand once with the next `.dmg`.
 - Version numbers: `MAJOR.MINOR.PATCH`, numbers only. One version value, stored in one place, drives the installer, the About card and the update feed.
 - Update mechanism: the framework's updater. Update files are signed with an updater key pair (free, generated once; this is separate from Windows code signing). The public key ships in the app. The private key is a GitHub Actions secret that Alfian creates. No session ever sees it.
 - Update feed location (decision D1, closed): the repo `mdalfianahmad/revamp-presenter` is public. The release workflow attaches the installer, its signature and `latest.json` to a GitHub Release. The app reads `https://github.com/mdalfianahmad/revamp-presenter/releases/latest/download/latest.json`. A build with no updater key configured still produces an installer; it just carries no update signature.
@@ -1012,7 +1014,8 @@ As the maintainer, I want an update to keep my settings, so that updating before
 - `US-046-AC4` — The updater private key appears in no repo file, log or workflow output; the workflow reads it only from a secret.
 - `US-046-AC5` — `[manual]` On Windows, updating from a test version 0.0.1 to 0.0.2 through the banner restarts into 0.0.2 with settings, chosen PDFs, cache, last juz and bookmark unchanged. Alfian, before first release.
 - `US-046-AC6` — `[manual]` On Windows, running a newer installer by hand over an older install keeps the same data. Alfian.
-- `US-046-AC7` — On macOS, the banner shows "Version X is available" with no install button.
+- `US-046-AC7` — On macOS, the banner offers "Install and restart" with the same rules as Windows (AC1 to AC3). Amended 14 December 2026 (Alfian: "get the remote update done for both windows and mac"); was: the banner shows "Version X is available" with no install button.
+- `US-046-AC8` — `[manual]` On an Apple Silicon Mac, updating from an installed version through the banner restarts into the new version with settings and data unchanged. Alfian. Added 14 December 2026 (Alfian: "get the remote update done for both windows and mac").
 
 #### US-047 · Quit, single instance, uninstall
 

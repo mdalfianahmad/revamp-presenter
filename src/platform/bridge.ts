@@ -197,7 +197,8 @@ export interface HostBridge extends AudienceBridge {
   clipboardWritePng(png: Uint8Array): Promise<void>;
   /**
    * Session 9: the running app's version (the one in package.json, US-044-AC2) and whether this
-   * platform installs updates in the app (Windows only, PRD 8.6; US-046-AC7).
+   * platform installs updates in the app (Windows and macOS, PRD 8.6; US-046-AC7 as amended on
+   * 14 December 2026). Session 31 added `target`.
    */
   updateInfo(): Promise<UpdateInfo>;
   /**
@@ -282,6 +283,11 @@ export interface RemoteStatus {
 export interface UpdateInfo {
   version: string;
   canInstall: boolean;
+  /**
+   * Session 31: the key the native updater looks up in the feed's `platforms` (`{os}-{arch}`, for
+   * example `darwin-aarch64` or `windows-x86_64`), or null where it knows none.
+   */
+  target: string | null;
 }
 
 /** Session 9: bytes of the update downloaded so far, and the total when the server sent it. */

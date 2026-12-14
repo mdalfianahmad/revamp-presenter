@@ -1,6 +1,7 @@
 /**
- * Reads `.github/workflows/build-windows.yml` for the US-044 and US-046 repo tests: which steps
- * run for a given event and updater-key state, evaluated from the workflow's own `if:` lines.
+ * Reads `.github/workflows/build-windows.yml` (and, since session 31, `build-macos.yml`) for the
+ * US-044 and US-046 repo tests: which steps run for a given event, run input and updater-key
+ * state, evaluated from the workflow's own `if:` lines.
  *
  * Only the expression forms the workflow uses are understood; any other `if:` throws, so a new
  * condition cannot slip past the tests unread.
@@ -37,6 +38,8 @@ export interface ReleaseWorkflow {
 }
 
 export const WORKFLOW_PATH = ".github/workflows/build-windows.yml";
+/** Session 31: the macOS workflow, which also signs its update archive (US-046-AC7). */
+export const MAC_WORKFLOW_PATH = ".github/workflows/build-macos.yml";
 
 export function readReleaseWorkflow(text = readFileSync(WORKFLOW_PATH, "utf8")): ReleaseWorkflow {
   const raw = parse(text) as Record<string, unknown>;
@@ -49,6 +52,8 @@ export interface RunContext {
   ref: string;
   /** Whether the `TAURI_SIGNING_PRIVATE_KEY` secret exists. */
   keyPresent: boolean;
+  /** Session 31: the macOS workflow's `inputs.tag` (a manual run's release tag; default empty). */
+  tag?: string;
 }
 
 /** The value of `${{ <expr> }}` placed in an `env:` entry, for the forms the workflow uses. */
@@ -65,6 +70,8 @@ export function evalIf(condition: string | undefined, ctx: RunContext, outputs: 
   const c = condition.replace(/^\$\{\{\s*|\s*\}\}$/g, "").trim();
   const tag = /^startsWith\(github\.ref,\s*'([^']*)'\)$/.exec(c);
   if (tag) return ctx.ref.startsWith(tag[1]);
+  const input = /^inputs\.tag\s*(==|!=)\s*''$/.exec(c);
+  if (input) return input[1] === "==" ? (ctx.tag ?? "") === "" : (ctx.tag ?? "") !== "";
   const cmp = /^steps\.(\w+)\.outputs\.(\w+)\s*(==|!=)\s*'([^']*)'$/.exec(c);
   if (cmp) {
     const value = outputs[`${cmp[1]}.${cmp[2]}`] ?? "";
@@ -102,7 +109,7 @@ export function jobRuns(job: Job, ctx: RunContext): boolean {
   return evalIf(job.if, ctx, {});
 }
 
-/** The two signing secrets the Windows workflow may read (PRD 8.6, US-046-AC4). */
+/** The two signing secrets the Windows and macOS workflows may read (PRD 8.6, US-046-AC4). */
 export const SIGNING_SECRETS = ["TAURI_SIGNING_PRIVATE_KEY", "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"] as const;
 
 /**

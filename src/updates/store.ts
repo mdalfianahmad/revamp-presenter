@@ -6,7 +6,7 @@
  */
 import { detailFromError } from "../log/errors";
 import type { Logger } from "../log/report";
-import type { HostBridge } from "../platform/bridge";
+import type { HostBridge, UpdateInfo } from "../platform/bridge";
 import { checkForUpdate, realWait, type CheckResult } from "./check";
 
 export type CheckReport = { kind: "latest" } | { kind: "available"; version: string } | { kind: "failed"; message: string };
@@ -16,7 +16,7 @@ export type InstallState = { phase: "idle" } | { phase: "downloading"; percent: 
 export interface UpdatesState {
   /** The running version, once the native side has said it. */
   running: string | null;
-  /** Whether updates install in the app (Windows). */
+  /** Whether updates install in the app (Windows and macOS, from the bridge; US-046-AC7). */
   canInstall: boolean;
   /** The newer version the last check found, if any. */
   available: string | null;
@@ -49,7 +49,7 @@ export function createUpdatesStore(bridge: HostBridge, logger: Logger, wait: (ms
     state = { ...state, ...patch };
     for (const l of [...listeners]) l();
   };
-  let info: Promise<{ version: string; canInstall: boolean }> | null = null;
+  let info: Promise<UpdateInfo> | null = null;
   const loadInfo = () => {
     info ??= bridge.updateInfo().then((i) => {
       set({ running: i.version, canInstall: i.canInstall });
@@ -64,8 +64,9 @@ export function createUpdatesStore(bridge: HostBridge, logger: Logger, wait: (ms
     set({ checking: true });
     let result: CheckResult;
     try {
-      const { version } = await loadInfo();
-      result = await checkForUpdate({ feed: () => bridge.updateFeed(), running: version, wait });
+      const { version, target } = await loadInfo();
+      // A feed with no entry for this platform is no update (US-046-AC7).
+      result = await checkForUpdate({ feed: () => bridge.updateFeed(), running: version, target: target ?? null, wait });
     } catch (e) {
       result = { kind: "failed", cause: CAUSE.exec(e instanceof Error ? e.message : String(e))?.[1] };
     }
