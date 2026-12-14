@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   cancelsOlderRunOnSameBranch, parseWorkflow, runnerOs, SKIP_CI_MARKER, triggers, type GitEvent, type Workflow,
 } from "../harness/workflows";
+import { jobRuns, readReleaseWorkflow, stepsThatRun } from "../harness/release-workflow";
 
 const DIR = ".github/workflows";
 const files = existsSync(DIR) ? readdirSync(DIR).filter((f) => /\.ya?ml$/.test(f)) : [];
@@ -110,6 +111,67 @@ describe("CI workflows", () => {
     expect(build.permissions).toBeUndefined();
     // The tag is typed by a person: it reaches a shell only through an environment variable.
     for (const j of jobs) for (const s of j.steps ?? []) expect(String(s.run ?? ""), "no ${{ }} inside a script").not.toMatch(/\$\{\{/);
+  });
+
+  // US-046-AC7 as amended on 14 December 2026 (Alfian: "get the remote update done for both windows
+  // and mac"). Still manual only. With the signing key the build also makes the signed update
+  // archive; a run given a tag attaches it and adds darwin-aarch64 to the release's latest.json.
+  test("US-046-AC7: the macOS build makes the signed update archive only with the key, names it with the version and uploads it with the disk image", () => {
+    const job = readReleaseWorkflow(readFileSync(".github/workflows/build-macos.yml", "utf8")).jobs.app;
+    for (const tag of ["v1.2.3", ""]) {
+      for (const keyPresent of [false, true]) {
+        const ran = stepsThatRun(job, { ref: "refs/heads/main", keyPresent, tag });
+        const builds = ran.filter((s) => /tauri build/.test(s.run ?? ""));
+        expect(builds, `key=${keyPresent}`).toHaveLength(1);
+        expect(builds[0].run).toMatch(/--bundles app,dmg\b/);
+        expect(builds[0].env?.APPLE_SIGNING_IDENTITY).toBe("-");
+        expect(/createUpdaterArtifacts":true/.test(builds[0].run ?? ""), `key=${keyPresent}`).toBe(keyPresent);
+        const at = (re: RegExp) => ran.findIndex((s) => re.test(s.run ?? ""));
+        const verify = at(/codesign --verify/);
+        const rename = at(/release-cli\.ts rename-mac-archive src-tauri\/target\/release\/bundle\/macos src-tauri\/target\/release\/bundle\/dmg\b/);
+        const upload = ran.findIndex((s) => s.uses?.startsWith("actions/upload-artifact@"));
+        expect(verify).toBeGreaterThan(ran.indexOf(builds[0]));
+        expect(rename, "the archive is named after the build").toBeGreaterThan(ran.indexOf(builds[0]));
+        expect(upload, "and before the upload").toBeGreaterThan(rename);
+        const paths = String(ran[upload].with?.path).split("\n").map((p) => p.trim()).filter(Boolean);
+        expect(paths).toEqual([
+          "src-tauri/target/release/bundle/dmg/*.dmg",
+          "src-tauri/target/release/bundle/dmg/*.app.tar.gz",
+          "src-tauri/target/release/bundle/dmg/*.app.tar.gz.sig",
+        ]);
+      }
+    }
+  });
+
+  test("US-046-AC7: a macOS release run attaches the update archive and its .sig, then adds darwin-aarch64 to the release's latest.json", () => {
+    const wf = readReleaseWorkflow(readFileSync(".github/workflows/build-macos.yml", "utf8"));
+    const release = wf.jobs.release;
+    expect(jobRuns(release, { ref: "refs/heads/main", keyPresent: true, tag: "v1.2.3" })).toBe(true);
+    expect(jobRuns(release, { ref: "refs/heads/main", keyPresent: true, tag: "" })).toBe(false);
+    const steps = stepsThatRun(release, { ref: "refs/heads/main", keyPresent: true, tag: "v1.2.3" });
+    const at = (re: RegExp) => steps.findIndex((s) => re.test(s.run ?? ""));
+    // The release script is the tag's own, and the tag must match its version.
+    const checkout = steps.findIndex((s) => s.uses?.startsWith("actions/checkout@"));
+    expect(String(steps[checkout].with?.ref)).toContain("inputs.tag");
+    const check = at(/release-cli\.ts check-tag "\$TAG"/);
+    expect(check).toBeGreaterThan(checkout);
+    const download = steps.findIndex((s) => s.uses?.startsWith("actions/download-artifact@"));
+    // Assets first: the disk image, and the archive with its .sig when the build made them.
+    const assets = at(/gh release upload "\$TAG" release\/\*\.dmg/);
+    expect(assets).toBeGreaterThan(download);
+    expect(steps[assets].run).toMatch(/release\/\*\.app\.tar\.gz release\/\*\.app\.tar\.gz\.sig/);
+    expect(steps[assets].run).toMatch(/--clobber/);
+    // Then the feed: the release's own latest.json (when it has one), merged by the script, put back.
+    const feed = at(/merge-platform/);
+    expect(feed).toBeGreaterThan(assets);
+    const script = steps[feed].run!;
+    expect(script).toMatch(/gh release download "\$TAG" --pattern latest\.json --dir feed/);
+    expect(script).toMatch(/release-cli\.ts merge-platform feed\/latest\.json release --out merged\/latest\.json/);
+    expect(script).toMatch(/if \[ -f merged\/latest\.json \]; then gh release upload "\$TAG" merged\/latest\.json --clobber; fi/);
+    expect(script.indexOf("gh release download")).toBeLessThan(script.indexOf("merge-platform"));
+    for (const s of [steps[assets], steps[feed]]) expect(s.env?.GH_TOKEN).toBe("${{ github.token }}");
+    // Windows' release workflow is untouched by this: it still writes latest.json itself.
+    expect(readFileSync(".github/workflows/build-windows.yml", "utf8")).not.toMatch(/merge-platform|darwin/);
   });
 
   test("US-006-AC4: a second push to the same branch cancels the first run", () => {

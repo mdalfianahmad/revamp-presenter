@@ -122,8 +122,10 @@ export interface MemoryInstall {
 export interface MemoryUpdate {
   /** The running version (default: package.json's). Tests use fixture versions (US-045-AC9). */
   version?: string;
-  /** Whether updates install in the app (Windows). Default true. */
+  /** Whether updates install in the app (Windows and macOS). Default true. */
   canInstall?: boolean;
+  /** Session 31: the updater's platform key (`UpdateInfo.target`). Default `windows-x86_64`. */
+  target?: string | null;
   /** Default: a feed naming the running version (nothing newer). */
   feed?: MemoryFeed;
   /** Default: two chunks of 50 bytes out of 100, then success. */
@@ -699,7 +701,11 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       }
       clipboard.push(new Uint8Array(png));
     },
-    updateInfo: async (): Promise<UpdateInfo> => ({ version: runningVersion(), canInstall: updateOptions().canInstall ?? true }),
+    updateInfo: async (): Promise<UpdateInfo> => ({
+      version: runningVersion(),
+      canInstall: updateOptions().canInstall ?? true,
+      target: updateOptions().target === undefined ? "windows-x86_64" : updateOptions().target!,
+    }),
     updateFeed: (): Promise<string> => {
       feedRequests++;
       const feed = currentFeed();
@@ -708,7 +714,7 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       return Promise.resolve(feed.text);
     },
     updateInstall: async (onProgress: (progress: UpdateProgress) => void): Promise<void> => {
-      if (!(updateOptions().canInstall ?? true)) throw new Error("UPDATE-UNSUPPORTED: updates install on Windows only");
+      if (!(updateOptions().canInstall ?? true)) throw new Error("UPDATE-UNSUPPORTED: updates install in the app on Windows and macOS only");
       if (presentingMode() !== "idle") throw new Error("UPDATE-BUSY: stop presenting first");
       const plan = installAnswer ?? updateOptions().install ?? { chunks: [50, 50], total: 100 };
       let downloaded = 0;

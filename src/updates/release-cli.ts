@@ -1,5 +1,6 @@
 /**
- * Release script for the Windows workflow (.github/workflows/build-windows.yml). Run from the
+ * Release script for the Windows and macOS workflows (.github/workflows/build-windows.yml,
+ * build-macos.yml). Run from the
  * repository root with `node --experimental-strip-types src/updates/release-cli.ts <command>`.
  * Not part of the app bundle. It reads the version from its one source (package.json, through
  * tauri.conf.json) and the feed URL from tauri.conf.json. It never reads a key: the signature is
@@ -9,10 +10,20 @@
  *   rename-installer <dir>      rename Tauri's NSIS installer (and its .sig) to that name
  *   feed <dir> --date <iso>     write <dir>/latest.json when the installer is signed
  *   check-tag <tag>             fail unless <tag> is v<version>
+ *   rename-mac-archive <from> <to>
+ *                               move Tauri's macOS update archive (and its .sig) from <from> to
+ *                               <to>, named with the version; says so when there is none (no key)
+ *   merge-platform <feed> <dir> --out <file>
+ *                               write <file>: the release's latest.json <feed> with this version's
+ *                               darwin-aarch64 entry (the archive in <dir>) added; says so and
+ *                               writes nothing when <feed> or the signed archive is missing
  */
-import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { buildFeed, installerFileName, releaseAssetUrl, resolveAppVersion, tauriInstallerFileName } from "./release.ts";
+import {
+  buildFeed, installerFileName, MAC_UPDATER_TARGET, macArchiveFileName, mergePlatform, releaseAssetUrl, resolveAppVersion, tauriInstallerFileName,
+  tauriMacArchiveFileName,
+} from "./release.ts";
 
 interface TauriConf {
   productName?: string;
@@ -62,6 +73,55 @@ function writeFeed(dir: string, date: string | undefined) {
   process.stdout.write(`${join(dir, "latest.json")}\n`);
 }
 
+/** Move a file, also across file systems. */
+function move(from: string, to: string) {
+  try {
+    renameSync(from, to);
+  } catch {
+    copyFileSync(from, to);
+    rmSync(from);
+  }
+}
+
+function renameMacArchive(from: string, to: string) {
+  const { productName, version } = project();
+  const archive = join(from, tauriMacArchiveFileName(productName));
+  if (!existsSync(archive)) {
+    process.stdout.write("No update archive (the signing secret is not set): the disk image is published alone.\n");
+    return;
+  }
+  if (!existsSync(`${archive}.sig`)) fail(`${archive} has no .sig: the update archive must be signed`);
+  const target = macArchiveFileName(productName, version);
+  mkdirSync(to, { recursive: true });
+  move(archive, join(to, target));
+  move(`${archive}.sig`, join(to, `${target}.sig`));
+  process.stdout.write(`${target}\n`);
+}
+
+function mergeMacPlatform(feedPath: string, dir: string, out: string | undefined) {
+  const { productName, version, feedUrl } = project();
+  if (!out) fail("merge-platform needs --out <file>");
+  if (!feedUrl) fail("tauri.conf.json has no plugins.updater.endpoints");
+  if (!existsSync(feedPath)) {
+    process.stdout.write("The release has no latest.json (the Windows build had no signing key): no update feed to add the Mac update to.\n");
+    return;
+  }
+  const file = macArchiveFileName(productName, version);
+  if (!existsSync(join(dir, file)) || !existsSync(join(dir, `${file}.sig`))) {
+    process.stdout.write("No signed update archive (the signing secret is not set): latest.json is left as it is.\n");
+    return;
+  }
+  const feed = mergePlatform(readFileSync(feedPath, "utf8"), {
+    version,
+    target: MAC_UPDATER_TARGET,
+    url: releaseAssetUrl(feedUrl, version, file),
+    signature: readFileSync(join(dir, `${file}.sig`), "utf8").trim(),
+  });
+  mkdirSync(dirname(resolve(out)), { recursive: true });
+  writeFileSync(out, `${JSON.stringify(feed, null, 2)}\n`);
+  process.stdout.write(`${out}\n`);
+}
+
 function main(argv: string[]) {
   const [command, ...rest] = argv;
   try {
@@ -85,8 +145,18 @@ function main(argv: string[]) {
         process.stdout.write(`v${version}\n`);
         return;
       }
+      case "rename-mac-archive":
+        if (!rest[0] || !rest[1]) fail("rename-mac-archive <from dir> <to dir>");
+        return renameMacArchive(rest[0], rest[1]);
+      case "merge-platform": {
+        const at = rest.indexOf("--out");
+        if (!rest[0] || !rest[1] || at === 0 || at === 1) fail("merge-platform <latest.json> <dir> --out <file>");
+        return mergeMacPlatform(rest[0], rest[1], at >= 0 ? rest[at + 1] : undefined);
+      }
       default:
-        fail("usage: release-cli.ts installer-name | rename-installer <dir> | feed <dir> --date <iso> | check-tag <tag>");
+        fail(
+          "usage: release-cli.ts installer-name | rename-installer <dir> | feed <dir> --date <iso> | check-tag <tag> | rename-mac-archive <from> <to> | merge-platform <latest.json> <dir> --out <file>",
+        );
     }
   } catch (e) {
     fail(e instanceof Error ? e.message : String(e));

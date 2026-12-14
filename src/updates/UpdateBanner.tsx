@@ -5,8 +5,8 @@ import { UPDATE_STRINGS as S } from "./strings";
 /**
  * The one-line update banner at the top of the host window (UI-D11, US-045-AC2). Host only: it
  * reads presenting state and never publishes (US-045-AC5). "Install and restart" is shown only
- * where the app installs updates (Windows; US-046-AC7) and is disabled while the audience is live
- * or black (US-046-AC1).
+ * where the app installs updates (Windows and macOS, as the bridge says; US-046-AC7) and is
+ * disabled while the audience is live or black (US-046-AC1).
  */
 export function UpdateBanner() {
   const { store, state } = useUpdates();

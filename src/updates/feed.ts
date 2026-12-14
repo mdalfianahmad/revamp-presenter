@@ -24,9 +24,24 @@ export function feedVersion(text: string): string | null {
   return feed.version;
 }
 
-/** What the feed means for an app running `running`. */
-export function judgeFeed(text: string, running: string): FeedVerdict {
+/**
+ * What the feed means for an app running `running`. With `target` (the updater's platform key from
+ * the bridge, for example `darwin-aarch64`; `HostBridge.updateInfo`), a well-formed feed with no
+ * entry under exactly that key is no update for this platform (US-046-AC7, session 31): a Windows
+ * release before its Mac build, or a release with no Mac build. The Tauri updater would fail on
+ * it, so it is never offered. A `null` target (no key known on this platform) never gets an update.
+ * Without `target` the platforms are not consulted.
+ */
+export function judgeFeed(text: string, running: string, target?: string | null): FeedVerdict {
   const version = feedVersion(text);
   if (version === null) return { kind: "malformed" };
+  if (target !== undefined && !hasPlatform(text, target)) return { kind: "latest" };
   return isNewer(version, running) ? { kind: "available", version } : { kind: "latest" };
+}
+
+/** Whether a well-formed feed has an entry for `target`. */
+function hasPlatform(text: string, target: string | null): boolean {
+  if (target === null) return false;
+  const platforms = (JSON.parse(text) as { platforms: Record<string, unknown> }).platforms;
+  return Object.prototype.hasOwnProperty.call(platforms, target);
 }

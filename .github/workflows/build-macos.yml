@@ -2,10 +2,19 @@
 # (PRD 8.7). Never runs on a push or a pull request. Checked by
 # tests/repo/us-006-workflows.test.ts.
 #
-# app: builds the ad-hoc signed app and disk image and uploads it as a workflow artefact.
+# app: builds the ad-hoc signed app and disk image and uploads it as a workflow artefact. When the
+#   TAURI_SIGNING_PRIVATE_KEY secret exists the build also makes the signed update archive (the
+#   .app.tar.gz and its .sig, named Revamp-Presenter_<version>_aarch64.app.tar.gz); without the
+#   secret it still builds the disk image, with no update archive (US-046-AC4). The secrets are
+#   only ever passed as environment variables to the signed build step; nothing prints them.
 # release: only when the run was given a release tag (for example v1.4.1). The build is then
-#   made from that tag and the disk image is attached to that tag's GitHub Release, which the
-#   Windows workflow has already published (docs/RELEASE.md). With no tag, nothing is published.
+#   made from that tag and the disk image (and the update archive with its .sig, when signed) is
+#   attached to that tag's GitHub Release, which the Windows workflow has already published. The
+#   release's latest.json then gets a darwin-aarch64 entry (src/updates/release-cli.ts
+#   merge-platform; the Windows entry is kept as it is), so Macs update in the app (US-046-AC7,
+#   amended 14 December 2026; docs/RELEASE.md). With no tag, nothing is published.
+#
+# Checked by tests/repo/us-006-workflows.test.ts and us-046-secret.test.ts.
 name: build-macos
 
 on:
@@ -52,13 +61,30 @@ jobs:
 
       - run: npm ci
 
+      - name: Is the updater signing key set?
+        id: key
+        shell: bash
+        env:
+          KEY_PRESENT: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: echo "present=$KEY_PRESENT" >> "$GITHUB_OUTPUT"
+
       # Ad-hoc signature ("-"): no Apple account or secret. Without any valid signature,
       # Apple Silicon reports the downloaded app as "damaged" with no Open Anyway; with an
       # ad-hoc one, Gatekeeper offers System Settings > Privacy & Security > Open Anyway.
-      - name: Build the app and disk image (ad-hoc signed, not notarized)
+      - name: Build the app and disk image (ad-hoc signed, not notarized; no update archive)
+        if: steps.key.outputs.present != 'true'
         run: npx tauri build --bundles app,dmg
         env:
           APPLE_SIGNING_IDENTITY: "-"
+
+      - name: Build the app and disk image and sign the update archive for the updater
+        if: steps.key.outputs.present == 'true'
+        shell: bash
+        env:
+          APPLE_SIGNING_IDENTITY: "-"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build --bundles app,dmg --config '{"bundle":{"createUpdaterArtifacts":true}}'
 
       - name: Check the app's ad-hoc signature
         run: |
@@ -73,11 +99,19 @@ jobs:
           cd src-tauri/target/release/bundle/dmg
           for f in *.dmg; do [ "$f" = "${f// /-}" ] || mv "$f" "${f// /-}"; done
 
+      # Only a signed build has an update archive; without one this says so and does nothing.
+      - name: Name the update archive with the version, next to the disk image
+        shell: bash
+        run: node --experimental-strip-types src/updates/release-cli.ts rename-mac-archive src-tauri/target/release/bundle/macos src-tauri/target/release/bundle/dmg
+
       - name: Upload the build
         uses: actions/upload-artifact@v7
         with:
           name: revamp-presenter-macos
-          path: src-tauri/target/release/bundle/dmg/*.dmg
+          path: |
+            src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/release/bundle/dmg/*.app.tar.gz
+            src-tauri/target/release/bundle/dmg/*.app.tar.gz.sig
           if-no-files-found: error
 
   release:
@@ -89,15 +123,45 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Check the tag matches the version in package.json
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: node --experimental-strip-types src/updates/release-cli.ts check-tag "$TAG"
+
       - uses: actions/download-artifact@v7
         with:
           name: revamp-presenter-macos
           path: release
 
-      - name: Attach the disk image to the release
+      - name: Attach the disk image and the update archive to the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag }}
-        run: gh release upload "$TAG" release/*.dmg --clobber
+        run: gh release upload "$TAG" release/*.dmg $(ls release/*.app.tar.gz release/*.app.tar.gz.sig 2>/dev/null) --clobber
+
+      # The release's latest.json is the one the Windows release wrote (windows-x86_64). The script
+      # adds darwin-aarch64 and keeps the rest; with no latest.json on the release (Windows built
+      # without the key) or no signed archive, it says so and the feed is left alone.
+      - name: Add the Mac update to the release's update feed
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p feed
+          gh release view "$TAG" --json assets --jq '.assets[].name' > assets.txt
+          if grep -qx latest.json assets.txt; then gh release download "$TAG" --pattern latest.json --dir feed; fi
+          node --experimental-strip-types src/updates/release-cli.ts merge-platform feed/latest.json release --out merged/latest.json
+          if [ -f merged/latest.json ]; then gh release upload "$TAG" merged/latest.json --clobber; fi

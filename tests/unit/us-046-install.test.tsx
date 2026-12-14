@@ -90,7 +90,9 @@ describe("US-046 install an update", () => {
     expect(r.mem.logLines().filter((l) => l.includes("UPDATE-SIGNATURE"))).toHaveLength(1);
   });
 
-  test("US-046-AC7: where updates do not install in the app (macOS), the banner shows 'Version X is available' with no install button", async () => {
+  // US-046-AC7 as amended on 14 December 2026: macOS installs like Windows (tests/unit/us-046-mac-updates.test.tsx).
+  // A platform whose native side says it does not install in the app (Linux builds, CI only) keeps the version-only banner.
+  test("US-046-AC7: where the native side says updates do not install in the app (Linux, CI only), the banner shows 'Version X is available' with no install button", async () => {
     for (const seed of [null, view(liveState("slides", "live"))]) {
       const r = await renderUpdatesShell({ seed, update: { feed: NEWER, canInstall: false } });
       await waitFor(() => expect(banner()).not.toBeNull());
