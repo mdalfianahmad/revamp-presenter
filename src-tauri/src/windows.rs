@@ -11,7 +11,7 @@
 //! placement changed is not a user close).
 
 #[cfg(target_os = "macos")]
-use presenter_core::windows::monitor_points;
+use presenter_core::windows::{monitor_points, MACOS_AUDIENCE_LEVEL, MACOS_NORMAL_LEVEL};
 use presenter_core::windows::{startup_windows, AUDIENCE_LABEL, HOST_LABEL};
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -124,8 +124,13 @@ fn audience_url() -> &'static str {
 /// monitor's own scale (`presenter_core::windows::monitor_points`). The window library converts a
 /// physical position with the scale of the screen the window is on at that moment, and
 /// `set_simple_fullscreen` sizes the window to whatever screen it believes the window is on; both
-/// go wrong when the two screens differ in scale. So: move in points, simple fullscreen (hides
-/// the menu bar and dock, no new Space), then set the monitor's exact rectangle again.
+/// go wrong when the two screens differ in scale. So: move in points, simple fullscreen (no new
+/// Space), then set the monitor's exact rectangle again.
+///
+/// Menu bar (US-034-AC5, owner report 17 December 2026): simple fullscreen only AUTO-hides the
+/// menu bar and dock, and macOS hides them only on the display of the window in use (the host's),
+/// so the external display kept its menu bar. The window is raised above the menu bar
+/// (`MACOS_AUDIENCE_LEVEL`) while fullscreen.
 #[cfg(target_os = "macos")]
 fn fullscreen_on<R: Runtime>(w: &WebviewWindow<R>, x: i32, y: i32) -> tauri::Result<()> {
     let target = w
@@ -138,14 +143,30 @@ fn fullscreen_on<R: Runtime>(w: &WebviewWindow<R>, x: i32, y: i32) -> tauri::Res
             w.set_position(LogicalPosition::new(px, py))?;
             w.set_simple_fullscreen(true)?;
             w.set_size(LogicalSize::new(width, height))?;
-            w.set_position(LogicalPosition::new(px, py))
+            w.set_position(LogicalPosition::new(px, py))?;
         }
         // The monitor is gone since the page listed it: the placement loop sends a new spec.
         None => {
             w.set_position(Position::Physical(PhysicalPosition::new(x, y)))?;
-            w.set_simple_fullscreen(true)
+            w.set_simple_fullscreen(true)?;
         }
     }
+    set_level(w, MACOS_AUDIENCE_LEVEL)
+}
+
+/// Set the window's AppKit level (`NSWindow.setLevel`, crate `objc2-app-kit`), on the main thread
+/// as AppKit requires.
+#[cfg(target_os = "macos")]
+fn set_level<R: Runtime>(w: &WebviewWindow<R>, level: isize) -> tauri::Result<()> {
+    let window = w.clone();
+    w.run_on_main_thread(move || {
+        if let Ok(ptr) = window.ns_window() {
+            // SAFETY: `ns_window` is this window's live `NSWindow` (non-null when Ok), and this
+            // closure runs on the main thread, where AppKit windows may be used.
+            let ns_window = unsafe { &*(ptr as *const objc2_app_kit::NSWindow) };
+            ns_window.setLevel(level);
+        }
+    })
 }
 #[cfg(not(target_os = "macos"))]
 fn fullscreen_on<R: Runtime>(w: &WebviewWindow<R>, x: i32, y: i32) -> tauri::Result<()> {
@@ -155,6 +176,7 @@ fn fullscreen_on<R: Runtime>(w: &WebviewWindow<R>, x: i32, y: i32) -> tauri::Res
 
 #[cfg(target_os = "macos")]
 fn leave_fullscreen<R: Runtime>(w: &WebviewWindow<R>) -> tauri::Result<()> {
+    set_level(w, MACOS_NORMAL_LEVEL)?;
     w.set_simple_fullscreen(false)
 }
 #[cfg(not(target_os = "macos"))]

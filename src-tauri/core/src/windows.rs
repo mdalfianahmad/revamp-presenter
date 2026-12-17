@@ -58,9 +58,33 @@ pub fn monitor_points(geometry: (i32, i32, u32, u32), scale: f64) -> Option<(f64
     Some((f64::from(x) / scale, f64::from(y) / scale, f64::from(width) / scale, f64::from(height) / scale))
 }
 
+/// macOS window levels (AppKit `NSWindowLevel`, the values of CGWindowLevel.h), named once here.
+/// The audience window is raised to `MACOS_AUDIENCE_LEVEL` while it is fullscreen (US-034-AC5,
+/// owner report 17 December 2026): simple fullscreen only AUTO-hides the menu bar, and macOS
+/// applies that only on the display of the window in use, the host's. Above the menu bar and its
+/// status items, the external display shows nothing but the audience page. Back to
+/// `MACOS_NORMAL_LEVEL` when it becomes the fallback window.
+pub const MACOS_NORMAL_LEVEL: isize = 0;
+pub const MACOS_DOCK_LEVEL: isize = 20;
+pub const MACOS_MENU_BAR_LEVEL: isize = 24;
+pub const MACOS_STATUS_LEVEL: isize = 25;
+pub const MACOS_AUDIENCE_LEVEL: isize = MACOS_STATUS_LEVEL + 1;
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // US-034-AC5 (owner report, 17 December 2026: the macOS menu bar showed at the top of the
+    // external display while presenting). Levels are AppKit's `NSWindowLevel` values
+    // (CGWindowLevel.h: kCGDockWindowLevel 20, kCGMainMenuWindowLevel 24, kCGStatusWindowLevel 25).
+    #[test]
+    fn us_034_ac5_the_macos_audience_window_level_is_above_the_menu_bar_its_status_items_and_the_dock() {
+        assert_eq!((MACOS_DOCK_LEVEL, MACOS_MENU_BAR_LEVEL, MACOS_STATUS_LEVEL, MACOS_NORMAL_LEVEL), (20, 24, 25, 0));
+        for below in [MACOS_DOCK_LEVEL, MACOS_MENU_BAR_LEVEL, MACOS_STATUS_LEVEL] {
+            assert!(MACOS_AUDIENCE_LEVEL > below, "audience level {MACOS_AUDIENCE_LEVEL} must be above {below}");
+        }
+        assert_eq!(MACOS_AUDIENCE_LEVEL, MACOS_STATUS_LEVEL + 1, "just above the menu bar's status items, no higher");
+    }
 
     // US-034-AC5
     #[test]
