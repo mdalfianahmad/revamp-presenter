@@ -16,7 +16,8 @@
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 pub const PAGES_DIR: &str = "pages";
 pub const IMAGES_DIR: &str = "images";
@@ -140,18 +141,35 @@ type StepHook = Box<dyn Fn(WriteStep) -> io::Result<()> + Send + Sync>;
 
 pub struct Cache {
     dir: PathBuf,
-    lock: Mutex<()>,
+    /// Shared by every `Cache` on the same folder in this process (`folder_lock`).
+    lock: Arc<Mutex<()>>,
     step_hook: Option<StepHook>,
+}
+
+/// One lock per cache folder for the whole process (S32): the app's cache and the tablet server's
+/// image fetcher each hold a `Cache` on the same folder, and a sweep or write by one must wait for
+/// a write by the other (otherwise a sweep can remove the other's temp file mid-write, or two
+/// writes of one image share one temp file).
+fn folder_lock(dir: &Path) -> Arc<Mutex<()>> {
+    static LOCKS: OnceLock<Mutex<HashMap<PathBuf, Weak<Mutex<()>>>>> = OnceLock::new();
+    let mut locks = LOCKS.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(lock) = locks.get(dir).and_then(Weak::upgrade) {
+        return lock;
+    }
+    locks.retain(|_, w| w.strong_count() > 0);
+    let lock = Arc::new(Mutex::new(()));
+    locks.insert(dir.to_path_buf(), Arc::downgrade(&lock));
+    lock
 }
 
 impl Cache {
     pub fn new(dir: PathBuf) -> Self {
-        Cache { dir, lock: Mutex::new(()), step_hook: None }
+        Cache { lock: folder_lock(&dir), dir, step_hook: None }
     }
 
     /// A cache whose writes call `hook` at each `WriteStep`; an `Err` stops the write there. Tests only.
     pub fn with_step_hook(dir: PathBuf, hook: impl Fn(WriteStep) -> io::Result<()> + Send + Sync + 'static) -> Self {
-        Cache { dir, lock: Mutex::new(()), step_hook: Some(Box::new(hook)) }
+        Cache { lock: folder_lock(&dir), dir, step_hook: Some(Box::new(hook)) }
     }
 
     pub fn dir(&self) -> &PathBuf {
@@ -285,7 +303,6 @@ pub fn state_record(prepared_at: &str, body_json: &str) -> Result<String, CacheE
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
 
     fn temp_dir(name: &str) -> PathBuf {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
@@ -451,6 +468,30 @@ mod tests {
     fn us_042_ac3_an_image_write_killed_before_the_rename_leaves_the_previous_copy() {
         // US-042-AC3
         image_killed_keeps_previous(WriteStep::TempWritten, "img-rename");
+    }
+
+    // US-042-AC3 (S32, CI run 50071996695): the tablet server's image fetcher and the app each hold
+    // a `Cache` on the same folder; the app's start sweeps leftover temp files. A sweep by one
+    // must never remove the temp file of a write the other has in progress.
+    #[test]
+    fn us_042_ac3_two_caches_on_one_folder_share_one_lock_so_a_sweep_never_removes_a_write_in_progress() {
+        let dir = temp_dir("shared-lock");
+        let (at_rename, reached) = std::sync::mpsc::channel::<()>();
+        let at_rename = Mutex::new(at_rename);
+        let writer = Arc::new(Cache::with_step_hook(dir.clone(), move |step| {
+            if step == WriteStep::TempWritten {
+                let _ = at_rename.lock().unwrap().send(());
+                std::thread::sleep(std::time::Duration::from_millis(300));
+            }
+            Ok(())
+        }));
+        let w = writer.clone();
+        let put = std::thread::spawn(move || w.put_image(IMG, "image/png", b"new bytes"));
+        reached.recv().unwrap();
+        let other = Cache::new(dir.clone());
+        other.sweep_temp();
+        assert!(put.join().unwrap().is_ok(), "the write in progress completed");
+        assert_eq!(other.get_image(IMG).unwrap(), Some(StoredImage { content_type: "image/png".into(), bytes: b"new bytes".to_vec() }));
     }
 
     #[test]

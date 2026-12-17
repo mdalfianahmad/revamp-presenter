@@ -3498,6 +3498,7 @@ dependencies = [
  "arboard",
  "cairo-rs",
  "core",
+ "objc2-app-kit",
  "png",
  "serde_json",
  "tauri",

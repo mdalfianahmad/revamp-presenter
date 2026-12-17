@@ -51,3 +51,10 @@ pub const IMAGE_FETCH_WORKERS: usize = 4;
 /// to end before it is answered 404 (the tablet then shows the slide's placeholder, as the audience
 /// window does for an image that fails). Longer than the app's own fetch time limit (15 s).
 pub const ASSET_FETCH_WAIT: Duration = Duration::from_secs(20);
+
+/// A slide image from the web whose fetch failed is fetched again by the laptop on its own, while
+/// the latest state names it: first after `IMAGE_RETRY_FIRST`, then after twice the last wait, at
+/// most `IMAGE_RETRY_MAX` (S32-retry, owner report 17 December 2026: a slide that failed once
+/// stayed missing on the tablets until it was sent again).
+pub const IMAGE_RETRY_FIRST: Duration = Duration::from_secs(2);
+pub const IMAGE_RETRY_MAX: Duration = Duration::from_secs(30);

@@ -15,8 +15,12 @@
 //! - Only the latest state's images are kept (US-051-AC6); an image no longer wanted is let go,
 //!   and a fetch that ends after its image stopped being wanted is not kept.
 //! - Fetches run on their own threads: a slow or failed fetch delays no publish and no stream.
+//! - A failed fetch is tried again on its own while the latest state names the image, after
+//!   `IMAGE_RETRY_FIRST`, then twice the last wait each time, at most `IMAGE_RETRY_MAX`, on the
+//!   server's clock (S32-retry). A publish that names it again tries it at once, as before.
 
-use super::limits::{IMAGE_FETCH_WORKERS, POLL};
+use super::clock::Clock;
+use super::limits::{IMAGE_FETCH_WORKERS, IMAGE_RETRY_FIRST, IMAGE_RETRY_MAX, POLL};
 use super::view::Asset;
 use crate::cache::Cache;
 use std::collections::HashMap;
@@ -61,10 +65,21 @@ pub fn served_mime(content_type: &str) -> String {
 }
 
 enum Slot {
-    Waiting,
-    Fetching,
+    /// To fetch now. `wait` is the wait after the last failure (zero when none failed yet).
+    Waiting { wait: Duration },
+    Fetching { wait: Duration },
     Done(Asset),
-    Failed,
+    /// Failed; fetched again once the server's clock reaches `retry_at` (S32-retry).
+    Failed { retry_at: Duration, wait: Duration },
+}
+
+/// The wait after one more failure: `IMAGE_RETRY_FIRST`, then twice the last, at most `IMAGE_RETRY_MAX`.
+fn next_wait(last: Duration) -> Duration {
+    if last.is_zero() {
+        IMAGE_RETRY_FIRST
+    } else {
+        (last * 2).min(IMAGE_RETRY_MAX)
+    }
 }
 
 struct Inner {
@@ -78,6 +93,7 @@ struct Shared {
     inner: Mutex<Inner>,
     changed: Condvar,
     fetcher: Arc<dyn ImageFetcher>,
+    clock: Arc<dyn Clock>,
 }
 
 /// The web images of the latest state: what is held, being fetched or waiting.
@@ -90,8 +106,8 @@ pub struct WebImages {
 }
 
 impl WebImages {
-    pub fn start(fetcher: Arc<dyn ImageFetcher>) -> Self {
-        let shared = Arc::new(Shared { inner: Mutex::new(Inner { order: Vec::new(), slots: HashMap::new(), stop: false }), changed: Condvar::new(), fetcher });
+    pub fn start(fetcher: Arc<dyn ImageFetcher>, clock: Arc<dyn Clock>) -> Self {
+        let shared = Arc::new(Shared { inner: Mutex::new(Inner { order: Vec::new(), slots: HashMap::new(), stop: false }), changed: Condvar::new(), fetcher, clock });
         let workers = (0..IMAGE_FETCH_WORKERS)
             .filter_map(|_| {
                 let s = shared.clone();
@@ -111,7 +127,8 @@ impl WebImages {
                 continue;
             }
             let slot = match inner.slots.remove(url) {
-                Some(Slot::Failed) | None => Slot::Waiting,
+                Some(Slot::Failed { wait, .. }) => Slot::Waiting { wait },
+                None => Slot::Waiting { wait: Duration::ZERO },
                 Some(kept) => kept,
             };
             slots.insert(url.clone(), slot);
@@ -130,8 +147,8 @@ impl WebImages {
         loop {
             match inner.slots.get(url)? {
                 Slot::Done(a) => return Some(a.clone()),
-                Slot::Failed => return None,
-                Slot::Waiting | Slot::Fetching => {}
+                Slot::Failed { .. } => return None,
+                Slot::Waiting { .. } | Slot::Fetching { .. } => {}
             }
             let left = deadline.checked_duration_since(Instant::now())?;
             if inner.stop {
@@ -164,9 +181,15 @@ fn work(shared: &Shared) {
                 if inner.stop {
                     return;
                 }
-                let next = inner.order.iter().find(|u| matches!(inner.slots.get(*u), Some(Slot::Waiting))).cloned();
-                if let Some(url) = next {
-                    inner.slots.insert(url.clone(), Slot::Fetching);
+                // The most needed image that is waiting, or whose retry time has come (S32-retry).
+                let now = shared.clock.now();
+                let next = inner.order.iter().find_map(|u| match inner.slots.get(u) {
+                    Some(Slot::Waiting { wait }) => Some((u.clone(), *wait)),
+                    Some(Slot::Failed { retry_at, wait }) if *retry_at <= now => Some((u.clone(), *wait)),
+                    _ => None,
+                });
+                if let Some((url, wait)) = next {
+                    inner.slots.insert(url.clone(), Slot::Fetching { wait });
                     break url;
                 }
                 inner = match shared.changed.wait_timeout(inner, POLL * 5) {
@@ -178,10 +201,13 @@ fn work(shared: &Shared) {
         let result = shared.fetcher.fetch(&url);
         let Ok(mut inner) = shared.inner.lock() else { return };
         // Kept only if the latest state still wants it (and nothing replaced the slot meanwhile).
-        if matches!(inner.slots.get(&url), Some(Slot::Fetching)) {
+        if let Some(&Slot::Fetching { wait }) = inner.slots.get(&url) {
             let slot = match result {
                 Ok((content_type, bytes)) => Slot::Done(Asset { mime: served_mime(&content_type), bytes: Arc::new(bytes) }),
-                Err(_) => Slot::Failed,
+                Err(_) => {
+                    let wait = next_wait(wait);
+                    Slot::Failed { retry_at: shared.clock.now() + wait, wait }
+                }
             };
             inner.slots.insert(url, slot);
         }

@@ -22,7 +22,8 @@ import { parseAudienceView } from "../../presenting/validate";
 import { SafeHtml } from "./SafeHtml";
 import { userMessage } from "../../log/errors";
 import { fillMessage } from "../../slides/strings";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { Timers } from "../../platform/remote";
 import { QuranPage } from "../../quran/QuranPage";
 import { PAGE_TEXT_CLASS } from "../../text/page-text";
 import "./render.css";
@@ -41,20 +42,60 @@ export interface AudienceRendererProps {
   /** Size of the surface in CSS pixels (the audience window, or the preview's reference size). */
   width: number;
   height: number;
+  /**
+   * Ask again for a slide image that failed, `ms` after each failed try, while its placeholder
+   * shows (S32-retry). Given by the tablet page only; the audience window and preview never retry.
+   */
+  slideRetry?: SlideRetry;
+}
+
+export interface SlideRetry {
+  ms: number;
+  timers: Timers;
 }
 
 function Media({ src }: { src: string }) {
   return <img className="audience-media" src={src} alt="" draggable={false} />;
 }
 
-/** One slide: its image, or the slide placeholder once the image fails (keyed by slide and source). */
-function Slide({ src, n, height }: { src: string; n: number; height: number }) {
+/**
+ * One slide: its image, or the slide placeholder once the image fails (keyed by slide and source).
+ * With `retry` (the tablet page), a hidden copy of the image is asked for `retry.ms` after each
+ * failed try, one try at a time, and the slide is shown as soon as one loads (S32-retry).
+ */
+function Slide({ src, n, height, retry }: { src: string; n: number; height: number; retry?: SlideRetry }) {
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [trying, setTrying] = useState(false);
+  useEffect(() => {
+    if (!failed || trying || !retry) return;
+    const handle = retry.timers.set(() => {
+      setAttempt((a) => a + 1);
+      setTrying(true);
+    }, retry.ms);
+    return () => retry.timers.clear(handle);
+  }, [failed, trying, retry]);
   if (failed) {
     return (
-      <p className="audience-placeholder" data-slide-failed style={{ fontSize: `${height / AUDIENCE_TEXT_DIVISOR}px` }}>
-        {fillMessage(userMessage("SLIDE-IMG"), { n })}
-      </p>
+      <>
+        <p className="audience-placeholder" data-slide-failed style={{ fontSize: `${height / AUDIENCE_TEXT_DIVISOR}px` }}>
+          {fillMessage(userMessage("SLIDE-IMG"), { n })}
+        </p>
+        {trying && (
+          <img
+            key={attempt}
+            data-slide-retry
+            hidden
+            src={src}
+            alt=""
+            onLoad={() => {
+              setTrying(false);
+              setFailed(false);
+            }}
+            onError={() => setTrying(false)}
+          />
+        )}
+      </>
     );
   }
   return <img className="audience-media" src={src} alt="" draggable={false} onError={() => setFailed(true)} />;
@@ -110,11 +151,11 @@ export function TextContent({ payload, width, height }: { payload: TextPayload; 
   );
 }
 
-function Live({ live, width, height }: { live: LiveContent; width: number; height: number }) {
+function Live({ live, width, height, slideRetry }: { live: LiveContent; width: number; height: number; slideRetry?: SlideRetry }) {
   switch (live.kind) {
     case "slides": {
       const src = slideSource(live.payload);
-      return <Slide key={`${live.payload.index}:${src}`} src={src} n={live.payload.index + 1} height={height} />;
+      return <Slide key={`${live.payload.index}:${src}`} src={src} n={live.payload.index + 1} height={height} retry={slideRetry} />;
     }
     case "pdf":
       return <Media src={live.payload.pages[live.payload.page - 1]} />;
@@ -136,7 +177,7 @@ function Idle({ screen }: { screen: IdleScreen }) {
   );
 }
 
-export function AudienceRenderer({ view: given, width, height, parse = parseAudienceView }: AudienceRendererProps) {
+export function AudienceRenderer({ view: given, width, height, parse = parseAudienceView, slideRetry }: AudienceRendererProps) {
   // Checked again here: whatever arrives, only a well-formed view of the five kinds is drawn.
   const view = parse(given, DEFAULT_IDLE);
   const style = { width: `${width}px`, height: `${height}px` };
@@ -146,7 +187,7 @@ export function AudienceRenderer({ view: given, width, height, parse = parseAudi
   if (view && view.audience === "live" && view.live) {
     return (
       <div className="audience-screen" data-audience-screen="live" data-audience-kind={view.live.kind} style={style}>
-        <Live live={view.live} width={width} height={height} />
+        <Live live={view.live} width={width} height={height} slideRetry={slideRetry} />
       </div>
     );
   }

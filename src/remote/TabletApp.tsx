@@ -8,6 +8,8 @@
  *   (translate and scale). No font size, line break or page break is changed to fit.
  * - Black until there is a picture: before the first event, and while the view is null, only the
  *   black screen (US-052-AC7). A view that is not a valid view leaves the last picture.
+ * - A slide image that fails shows the slide placeholder and is asked for again every
+ *   `slideRetryMs` until it loads (S32-retry); the audience window does not retry.
  * - Connection lost: the picture stays; after `markDelayMs` a grey dot shows in the corner and
  *   goes when the stream is back (US-052-AC9, AC10).
  */
@@ -57,6 +59,8 @@ export function TabletApp({ bridge, env }: TabletAppProps) {
     [env],
   );
   const preloader = useMemo(() => createPreloader(env.loadImage), [env]);
+  // A slide image that fails is asked for again while its placeholder shows (S32-retry).
+  const slideRetry = useMemo(() => ({ ms: REMOTE_PAGE.slideRetryMs, timers: env.timers }), [env]);
   const mark = useMemo(() => createMark(env.timers, REMOTE_PAGE.markDelayMs), [env]);
   const markShown = useSyncExternalStore(mark.subscribe, mark.shown);
 
@@ -131,7 +135,7 @@ export function TabletApp({ bridge, env }: TabletAppProps) {
           data-remote-stage
           style={{ width: `${stage.width}px`, height: `${stage.height}px`, transform: `translate(${placed.left}px, ${placed.top}px) scale(${placed.scale})` }}
         >
-          <AudienceRenderer view={picture.view} width={stage.width} height={stage.height} parse={parseTabletView} />
+          <AudienceRenderer view={picture.view} width={stage.width} height={stage.height} parse={parseTabletView} slideRetry={slideRetry} />
         </div>
       )}
       {markShown && <div className="remote-mark" data-remote-mark />}
