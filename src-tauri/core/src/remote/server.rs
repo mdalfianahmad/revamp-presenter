@@ -96,7 +96,7 @@ impl RemoteServer {
         let port = listener.local_addr().map_err(StartError::Start)?.port();
         listener.set_nonblocking(true).map_err(StartError::Start)?;
         let view = remote_view(&initial, &config.build);
-        let web_images = fetcher.map(WebImages::start);
+        let web_images = fetcher.map(|f| WebImages::start(f, clock.clone()));
         if let Some(w) = &web_images {
             w.want(&view.fetch_order);
         }
@@ -122,11 +122,14 @@ impl RemoteServer {
                 // Ends when every sender is gone (the server stopped).
                 while let Ok(p) = published.recv() {
                     let view = remote_view_after(&p, &build, Some((prev.0.as_ref(), &prev.1)));
-                    worker_shared.broadcast(event_text(&view.json), view.assets.clone(), view.web.clone());
                     // The host's state, not a tablet, says which web images the laptop fetches.
+                    // Named before the event goes out, so a tablet that asks for an image as soon
+                    // as it reads the event finds it held or being fetched, never unknown (S32-retry;
+                    // the S29 review's "broadcast before want" gap).
                     if let Some(w) = &worker_shared.web_images {
                         w.want(&view.fetch_order);
                     }
+                    worker_shared.broadcast(event_text(&view.json), view.assets.clone(), view.web.clone());
                     prev = (p, view);
                 }
             })

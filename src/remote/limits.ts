@@ -8,6 +8,11 @@ export const REMOTE_PAGE = {
   streamPath: "/stream",
   /** How long after losing the stream the page tries again, without limit (US-052-AC9). */
   retryMs: 2000,
+  /**
+   * How long after a slide image fails the page asks for it again, while its placeholder shows
+   * (S32-retry, owner report 17 December 2026). The same 2 seconds as `retryMs`.
+   */
+  slideRetryMs: 2000,
   /** Without a connection for this long, the grey mark appears (US-052-AC10). */
   markDelayMs: 5000,
   /** The page reloads itself for a new build at most this often (US-052-AC11). */

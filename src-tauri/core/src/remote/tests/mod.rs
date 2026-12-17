@@ -9,3 +9,4 @@ mod us_056;
 mod s29_measure;
 mod s29_freeze;
 mod s29_slides;
+mod s32_retry;
