@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Revamp Presenter: quick guide</title>
+<!-- Text and layout of the user guide. Pictures: capture.mjs. Output files: render.mjs. -->
+<link rel="stylesheet" href="../../node_modules/@fontsource/dm-sans/400.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/dm-sans/500.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/dm-sans/700.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/cormorant-garamond/600.css">
+<style>
+:root { --paper:#fbf8f3; --ink:#16110f; --soft:#5a4e47; --line:#dcd2c6; --brand:#7a1416; --mark:#ffc53d; }
+* { box-sizing:border-box; margin:0; }
+body { background:var(--paper); color:var(--ink); font:400 24px/1.42 "DM Sans",sans-serif; -webkit-print-color-adjust:exact; }
+.sheet { width:1240px; padding:50px 60px 0; }
+.sheet:last-child { padding-bottom:56px; }
+/* On paper each sheet is one A4 page; on screen they join into one long picture. */
+@page { size:1240px 1754px; margin:0; }
+@media print { .sheet { height:1750px; overflow:hidden; break-after:page; } .sheet:last-child { break-after:auto; } }
+@media screen { .sheet + .sheet section:first-child { border-top:2px solid var(--line); padding-top:24px; } }
+.flow { display:flex; flex-direction:column; gap:38px; }
+h1 { font:600 86px/1 "Cormorant Garamond",serif; letter-spacing:-.01em; }
+h2 { font:600 52px/1.08 "Cormorant Garamond",serif; color:var(--brand); margin-bottom:14px; }
+h3 { font-size:25px; font-weight:700; margin-bottom:6px; }
+b { font-weight:700; }
+.lead { font-size:27px; color:var(--soft); margin-top:12px; }
+section { border-top:2px solid var(--line); padding-top:24px; }
+.sheet section:first-child { border:0; padding:0; }
+img { display:block; }
+.shot { width:100%; border-radius:12px; }
+.cols { display:grid; grid-template-columns:1fr 1fr; gap:32px; }
+.three { grid-template-columns:repeat(3,1fr); }
+.gap { margin-top:20px; }
+ol { list-style:none; padding:0; display:grid; gap:11px; }
+li { display:grid; grid-template-columns:38px 1fr; gap:14px; }
+.n { width:36px; height:36px; border-radius:50%; background:var(--mark); font-weight:700; font-size:21px; line-height:36px; text-align:center; display:inline-block; }
+.key { display:inline-block; border:2px solid var(--ink); border-bottom-width:4px; border-radius:8px; padding:0 11px; font-weight:700; font-size:21px; line-height:31px; background:#fff; white-space:nowrap; }
+.rail { display:inline-block; height:62px; border-radius:10px; vertical-align:middle; background:#100c0a; }
+li:has(.rail) { align-items:center; }
+li.top { align-items:start; }
+.note { background:#f0e8da; border-radius:12px; padding:17px 24px; }
+.warn { background:var(--brand); color:#fff; border-radius:12px; padding:22px 28px; font-size:27px; }
+.small { font-size:20px; color:var(--soft); margin-top:8px; }
+.tablet { border:16px solid var(--ink); border-radius:26px; background:#000; }
+.tablet img { width:100%; border-radius:8px; }
+</style>
+</head>
+<body>
+
+<div class="sheet"><div class="flow">
+  <section>
+    <h1>Revamp Presenter</h1>
+    <p class="lead">How to run the screen at a session. You browse on the laptop. The audience sees only what you <b>send to the screen</b>.</p>
+  </section>
+
+  <section>
+    <h2>Choose the programme</h2>
+    <div class="cols">
+      <img class="shot" src="shots/home.png" alt="">
+      <img class="shot" src="shots/hub.png" alt="">
+    </div>
+    <img class="shot gap" src="shots/list.png" alt="">
+    <ol class="gap">
+      <li><span class="n">1</span><span>On <b>Home</b>, click the logo: REVAMP, RELITE or BTB.</span></li>
+      <li><span class="n">2</span><span>Click what you are running, for example READ.</span></li>
+      <li><span class="n">3</span><span>Click an item in the itinerary to open it.</span></li>
+    </ol>
+    <p class="note gap"><b>REMIND and both BTB items need your own PDF first.</b> Go to Settings, find “Your slide PDFs” and click Choose…</p>
+  </section>
+
+  <section>
+    <h2>Send, black, stop</h2>
+    <div class="cols" style="grid-template-columns:430px 1fr">
+      <img class="shot" src="shots/send.png" alt="">
+      <ol style="align-content:center">
+        <li style="display:block"><b>Send to screen</b> starts presenting what you have open. Sending something else replaces it at once.</li>
+        <li style="display:block"><b>Black</b> hides the picture. Press it again to bring back the same slide.</li>
+        <li style="display:block"><b>Stop</b> ends it. The audience sees the idle screen (the logo).</li>
+      </ol>
+    </div>
+    <img class="shot gap" src="shots/bar.png" alt="">
+    <p class="small">This bar shows at the top whenever something is live. Black and Stop are also in the bar on the left.</p>
+  </section>
+</div></div>
+
+<div class="sheet"><div class="flow">
+  <section>
+    <h2>The preview is the audience. The main area is only you.</h2>
+    <img class="shot" src="shots/two-places.png" alt="">
+    <div class="cols gap">
+      <div><h3><span class="n">A</span>&ensp;Main area: private</h3>Moving slides here does <b>not</b> move the audience. Use it to look ahead. Here, you are on slide 5.</div>
+      <div><h3><span class="n">B</span>&ensp;Live preview: what they see</h3>The audience is still on slide 2. Move them with the arrows in the <b>top bar</b>, your keyboard or a clicker.</div>
+    </div>
+    <p class="warn gap">Want the audience on the slide in your main area? Press <b>Send to screen</b>.</p>
+  </section>
+
+  <section>
+    <h2>Next and previous</h2>
+    <img class="shot" src="shots/bar-page.png" alt="">
+    <div class="cols three gap">
+      <div><h3>Mouse</h3>Click the left and right arrows in the top bar.</div>
+      <div><h3>Keyboard</h3><span class="key">→</span> next, <span class="key">←</span> previous. This also turns Quran pages.</div>
+      <div><h3>Clicker</h3>Plug it in and use its next and back buttons. For a black screen, click Black in the app.</div>
+    </div>
+    <p class="note gap"><b>Keys or clicker not working?</b> Check that the top bar says “Keyboard: on”. Then click an empty part of the app, so you are not typing in a search box.</p>
+  </section>
+</div></div>
+
+<div class="sheet"><div class="flow">
+  <section>
+    <h2>Pages without slides: scroll inside the preview</h2>
+    <div class="cols" style="grid-template-columns:640px 1fr">
+      <img class="shot" src="shots/scroll.png" alt="">
+      <div style="align-self:center">Some resources are one long page of text. Put your mouse <b>over the preview on the right</b> and scroll, or press <span style="white-space:nowrap"><span class="key">↑</span> <span class="key">↓</span>.</span><br><br>Scrolling the main area moves only your own view.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Choose a qasidah</h2>
+    <img class="shot" src="shots/qasidah.png" alt="">
+    <ol class="gap">
+      <li><span class="n">1</span><span>Click <img class="rail" src="shots/rail-qasidah.png" alt="Qasidah"> in the bar on the left.</span></li>
+      <li><span class="n">2</span><span>Search by name, in Latin or Arabic letters, or scroll through the list.</span></li>
+      <li><span class="n">3</span><span>Click the qasidah. It opens at its first slide. Press <b>Send to screen</b>.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Upload a qasidah</h2>
+    <img class="shot" src="shots/qasidah-add.png" alt="">
+    <ol class="gap">
+      <li><span class="n">1</span><span>On the Qasidah page, click <b>Add qasidah</b>, beside the search box.</span></li>
+      <li><span class="n">2</span><span>Choose the file. It must be a PDF, one PDF for each qasidah.</span></li>
+      <li><span class="n">3</span><span>Type its name. The Arabic name is optional.</span></li>
+      <li><span class="n">4</span><span>Click <b>Add</b>. It appears at the end of the list, tagged “Added”.</span></li>
+    </ol>
+  </section>
+</div></div>
+
+<div class="sheet"><div class="flow">
+  <section>
+    <h2>Quran</h2>
+    <div class="cols" style="grid-template-columns:640px 1fr">
+      <img class="shot" src="shots/quran.png" alt="">
+      <ol style="align-content:start">
+        <li><span class="n">1</span><span>Click <img class="rail" src="shots/rail-quran.png" alt="Quran"> on the left.</span></li>
+        <li><span class="n">2</span><span>Pick Whole surah, Juz or Pick verses.</span></li>
+        <li><span class="n">3</span><span>Type what you want, then press Enter.</span></li>
+        <li><span class="n">4</span><span>Choose Arabic only, or with translation.</span></li>
+        <li><span class="n">5</span><span>Press <b>Send to screen</b>.</span></li>
+      </ol>
+    </div>
+    <p class="note gap"><b>What to type:</b> surah <b>36</b>, juz <b>1</b> to <b>30</b>, verses <b>18:10-12</b>. For a long reading, <b>Set bookmark</b> saves your place and <b>Resume from bookmark</b> returns to it.</p>
+  </section>
+
+  <section>
+    <h2>Sunnah.com</h2>
+    <div class="cols">
+      <img class="shot" src="shots/sunnah.png" alt="">
+      <img class="shot" src="shots/sunnah-shot.png" alt="">
+    </div>
+    <p class="small">The website is drawn as a sketch here. Yours shows the real sunnah.com and needs internet.</p>
+    <ol class="gap">
+      <li><span class="n">1</span><span>Click <img class="rail" src="shots/rail-sunnah.png" alt="Sunnah"> in the bar on the left.</span></li>
+      <li><span class="n">2</span><span>Search and open the hadith, as on the website.</span></li>
+      <li><span class="n">3</span><span>Click <b>Send to screen</b> or <img class="rail" src="shots/rail-screenshot.png" alt="Screenshot"> and the window dims.</span></li>
+      <li><span class="n">4</span><span>Drag a box around the hadith.</span></li>
+      <li><span class="n">5</span><span>Click <b>Present</b>. The audience sees only what is in the box.</span></li>
+    </ol>
+    <p class="note gap">It is sent as a picture, so it cannot scroll. For a long hadith, send it in parts.</p>
+  </section>
+</div></div>
+
+<div class="sheet"><div class="flow">
+  <section>
+    <h2>Connect the tablets</h2>
+    <div class="cols" style="grid-template-columns:540px 1fr">
+      <div>
+        <img class="shot" src="shots/tablets.png" alt="">
+        <p class="small">Example only. Scan the code on your own laptop.</p>
+      </div>
+      <ol style="align-content:start">
+        <li><span class="n">1</span><span>Put the laptop and the tablets on the <b>same Wi-Fi</b>.</span></li>
+        <li class="top"><span class="n">2</span><span>On the laptop, click <img class="rail" src="shots/rail-settings.png" alt="Settings"><br>Scroll to “Tablet displays” and tick the box. If Windows asks, click Allow access.</span></li>
+        <li><span class="n">3</span><span>Point the tablet’s camera at the code and tap the link. Or type the address shown into Chrome.</span></li>
+        <li><span class="n">4</span><span>Tap the tablet once for full screen.</span></li>
+        <li><span class="n">5</span><span>Check that the laptop counts it: “1 tablet connected”.</span></li>
+      </ol>
+    </div>
+    <div class="cols gap" style="grid-template-columns:540px 1fr;align-items:center">
+      <div class="tablet"><img src="shots/audience.png" alt=""></div>
+      <div>
+        <p>Tablets follow the big screen by themselves: send, next, black and stop.</p>
+        <p style="margin-top:14px"><b>Black page?</b> Check on the laptop that Black is off, then send something.</p>
+        <p style="margin-top:14px"><b>Grey dot in the corner?</b> The tablet lost the laptop. Check the Wi-Fi. It reconnects by itself.</p>
+      </div>
+    </div>
+    <p class="note gap"><b>“This site can’t be reached”?</b> Many guest Wi-Fi networks block this. Put every device on a phone hotspot instead.</p>
+  </section>
+</div></div>
+</body>
+</html>
