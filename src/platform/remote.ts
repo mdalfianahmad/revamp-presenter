@@ -12,6 +12,7 @@
  * session's file, so this is an `AudienceBridge` in every method and differs only in that tag
  * (NOTES.md, session 27).
  */
+import { fillKept } from "./step";
 import type { AudienceBridge, PresentingSnapshot, Unsubscribe, WheelIntent } from "./bridge";
 
 /** What every stream event carries (PRD "Shared contracts": the remote view). */
@@ -22,6 +23,11 @@ export interface RemoteEvent {
   stage: { width: number; height: number } | null;
   /** The app version that served the page. */
   build: string;
+}
+
+/** An event as it is on the stream: `kept` names the payload values left out because they are those of the event before it (S33-lag). */
+export interface StreamEvent extends RemoteEvent {
+  kept?: string[];
 }
 
 /** The part of `EventSource` the bridge uses. */
@@ -69,7 +75,7 @@ const isStage = (v: unknown): v is { width: number; height: number } => {
 };
 
 /** The event in a stream message, or null when it is not `{view, stage, build}`. Strings are never touched. */
-export function parseRemoteEvent(text: string): RemoteEvent | null {
+export function parseRemoteEvent(text: string): StreamEvent | null {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -77,9 +83,10 @@ export function parseRemoteEvent(text: string): RemoteEvent | null {
     return null;
   }
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
-  const { view, stage, build } = raw as Record<string, unknown>;
+  const { view, stage, build, kept } = raw as Record<string, unknown>;
   if (view === undefined || stage === undefined || typeof build !== "string") return null;
-  return { view, stage: isStage(stage) ? { width: stage.width, height: stage.height } : null, build };
+  if (kept !== undefined && !(Array.isArray(kept) && kept.every((k) => typeof k === "string"))) return null;
+  return { view, stage: isStage(stage) ? { width: stage.width, height: stage.height } : null, build, ...(kept ? { kept: kept as string[] } : {}) };
 }
 
 export function createRemoteBridge(options: RemoteBridgeOptions): TabletBridge {
@@ -89,6 +96,8 @@ export function createRemoteBridge(options: RemoteBridgeOptions): TabletBridge {
   const presentingListeners = new Set<(s: PresentingSnapshot) => void>();
   const connectionListeners = new Set<(c: boolean) => void>();
   let lastView: unknown = null;
+  /** The last view of the open stream, which the next step is filled from. */
+  let streamView: unknown = null;
   let source: StreamSource | null = null;
   let retry: unknown;
   let closed = false;
@@ -100,8 +109,16 @@ export function createRemoteBridge(options: RemoteBridgeOptions): TabletBridge {
     for (const l of [...connectionListeners]) l(next);
   };
 
+  const lost = (s: StreamSource) => {
+    s.close();
+    source = null;
+    setConnected(false);
+    retry = timers.set(open, options.retryMs);
+  };
+
   const open = () => {
     retry = undefined;
+    streamView = null;
     if (closed) return;
     const s = openStream(options.streamPath);
     source = s;
@@ -110,18 +127,21 @@ export function createRemoteBridge(options: RemoteBridgeOptions): TabletBridge {
     };
     s.onmessage = (e) => {
       if (source !== s || closed) return;
-      const event = parseRemoteEvent(e.data);
-      if (!event) return;
+      const parsed = parseRemoteEvent(e.data);
+      if (!parsed) return;
+      const { kept, ...event } = parsed;
+      if (kept) {
+        event.view = fillKept(streamView, { state: event.view, kept });
+        // Nothing to fill it from: start again, as the first event of a stream is always whole.
+        if (event.view === null) return lost(s);
+      }
+      streamView = event.view;
       lastView = event.view;
       for (const l of [...remoteListeners]) l(event);
       for (const l of [...presentingListeners]) l(event.view);
     };
     s.onerror = () => {
-      if (source !== s || closed) return;
-      s.close();
-      source = null;
-      setConnected(false);
-      retry = timers.set(open, options.retryMs);
+      if (source === s && !closed) lost(s);
     };
   };
 

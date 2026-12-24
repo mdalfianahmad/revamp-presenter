@@ -245,3 +245,14 @@ Owner report, 17 December 2026: the macOS menu bar showed at the top of the exte
 
 - US-034-AC5 menu bar (installed Mac build with this fix, an external display as an extended desktop, System Settings, Desktop & Dock, "Displays have separate Spaces" ON, as it is by default): 1. Press "Send to screen" on any item. Pass only if the external display shows no menu bar at its top, before and after you click in the host window on the laptop. 2. Move the mouse to the top edge of the external display and wait 2 seconds: pass if no menu bar slides down. 3. Turn "Displays have separate Spaces" OFF, log out and in, and repeat steps 1 and 2. 4. Open another app (for example Finder) on the laptop screen: pass if the external display still shows only the audience page. 5. In Settings, Display, set "Present to" to the laptop display, then back to Auto: pass if the host window is never covered and the external display again has no menu bar. 6. Turn on the big-window option and unplug the display: pass if the fallback window is an ordinary window (it goes behind other apps when you click them). Write Pass or Fail, the macOS version and the date. Alfian.
 - S32-retry tablet slides (installed build, one tablet on the same Wi-Fi as the laptop, an online slides item NOT prepared for offline): 1. Turn the laptop's internet off but keep the local network (unplug the router's internet cable, or use a phone hotspot with mobile data off). 2. Send the slides item: pass if the tablet shows "Slide n could not be loaded" and the app keeps answering. 3. Turn the internet back on and touch nothing in the app. Pass if within about 30 seconds the tablet shows the slide by itself, with no second Send. 4. Turn pages: pass if every slide shows. Write Pass or Fail and the date. Alfian.
+
+## From session 33 (tablets lagging with a very long PDF)
+
+On the laptop used at events, version 0.5.1 or newer, with every tablet connected.
+
+1. Choose a PDF of 400 pages or more (the one from 24 December 2026 is best) and open it. "Send to screen" becomes available once every page is drawn. Note how long that takes.
+2. Click "Send to screen". Note how long the big screen takes to show the page (the pages cross once, here).
+3. Go through 30 pages, one a second. The big screen and every tablet follow with no growing delay.
+4. Hold Next for about 5 seconds, then stop. Every tablet lands on the same page as the big screen within about 3 seconds.
+5. Turn one tablet's Wi-Fi off, turn 5 pages, turn it on again. It shows the current page.
+6. Send a long text page and scroll it with the trackpad for 10 seconds. The tablets follow and stop when you stop.

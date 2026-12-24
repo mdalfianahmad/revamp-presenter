@@ -7,9 +7,11 @@ use super::clock::Clock;
 use super::images::ImageFetcher;
 use super::net::Addresses;
 use super::rules::{valid_name, valid_port, DEFAULT_PORT};
-use super::server::{ClientsListener, RemoteServer, ServerConfig, StartError};
+use super::server::{ClientsListener, Message, RemoteServer, ServerConfig, StartError};
 use super::status::{RemoteStatus, REMOTE_NAME, REMOTE_NO_NETWORK, REMOTE_PORT, REMOTE_START};
-use super::view::Published;
+use super::view::{Published, Stage, Step};
+use crate::presenting::fill_by_copying;
+use serde_json::Value;
 use std::net::Ipv4Addr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
@@ -30,8 +32,26 @@ pub struct ControllerParts {
 }
 
 struct Slot {
+    /// The last whole state, and the last step after it, if any: together the latest state.
     latest: Arc<Published>,
-    server: Option<mpsc::Sender<Arc<Published>>>,
+    step: Option<Arc<Step>>,
+    server: Option<mpsc::Sender<Message>>,
+}
+
+impl Slot {
+    /// The latest state, whole (a copy).
+    fn whole(&self) -> Published {
+        match &self.step {
+            None => self.latest.as_ref().clone(),
+            Some(step) => {
+                let mut state = step.state.clone();
+                if let Some(before) = &self.latest.state {
+                    fill_by_copying(before, &mut state, &step.kept);
+                }
+                Published { state: Some(state), stage: step.stage }
+            }
+        }
+    }
 }
 
 /// Hands published states to the server, if it runs, and keeps the last one for when it starts.
@@ -47,8 +67,9 @@ impl Publisher {
         let old = match self.0.lock() {
             Ok(mut slot) => {
                 if let Some(server) = &slot.server {
-                    let _ = server.send(published.clone());
+                    let _ = server.send(Message::Whole(published.clone()));
                 }
+                slot.step = None;
                 std::mem::replace(&mut slot.latest, published)
             }
             Err(_) => return,
@@ -56,8 +77,23 @@ impl Publisher {
         // The previous state is let go after the lock (freeing it may take a moment).
         drop(old);
     }
+    /// As `publish`, for a state that keeps what the one before it had (`presenting.rs`): its time
+    /// does not grow with what is kept (S33-lag).
+    pub fn publish_step(&self, state: Value, kept: Vec<String>, stage: Option<Stage>) {
+        let step = Arc::new(Step { state, kept, stage });
+        if let Ok(mut slot) = self.0.lock() {
+            if let Some(server) = &slot.server {
+                let _ = server.send(Message::Step(step.clone()));
+            }
+            // A step that keeps a value the last step brought (not the last whole state) needs both.
+            if slot.step.as_ref().is_some_and(|last| step.kept.iter().any(|k| !last.kept.contains(k))) {
+                slot.latest = Arc::new(slot.whole());
+            }
+            slot.step = Some(step);
+        }
+    }
     pub fn latest(&self) -> Published {
-        self.0.lock().map(|s| s.latest.as_ref().clone()).unwrap_or_default()
+        self.0.lock().map(|s| s.whole()).unwrap_or_default()
     }
     /// True while the tablet server runs (the app's publish hook does no tablet work otherwise).
     pub fn running(&self) -> bool {
@@ -65,10 +101,11 @@ impl Publisher {
     }
     /// Set the stage of the kept state while the server is stopped (the app gives the audience
     /// window's size when tablet displays are turned on, as the hook skips the lookup while off).
-    pub fn set_stage_if_stopped(&self, stage: Option<super::view::Stage>) {
+    pub fn set_stage_if_stopped(&self, stage: Option<Stage>) {
         if let Ok(mut slot) = self.0.lock() {
             if slot.server.is_none() {
-                let state = slot.latest.state.clone();
+                let state = slot.whole().state;
+                slot.step = None;
                 slot.latest = Arc::new(Published { state, stage });
             }
         }
@@ -97,7 +134,7 @@ impl RemoteController {
     pub fn new(parts: ControllerParts) -> Self {
         RemoteController {
             parts,
-            publisher: Publisher(Arc::new(Mutex::new(Slot { latest: Arc::new(Published::default()), server: None }))),
+            publisher: Publisher(Arc::new(Mutex::new(Slot { latest: Arc::new(Published::default()), step: None, server: None }))),
             server: None,
             port: DEFAULT_PORT,
             start_error: None,
@@ -203,7 +240,7 @@ impl RemoteController {
         });
         let Ok(mut slot) = self.publisher.0.lock() else { return };
         let config = ServerConfig { bind: self.parts.bind, port, build: self.parts.build.clone() };
-        match RemoteServer::start_with(config, self.parts.bundle.clone(), self.parts.clock.clone(), slot.latest.as_ref().clone(), on_clients, self.fetcher.clone()) {
+        match RemoteServer::start_with(config, self.parts.bundle.clone(), self.parts.clock.clone(), slot.whole(), on_clients, self.fetcher.clone()) {
             Ok(server) => {
                 slot.server = Some(server.publisher());
                 self.server = Some(server);

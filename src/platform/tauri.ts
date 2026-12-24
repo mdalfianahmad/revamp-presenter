@@ -8,6 +8,7 @@ import type { AudienceBridge, AudienceViewport, AudienceWindowSpec, CachedImage,
 import type { UpdateInfo, UpdateProgress, WheelIntent } from "./bridge";
 import type { RemoteSettings, RemoteStatus } from "./bridge";
 import { fetchBundled } from "./bundled";
+import { createPublisher, createReceiver } from "./step";
 import type { BundledPdfSource } from "../qasidah/source";
 
 /** Session 9: must equal `QUIT_REQUESTED_EVENT` in `src-tauri/src/lifecycle.rs`. */
@@ -44,11 +45,13 @@ export const REMOTE_STATUS_EVENT = "remote://status";
 export const AUDIENCE_WINDOW_LABEL = "audience";
 
 export function createTauriAudienceBridge(): AudienceBridge {
+  // Page turns and scroll steps arrive without the content that did not change (S33-lag).
+  const receiver = createReceiver(() => invoke<PresentingSnapshot | null>("presenting_get"));
   return Object.freeze({
     kind: "tauri" as const,
-    requestPresenting: () => invoke<PresentingSnapshot | null>("presenting_get"),
+    requestPresenting: () => receiver.request(),
     onPresenting: (listener: (s: PresentingSnapshot) => void) =>
-      listen<PresentingSnapshot>(PRESENTING_EVENT, (e) => listener(e.payload)),
+      listen<PresentingSnapshot>(PRESENTING_EVENT, (e) => receiver.receive(e.payload, listener)),
     sendWheel: (intent: WheelIntent) => invoke<void>("audience_wheel", { intent }),
   });
 }
@@ -56,7 +59,7 @@ export function createTauriAudienceBridge(): AudienceBridge {
 export function createTauriHostBridge(): HostBridge {
   return Object.freeze({
     ...createTauriAudienceBridge(),
-    publishPresenting: (state: PresentingSnapshot) => invoke<void>("presenting_publish", { state }),
+    publishPresenting: createPublisher((args) => invoke<void>("presenting_publish", args)),
     configLoad: () => invoke<ConfigLoadResult>("config_load"),
     configSave: (text: string, knownVersion: number) => invoke<void>("config_save", { text, knownVersion }),
     logAppend: (line: string) => invoke<void>("log_append", { line }),

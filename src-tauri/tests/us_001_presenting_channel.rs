@@ -55,3 +55,32 @@ fn presenting_get_is_null_before_anything_is_published() {
     let app = started_app();
     assert_eq!(invoke(&app, AUDIENCE_LABEL, "presenting_get", json!({})).unwrap(), Value::Null);
 }
+
+// S33-lag (owner report, 24 December 2026: a 438-page PDF): a page turn is published as a step that
+// names the pages it keeps. The audience window is sent the step only; the state read back is whole.
+#[test]
+fn s33_a_page_step_of_a_438_page_pdf_sends_no_pages_and_both_windows_read_the_whole_state() {
+    use tauri::Listener;
+    let app = started_app();
+    let pages: Vec<String> = (0..438).map(|i| format!("data:image/jpeg;base64,{}", format!("{i:04}").repeat(1000))).collect();
+    let state = |page: usize| json!({"audience": "live", "live": {"kind": "pdf", "payload": {"slot": "remind", "pageCount": 438, "page": page, "pages": pages}, "title": "P"}, "keyboard": "on"});
+    let step = |page: usize| json!({"audience": "live", "live": {"kind": "pdf", "payload": {"slot": "remind", "pageCount": 438, "page": page}, "title": "P"}, "keyboard": "on"});
+    let (tx, rx) = std::sync::mpsc::channel();
+    app.get_webview_window(AUDIENCE_LABEL).unwrap().listen(revamp_presenter_lib::PRESENTING_EVENT, move |e| tx.send(e.payload().to_string()).unwrap());
+
+    // Nothing to take the pages from: refused, nothing changed.
+    let refused = invoke(&app, HOST_LABEL, "presenting_publish", json!({"state": step(2), "kept": ["pages"]}));
+    assert!(refused.unwrap_err().to_string().contains("PRESENTING-BASE"));
+    assert_eq!(invoke(&app, HOST_LABEL, "presenting_get", json!({})).unwrap(), Value::Null);
+
+    invoke(&app, HOST_LABEL, "presenting_publish", json!({"state": state(1)})).unwrap();
+    assert_eq!(serde_json::from_str::<Value>(&rx.try_recv().unwrap()).unwrap(), state(1));
+    for page in 2..=5 {
+        invoke(&app, HOST_LABEL, "presenting_publish", json!({"state": step(page), "kept": ["pages"]})).unwrap();
+        let event = rx.try_recv().unwrap();
+        assert!(event.len() < 512, "a page turn is {} bytes", event.len());
+        assert_eq!(serde_json::from_str::<Value>(&event).unwrap(), json!({"state": step(page), "kept": ["pages"]}));
+        assert_eq!(invoke(&app, AUDIENCE_LABEL, "presenting_get", json!({})).unwrap(), state(page));
+    }
+    assert!(invoke(&app, AUDIENCE_LABEL, "presenting_publish", json!({"state": step(9), "kept": ["pages"]})).unwrap_err().to_string().contains("PRESENTING-DENIED"));
+}

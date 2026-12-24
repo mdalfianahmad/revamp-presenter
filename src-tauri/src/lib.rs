@@ -21,7 +21,8 @@ pub mod remote;
 pub use audience_wheel::AUDIENCE_WHEEL_EVENT;
 
 use presenter_core::windows::{startup_windows, AUDIENCE_LABEL, HOST_LABEL};
-use serde_json::Value;
+use presenter_core::presenting::{fill_by_moving, PRESENTING_BASE};
+use serde_json::{json, Value};
 use std::sync::Mutex;
 use tauri::{Builder, Emitter, Manager, Runtime, State, Webview, WebviewUrl, WebviewWindowBuilder};
 
@@ -41,14 +42,33 @@ fn presenting_get(snapshot: State<'_, PresentingSnapshot>) -> Option<Value> {
 
 /// Publish presenting state. Granted to the host window only (capabilities/host.json);
 /// also refused here for any other window, as defence in depth (US-001-AC3).
+///
+/// With `kept`, `state` is a step (S33-lag, `presenter_core::presenting`): the named payload values
+/// are those of the state before it. The audience window is sent the step as `{state, kept}` and
+/// fills it itself. Nothing here copies or writes out what is kept, so a page turn costs the same
+/// for a PDF of any length. Refused with `PRESENTING-BASE`, nothing changed, when it cannot be filled.
 #[tauri::command]
 fn presenting_publish<R: Runtime>(
     webview: Webview<R>,
     snapshot: State<'_, PresentingSnapshot>,
     state: Value,
+    kept: Option<Vec<String>>,
 ) -> Result<(), String> {
     if webview.label() != HOST_LABEL || webview.window().label() != HOST_LABEL {
         return Err("PRESENTING-DENIED: only the host window may change presenting state".into());
+    }
+    if let Some(kept) = kept {
+        let mut whole = state.clone();
+        {
+            let mut held = snapshot.0.lock().map_err(|e| e.to_string())?;
+            if !held.as_mut().is_some_and(|before| fill_by_moving(before, &mut whole, &kept)) {
+                return Err(format!("{PRESENTING_BASE}: no state to take {kept:?} from"));
+            }
+            *held = Some(whole);
+        }
+        let emitted = webview.app_handle().emit_to(AUDIENCE_LABEL, PRESENTING_EVENT, json!({ "state": &state, "kept": &kept }));
+        remote::published_step(webview.app_handle(), state, kept);
+        return emitted.map_err(|e| e.to_string());
     }
     *snapshot.0.lock().map_err(|e| e.to_string())? = Some(state.clone());
     let emitted = webview.app_handle().emit_to(AUDIENCE_LABEL, PRESENTING_EVENT, &state);

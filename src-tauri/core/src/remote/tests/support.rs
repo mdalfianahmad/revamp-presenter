@@ -265,12 +265,15 @@ impl Sse {
     pub fn next_block(&mut self, within: Duration) -> Option<String> {
         let start = Instant::now();
         let mut chunk = [0u8; 1 << 20];
+        // Where the search goes on from: what was searched before the last read is not searched again.
+        let mut from = 0;
         loop {
-            if let Some(p) = self.buf.windows(2).position(|w| w == b"\n\n") {
+            if let Some(p) = self.buf[from..].windows(2).position(|w| w == b"\n\n").map(|p| p + from) {
                 let block = String::from_utf8(self.buf[..p].to_vec()).unwrap();
                 self.buf.drain(..p + 2);
                 return Some(block);
             }
+            from = self.buf.len().saturating_sub(1);
             if start.elapsed() >= within {
                 return None;
             }

@@ -116,6 +116,14 @@ pub fn published<R: Runtime>(app: &AppHandle<R>, state: impl IntoState) {
     }
 }
 
+/// As `published`, for a state that keeps what the one before it had (S33-lag).
+pub fn published_step<R: Runtime>(app: &AppHandle<R>, state: Value, kept: Vec<String>) {
+    if let Some(remote) = app.try_state::<RemoteState>() {
+        let stage = if remote.publisher.running() { audience_stage(app) } else { None };
+        remote.publisher.publish_step(state, kept, stage);
+    }
+}
+
 /// A state the hook can take: an owned one is taken over as it is (the app's publish command); a
 /// borrowed one is copied (kept so callers that hold a reference, such as tests, still work).
 pub trait IntoState {

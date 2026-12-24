@@ -7,7 +7,7 @@
  * Parsing uses `DOMParser` (an inert document: scripts do not run, images do not load);
  * contract test `tests/contract/us-033-domparser.spec.ts`.
  */
-import { createElement, type ReactNode } from "react";
+import { createElement, memo, type ReactNode } from "react";
 
 const ALLOWED = new Set([
   "p", "br", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "b", "em", "i", "u", "span", "div",
@@ -39,7 +39,11 @@ function convert(node: Node, key: string): ReactNode {
   return createElement(tag, props, ...(tag === "br" || tag === "hr" ? [] : children));
 }
 
-export function SafeHtml({ html }: { html: string }) {
+/**
+ * Memoised (S33-lag): a scroll or zoom step gives the same HTML, and parsing a whole page again for
+ * every step is most of the work of a step on a tablet.
+ */
+export const SafeHtml = memo(function SafeHtml({ html }: { html: string }) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   return <>{Array.from(doc.body.childNodes, (c, i) => convert(c, String(i)))}</>;
-}
+});
