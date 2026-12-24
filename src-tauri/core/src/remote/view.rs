@@ -6,6 +6,7 @@
 //! address in a `slides` view (`live.payload.images` and `live.payload.sources`), `<id>` the
 //! lowercase hex SHA-256 of the address, the image fetched by the laptop (`images.rs`).
 
+use crate::presenting::fill_by_copying;
 use base64::alphabet;
 use base64::engine::general_purpose::{GeneralPurpose, GeneralPurposeConfig};
 use base64::engine::DecodePaddingMode;
@@ -33,6 +34,19 @@ pub struct Published {
     pub stage: Option<Stage>,
 }
 
+/// A published state that keeps some of what the one before it had (`presenting.rs`, S33-lag).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Step {
+    /// The state without the `live.payload` values named in `kept`.
+    pub state: Value,
+    pub kept: Vec<String>,
+    pub stage: Option<Stage>,
+}
+
+/// The large text values, by content kind, an event leaves out (and names in `kept`) when the event
+/// before it carried the same value (S33-lag). Image paths are always sent (US-051-AC4).
+const STREAM_KEPT: [(&str, &str); 2] = [("text", "html"), ("quran", "verses")];
+
 /// An image of the latest state: its media type and exact bytes.
 #[derive(Clone, Debug)]
 pub struct Asset {
@@ -43,6 +57,9 @@ pub struct Asset {
 /// A remote view ready to send: the event's JSON text and the images it names, by id.
 pub struct RemoteView {
     pub json: String,
+    /// The same event for a stream that already has the view before this one: without the large text
+    /// that did not change, named in `kept`. None when there is nothing to leave out.
+    pub step_json: Option<String>,
     pub assets: HashMap<String, Asset>,
     /// The view as sent (images as `/asset/<id>`), kept so the next publish can reuse its ids.
     pub view: Value,
@@ -92,13 +109,60 @@ pub fn remote_view_after(published: &Published, build: &str, prev: Option<(&Publ
         }
         None => Value::Null,
     };
-    let (web, fetch_order) = web_slides(&mut view);
-    let stage = match published.stage {
+    let (web, fetch_order) = web_slides(&mut view, None);
+    let (json, step_json) = events(&mut view, published.stage, build, prev.map(|(_, v)| &v.view));
+    RemoteView { json, step_json, assets: work.assets, view, decoded: work.decoded, web, fetch_order }
+}
+
+/// The view after `step`: what it keeps is taken from the view before it as it was sent, so none of
+/// it is looked at again; the work does not grow with the size of the images (S33-lag).
+pub fn remote_view_step(step: &Step, build: &str, prev: &RemoteView) -> RemoteView {
+    let mut work = Work { assets: HashMap::new(), decoded: 0, prev_assets: None };
+    let mut view = work.convert(&step.state, None);
+    fill_by_copying(&prev.view, &mut view, &step.kept);
+    keep_named(&view, &prev.assets, &mut work.assets);
+    let (web, fetch_order) = web_slides(&mut view, Some(&prev.web));
+    let (json, step_json) = events(&mut view, step.stage, build, Some(&prev.view));
+    RemoteView { json, step_json, assets: work.assets, view, decoded: work.decoded, web, fetch_order }
+}
+
+/// Keep of `from` every image that `view` names (US-051-AC6: and no other).
+fn keep_named(view: &Value, from: &HashMap<String, Asset>, into: &mut HashMap<String, Asset>) {
+    match view {
+        Value::String(s) => {
+            if let Some((id, asset)) = s.strip_prefix(ASSET_PREFIX).and_then(|id| from.get_key_value(id)) {
+                into.entry(id.clone()).or_insert_with(|| asset.clone());
+            }
+        }
+        Value::Array(items) => items.iter().for_each(|v| keep_named(v, from, into)),
+        Value::Object(map) => map.values().for_each(|v| keep_named(v, from, into)),
+        _ => {}
+    }
+}
+
+/// The event's JSON, whole, and as a step after `prev` when that leaves something out.
+fn events(view: &mut Value, stage: Option<Stage>, build: &str, prev: Option<&Value>) -> (String, Option<String>) {
+    let stage = match stage {
         Some(s) => json!({ "width": size_json(s.width), "height": size_json(s.height) }),
         None => Value::Null,
     };
-    let json = json!({ "view": &view, "stage": stage, "build": build }).to_string();
-    RemoteView { json, assets: work.assets, view, decoded: work.decoded, web, fetch_order }
+    let whole = json!({ "view": &*view, "stage": stage, "build": build }).to_string();
+    let step = STREAM_KEPT.iter().find_map(|(kind, key)| {
+        let (before, live) = (prev?.get("live")?, view.get_mut("live")?);
+        if before.get("kind")?.as_str()? != *kind || live.get("kind")?.as_str()? != *kind {
+            return None;
+        }
+        let payload = live.get_mut("payload")?.as_object_mut()?;
+        if payload.get(*key)? != before.get("payload")?.get(*key)? {
+            return None;
+        }
+        // Taken out while the event is written, then put back.
+        let value = payload.remove(*key)?;
+        let text = json!({ "view": &*view, "stage": stage, "build": build, "kept": [key] }).to_string();
+        view["live"]["payload"][*key] = value;
+        Some(text)
+    });
+    (whole, step)
 }
 
 /// An http or https address (scheme compared without regard to case).
@@ -110,7 +174,8 @@ pub fn is_web_url(s: &str) -> bool {
 /// In a `slides` view, every whole string of `payload.images` and `payload.sources` that is an
 /// http or https address becomes `/asset/<SHA-256 of the address>`. Nothing else is touched. Gives
 /// the ids with their addresses, and the addresses of the slides drawn, current first, then outwards.
-fn web_slides(view: &mut Value) -> (HashMap<String, String>, Vec<String>) {
+/// `known`: the addresses behind the paths a step kept from the view before it (S33-lag).
+fn web_slides(view: &mut Value, known: Option<&HashMap<String, String>>) -> (HashMap<String, String>, Vec<String>) {
     let mut web = HashMap::new();
     let mut order = Vec::new();
     let Some(live) = view.get_mut("live").and_then(Value::as_object_mut) else { return (web, order) };
@@ -124,7 +189,11 @@ fn web_slides(view: &mut Value) -> (HashMap<String, String>, Vec<String>) {
     let drawn = |i: usize| -> Option<String> {
         let source = payload.get("sources").and_then(Value::as_array).and_then(|s| s.get(i)).and_then(Value::as_str);
         let image = payload.get("images").and_then(Value::as_array).and_then(|s| s.get(i)).and_then(Value::as_str);
-        source.or(image).filter(|s| is_web_url(s)).map(String::from)
+        let shown = source.or(image)?;
+        if is_web_url(shown) {
+            return Some(shown.to_string());
+        }
+        known?.get(shown.strip_prefix(ASSET_PREFIX)?).cloned()
     };
     let mut seen = std::collections::HashSet::new();
     let mut add = |i: usize, order: &mut Vec<String>| {
@@ -153,6 +222,8 @@ fn web_slides(view: &mut Value) -> (HashMap<String, String>, Vec<String>) {
                         let id = asset_id(s.as_bytes());
                         web.insert(id.clone(), std::mem::take(s));
                         *s = format!("{ASSET_PREFIX}{id}");
+                    } else if let Some((id, url)) = s.strip_prefix(ASSET_PREFIX).and_then(|id| known?.get_key_value(id)) {
+                        web.insert(id.clone(), url.clone());
                     }
                 }
             }

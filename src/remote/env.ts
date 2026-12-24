@@ -75,7 +75,9 @@ export function browserEnv(): TabletEnv {
       const img = new Image();
       img.decoding = "async";
       img.src = url;
-      return { release: () => void (img.onload = null) };
+      // Let go of: a download not finished is stopped, so pages flipped past do not hold up the page
+      // now shown (S33-lag).
+      return { release: () => img.removeAttribute("src") };
     },
     defer: (fn) => void browserTimers.set(fn, 0),
   };

@@ -13,7 +13,7 @@ use super::http::{method_allowed, parse_request_line, read_head, route, Route};
 use super::images::{ImageFetcher, WebImages};
 use super::limits::{ASSET_FETCH_WAIT, KEEPALIVE_AFTER, LINGER_BYTES, LINGER_TIME, MAX_STREAMS, POLL, RESPONSE_WRITE_TIMEOUT, STALLED_CLIENT_DROP, STOP_WAIT, TABLET_RETRY};
 use super::policy::{ASSET_CACHE_CONTROL, NOSNIFF, TABLET_PAGE_CSP};
-use super::view::{remote_view, remote_view_after, Asset, Published};
+use super::view::{remote_view, remote_view_after, remote_view_step, Asset, Published, RemoteView, Step};
 use std::collections::HashMap;
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
@@ -68,10 +68,17 @@ struct Shared {
     on_clients: ClientsListener,
 }
 
+/// What the host hands the server: a whole state, or a step after the one before it (S33-lag).
+#[derive(Clone)]
+pub enum Message {
+    Whole(Arc<Published>),
+    Step(Arc<Step>),
+}
+
 pub struct RemoteServer {
     shared: Arc<Shared>,
     port: u16,
-    publish: mpsc::Sender<Arc<Published>>,
+    publish: mpsc::Sender<Message>,
     accept: Option<JoinHandle<()>>,
     worker: Option<JoinHandle<()>>,
 }
@@ -111,17 +118,29 @@ impl RemoteServer {
             connections: AtomicUsize::new(0),
             on_clients,
         });
-        let (publish, published) = mpsc::channel::<Arc<Published>>();
+        let (publish, published) = mpsc::channel::<Message>();
         let worker_shared = shared.clone();
         let build = config.build;
         let worker = std::thread::Builder::new()
             .name("remote-publish".into())
             .spawn(move || {
                 // The previous state and its view: images it already decoded are reused (S29-freeze).
-                let mut prev: (Arc<Published>, super::view::RemoteView) = (Arc::new(initial), view);
+                let mut prev: (Arc<Published>, RemoteView) = (Arc::new(initial), view);
                 // Ends when every sender is gone (the server stopped).
-                while let Ok(p) = published.recv() {
-                    let view = remote_view_after(&p, &build, Some((prev.0.as_ref(), &prev.1)));
+                while let Ok(message) = published.recv() {
+                    let (state, view) = match message {
+                        Message::Whole(p) => {
+                            let view = remote_view_after(&p, &build, Some((prev.0.as_ref(), &prev.1)));
+                            (p, view)
+                        }
+                        Message::Step(step) => {
+                            let view = remote_view_step(&step, &build, &prev.1);
+                            // The last whole state stays the one images are compared with, unless this
+                            // step brought an image of its own: that place no longer matches it.
+                            let state = if view.decoded == 0 { prev.0.clone() } else { Arc::new(Published::default()) };
+                            (state, view)
+                        }
+                    };
                     // The host's state, not a tablet, says which web images the laptop fetches.
                     // Named before the event goes out, so a tablet that asks for an image as soon
                     // as it reads the event finds it held or being fetched, never unknown (S32-retry;
@@ -129,8 +148,10 @@ impl RemoteServer {
                     if let Some(w) = &worker_shared.web_images {
                         w.want(&view.fetch_order);
                     }
-                    worker_shared.broadcast(event_text(&view.json), view.assets.clone(), view.web.clone());
-                    prev = (p, view);
+                    let whole = event_text(&view.json);
+                    let step = view.step_json.as_deref().map(event_text).unwrap_or_else(|| whole.clone());
+                    worker_shared.broadcast(whole, step, view.assets.clone(), view.web.clone());
+                    prev = (state, view);
                 }
             })
             .map_err(StartError::Start)?;
@@ -149,11 +170,16 @@ impl RemoteServer {
 
     /// Hand a published state to the server. Never waits for a client.
     pub fn publish(&self, published: Published) {
-        let _ = self.publish.send(Arc::new(published));
+        let _ = self.publish.send(Message::Whole(Arc::new(published)));
+    }
+
+    /// As `publish`, for a state that keeps what the one before it had.
+    pub fn publish_step(&self, state: serde_json::Value, kept: Vec<String>, stage: Option<super::view::Stage>) {
+        let _ = self.publish.send(Message::Step(Arc::new(Step { state, kept, stage })));
     }
 
     /// A sender that hands published states to this server (see `publish`), shared, not copied.
-    pub fn publisher(&self) -> mpsc::Sender<Arc<Published>> {
+    pub fn publisher(&self) -> mpsc::Sender<Message> {
         self.publish.clone()
     }
 
@@ -196,13 +222,14 @@ impl Drop for RemoteServer {
 }
 
 impl Shared {
-    /// Make `event` the current view and queue it for every stream, in publish order.
-    fn broadcast(&self, event: Arc<str>, assets: HashMap<String, Asset>, web: HashMap<String, String>) {
+    /// Make `event` the current view (what a joining stream is sent) and queue `step`, the same event
+    /// after the one before it, for every open stream, in publish order.
+    fn broadcast(&self, event: Arc<str>, step: Arc<str>, assets: HashMap<String, Asset>, web: HashMap<String, String>) {
         let Ok(mut current) = self.current.lock() else { return };
-        *current = Current { event: event.clone(), assets, web };
+        *current = Current { event, assets, web };
         if let Ok(clients) = self.clients.lock() {
             for c in clients.iter() {
-                let _ = c.queue.send(event.clone());
+                let _ = c.queue.send(step.clone());
             }
         }
     }
