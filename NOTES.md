@@ -1396,3 +1396,5 @@ Decisions for Alfian (S34):
 - S34 · Showing the tablet QR code from Settings does not swap: Settings stays large.
 - S34 · After a hadith screenshot is sent, sunnah.com is in the side panel until the swap button is pressed. Its real surface at that width is `[manual]`.
 - S34 · The user guide's pictures (`docs/guide/`) still show the old layout.
+- CI on e93585f green (WebKit, `us-044-version` and `cargo test` included).
+- Alfian told this session to merge PR #43 and release a new version (an exception to CLAUDE.md "Do not merge your own PR" and `docs/RELEASE.md`, for this change): 0.6.0.
