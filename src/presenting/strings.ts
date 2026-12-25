@@ -32,6 +32,9 @@ export const PRESENTING_STRINGS = {
     label: "Live preview",
     collapse: "Hide preview",
     expand: "Show preview",
+    /** Session 34: the swap button, by what a press does. */
+    liveLarge: "Make live large",
+    browseLarge: "Make browsing large",
     /** Session 23: where the live content is; `{n}` the current slide or page, `{total}` the count. */
     counter: "{n} / {total}",
     /** The counter's accessible name, by what the live kind counts. */

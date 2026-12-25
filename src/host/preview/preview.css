@@ -10,7 +10,8 @@
 .preview__measure { position: absolute; left: 0; top: 0; visibility: hidden; }
 /* Session 14: the live preview panel docked right of the content area (widths in presenting/limits.ts, set inline). */
 .live-panel { flex-shrink: 0; box-sizing: border-box; padding: 14px; border-left: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; min-height: 0; }
-.live-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.live-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.live-panel__buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .live-panel__head .status { text-align: left; margin-right: 0; }
 .live-panel__head .status__line { justify-content: flex-start; }
 .live-panel__toggle { box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid var(--color-border-strong); border-radius: 10px; background: transparent; color: var(--color-text); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
@@ -21,3 +22,7 @@
 .live-panel__foot { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .live-panel__counter { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .live-panel__hint { font-size: 12px; color: var(--color-text-muted); }
+/* Session 34: the live preview in the large area. The space is measured, so the preview must not size it. */
+.live-panel--large { flex: 1; min-width: 0; border-left: 0; }
+.live-panel--large .live-panel__space { position: relative; flex: 1; min-height: 63px; overflow: hidden; }
+.live-panel--large .preview { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }

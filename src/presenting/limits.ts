@@ -74,6 +74,21 @@ export function livePanelWidth(previewWidth: number): number {
   return previewWidth + 2 * PREVIEW_BORDER_PX + 2 * LIVE_PANEL_PADDING_PX + LIVE_PANEL_RULE_PX;
 }
 
+/**
+ * The large live preview (session 34, US-032-AC2, AC5): the biggest box of the audience's shape, in
+ * whole pixels, that fits a space (the caller takes the preview's border off first). Never smaller
+ * than the top bar's preview, so a space not yet measured still draws.
+ */
+export function fitPreview(spaceWidth: number, spaceHeight: number): { width: number; height: number } {
+  const stepW = AUDIENCE_REFERENCE.width / PREVIEW_ASPECT_STEPS;
+  const stepH = AUDIENCE_REFERENCE.height / PREVIEW_ASPECT_STEPS;
+  const steps = Math.max(PREVIEW_SIZE.width / stepW, Math.floor(Math.min(spaceWidth / stepW, spaceHeight / stepH)));
+  return { width: steps * stepW, height: steps * stepH };
+}
+
+/** The reference size divides into this many 16x9 steps. */
+const PREVIEW_ASPECT_STEPS = 80;
+
 /** Smallest host window (US-049-AC4). */
 export const HOST_MIN_WINDOW = { width: 1024, height: 600 } as const;
 

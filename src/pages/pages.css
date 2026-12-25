@@ -48,3 +48,7 @@
   font: inherit;
   cursor: pointer;
 }
+/* Session 34: in the side panel the outlet has the padding. */
+.outlet--live-main .page-view {
+  padding: 0;
+}

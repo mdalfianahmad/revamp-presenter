@@ -4,6 +4,8 @@
 .outlet { flex: 1; display: flex; min-height: 0; }
 /* Session 14: the view column; the live preview panel (src/host/preview/LivePanel.tsx) docks to its right. */
 .outlet__view { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+/* Session 34: the private view in the side panel (its width inline, from presenting/limits.ts), the live preview large. */
+.outlet--live-main .outlet__view { flex-grow: 0; flex-shrink: 0; order: 1; box-sizing: border-box; padding: 14px; border-left: 1px solid var(--color-border); overflow: hidden auto; }
 
 .rail { width: 92px; flex-shrink: 0; box-sizing: border-box; background: var(--color-rail); border-right: 1px solid var(--color-border); display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 4px; overflow-y: auto; }
 .rail__logo { width: 48px; height: 48px; border-radius: 50%; background: var(--color-tile-cream); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; flex-shrink: 0; overflow: hidden; }
