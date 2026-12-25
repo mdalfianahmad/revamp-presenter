@@ -6,15 +6,23 @@
  * (`presenting/limits.ts`); labels are in `presenting/strings.ts`. Collapsing is host UI state
  * only (`panel-state.ts`). The toggle is an ordinary button: the presenting key router still
  * gets the arrow keys first (US-030).
+ *
+ * Session 34 (Alfian's request of 25 December 2026): after Send the live preview takes the large
+ * area and the private view the side panel; opening another view, or the swap button, changes them
+ * back (US-032-AC5 to AC7). Neither pane is ever unmounted by a swap: the outlet's CSS places them
+ * (`shell.css`), so a long PDF is not drawn again.
  */
-import { livePanelPreviewSize, livePanelWidth } from "../../presenting/limits";
+import { useLayoutEffect, useRef } from "react";
+import { useNav } from "../../nav/NavProvider";
+import { fitPreview, livePanelPreviewSize, livePanelWidth, PREVIEW_BORDER_PX } from "../../presenting/limits";
 import { liveHint, livePosition } from "../../presenting/position";
 import { usePresenting } from "../../presenting/PresentingProvider";
 import { PRESENTING_STRINGS } from "../../presenting/strings";
 import { fillMessage } from "../../slides/strings";
-import { setLivePanelCollapsed, useLivePanelCollapsed } from "./panel-state";
+import { setLivePanelCollapsed, setMainPane, useLivePanelCollapsed, useMainPane } from "./panel-state";
 import { Preview } from "./Preview";
 import { StatusDot } from "./StatusDot";
+import { useElementSize } from "./useElementSize";
 import { useWindowWidth } from "./useWindowWidth";
 import "./preview.css";
 
@@ -68,18 +76,65 @@ function LiveFooter() {
   );
 }
 
-export function LivePanel() {
-  const { shown } = useLivePanelShown();
-  const windowWidth = useWindowWidth();
-  if (!shown) return null;
-  const size = livePanelPreviewSize(windowWidth);
+/** The side panel's width, whichever pane is in it. */
+export function useSidePaneWidth(): number {
+  return livePanelWidth(livePanelPreviewSize(useWindowWidth()).width);
+}
+
+/** Session 34: swap the large area and the side panel by hand (US-032-AC7). */
+function SwapToggle() {
+  const main = useMainPane();
   return (
-    <aside className="live-panel" data-live-panel aria-label={S.label} style={{ width: `${livePanelWidth(size.width)}px` }}>
+    <button type="button" className="live-panel__toggle" data-live-swap onClick={() => setMainPane(main === "live" ? "browse" : "live")}>
+      {main === "live" ? S.browseLarge : S.liveLarge}
+    </button>
+  );
+}
+
+/** Which pane is large follows Send, navigation and Stop (US-032-AC5, AC6). */
+function useMainPaneRules(live: boolean) {
+  const { sends, canSend } = usePresenting();
+  const { current } = useNav();
+  const seen = useRef({ sends, current });
+  useLayoutEffect(() => {
+    const before = seen.current;
+    seen.current = { sends, current };
+    if (!live || before.current !== current) setMainPane("browse");
+    // Only a view that offers Send: the QR code sent from Settings leaves Settings large.
+    else if (before.sends !== sends && canSend) setMainPane("live");
+  }, [live, sends, canSend, current]);
+  useLayoutEffect(() => () => setMainPane("browse"), []);
+}
+
+/** The preview at the side panel's size, or as large as the large area allows. */
+function PanelPreview({ large }: { large: boolean }) {
+  const space = useRef<HTMLDivElement>(null);
+  const { width, height } = useElementSize(space);
+  const side = livePanelPreviewSize(useWindowWidth());
+  const border = 2 * PREVIEW_BORDER_PX;
+  return (
+    <div className="live-panel__space" ref={space}>
+      <Preview size={large ? fitPreview(width - border, height - border) : side} />
+    </div>
+  );
+}
+
+export function LivePanel() {
+  const { live, shown } = useLivePanelShown();
+  const large = useMainPane() === "live";
+  const sideWidth = useSidePaneWidth();
+  useMainPaneRules(live);
+  if (!shown) return null;
+  return (
+    <aside className={`live-panel${large ? " live-panel--large" : ""}`} data-live-panel aria-label={S.label} style={large ? undefined : { width: `${sideWidth}px` }}>
       <div className="live-panel__head">
         <StatusDot />
-        <LivePanelToggle />
+        <div className="live-panel__buttons">
+          <SwapToggle />
+          <LivePanelToggle />
+        </div>
       </div>
-      <Preview size={size} />
+      <PanelPreview large={large} />
       <LiveFooter />
     </aside>
   );

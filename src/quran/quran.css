@@ -184,3 +184,14 @@
 .quran-view__bookmark-text {
   color: var(--color-text-muted, inherit);
 }
+/* Session 34: in the side panel the whole view scrolls, so the verse list keeps room under the wrapped controls. */
+.outlet--live-main .quran-view {
+  flex: 1 0 auto;
+}
+.outlet--live-main .quran-view__list {
+  flex: 1 0 240px;
+}
+.outlet--live-main .quran-view__input {
+  flex: 1 1 160px;
+  min-width: 0;
+}

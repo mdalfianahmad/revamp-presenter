@@ -1380,3 +1380,19 @@ Decisions for Alfian (S33):
 - Not closed: real laptop, big screen and tablets (`docs/MANUAL-CHECKS.md` "From session 33"); a release build's time for a Send of a very long PDF on the event laptop.
 - Real windows (Wry + WebKitGTK under xvfb, debug build, a scratch harness not committed, 438 pages of 135 KB): a page turn on the big screen 4.4 to 5.9 s with whole states, 0.02 to 0.07 s with steps; 1000 pages 12 to 13 s, now 0.02 to 0.05 s. Send, once: 4.3 to 6.7 s at 438 pages, 14 s at 1000 (debug build). CI run 51604095395 green, `us_027_system_browser` included.
 - Alfian told this session to merge its own PR and to tag and release 0.5.1 (an exception to CLAUDE.md "Do not merge your own PR" and `docs/RELEASE.md`, for this fix).
+
+### Session 34 (US-032): live large and private view small after Send
+
+Owner request (Alfian, 25 December 2026, from feedback): swap the two panes so the audience's picture is the large one, and list the private view's slides as numbered, scrollable thumbnails. Alfian approved the PRD change in the session. Branch `claude/quirky-hamilton-arf35w` from origin/main 3454aaf (base confirmed equal).
+
+- Rules: Send from a content view makes live large; opening another view, or Stop, makes the private view large; one button swaps by hand (US-032-AC5 to AC7). Host UI state only (`src/host/preview/panel-state.ts`), never published. The swap is CSS order and width (`shell.css`), so neither pane is unmounted and a long PDF is not drawn again.
+- Thumbnails (US-032-AC8): `SlideViewer` in the side panel hides its stage and arrows and shows a grid; still drawn only once in view.
+- This does not change tablet lag. The preview is drawn from the laptop's own state, and tablets already have their own threads and queues (US-051-AC8, S33).
+- TDD red evidence: `tests/unit/us-032-swap.test.tsx` 7 of 7 failed (`fitPreview` and `setMainPane` missing); the browser spec was written before the code but first run after it, when it caught collapsed thumbnail rows.
+- Gate run: lint 0, typecheck 0, build 0, Vitest 1222 passed / 1 failed (`us-044-version`: GTK libraries missing in this sandbox), Playwright Chromium 259 passed / 1 skipped. Pending CI: WebKit (not in this sandbox), `us-044-version`, `cargo test` (no Rust changed).
+
+Decisions for Alfian (S34):
+- S34 · A preview hidden with "Hide preview" stays hidden after Send, as before. "Show preview" brings it back in the side panel.
+- S34 · Showing the tablet QR code from Settings does not swap: Settings stays large.
+- S34 · After a hadith screenshot is sent, sunnah.com is in the side panel until the swap button is pressed. Its real surface at that width is `[manual]`.
+- S34 · The user guide's pictures (`docs/guide/`) still show the old layout.

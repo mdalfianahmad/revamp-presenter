@@ -29,6 +29,8 @@ export interface PresentingApi {
   tabletsOnly: boolean;
   /** Send content; returns the message to show when nothing could be sent, else null. */
   send(content: LiveContent): string | null;
+  /** Session 34: how many times content was sent in this window; a change means a new Send. */
+  sends: number;
   /** True while the current view offers "Send to screen". */
   canSend: boolean;
   /** A view's "Send to screen" registers its press handler; returns the unregister function. */
@@ -101,11 +103,13 @@ export function PresentingProvider({ children }: { children: ReactNode }) {
     bridge.publishPresenting(published).catch(() => undefined);
   }, [ready, state, idleScreen, bridge]);
 
+  const [sends, setSends] = useState(0);
   const send = useCallback(
     (content: LiveContent): string | null => {
       if (target === "none") return logger.report("DISPLAY-NONE");
       // The reducer is told only that there is somewhere to present (a window or the tablets).
       dispatch({ type: "send", content, screenAvailable: true });
+      setSends((n) => n + 1);
       return null;
     },
     [target, logger, dispatch],
@@ -231,8 +235,8 @@ export function PresentingProvider({ children }: { children: ReactNode }) {
 
   const view = useMemo<AudienceView>(() => ({ ...state, idleScreen }), [state, idleScreen]);
   const api = useMemo<PresentingApi>(
-    () => ({ state, view, screenAvailable, tabletsOnly, send, canSend, registerSend, pressSend, ...controls, wheel, wheelBusy }),
-    [state, view, screenAvailable, tabletsOnly, send, canSend, registerSend, pressSend, controls, wheel, wheelBusy],
+    () => ({ state, view, screenAvailable, tabletsOnly, send, sends, canSend, registerSend, pressSend, ...controls, wheel, wheelBusy }),
+    [state, view, screenAvailable, tabletsOnly, send, sends, canSend, registerSend, pressSend, controls, wheel, wheelBusy],
   );
   return (
     <Ctx.Provider value={api}>

@@ -256,3 +256,12 @@ On the laptop used at events, version 0.5.1 or newer, with every tablet connecte
 4. Hold Next for about 5 seconds, then stop. Every tablet lands on the same page as the big screen within about 3 seconds.
 5. Turn one tablet's Wi-Fi off, turn 5 pages, turn it on again. It shows the current page.
 6. Send a long text page and scroll it with the trackpad for 10 seconds. The tablets follow and stop when you stop.
+
+## From session 34 (live large, private view small)
+
+On the event laptop, with the big screen connected.
+
+1. Open the 400-page PDF and press "Send to screen". Pass if live becomes large at once and the PDF is listed on the right as numbered thumbnails.
+2. Scroll the list to the end. Pass if it scrolls smoothly, thumbnails appear, and the big screen does not change.
+3. Choose a thumbnail, then press "Send to screen". Pass if the big screen shows that slide.
+4. Open Sunnah. Pass if browsing is large again. Send a hadith. Pass if sunnah.com sits exactly inside the right panel, covers no button, and can be read. Press "Make browsing large". Pass if it fills the large area.

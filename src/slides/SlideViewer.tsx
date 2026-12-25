@@ -5,11 +5,15 @@
  * US-017-AC4). Left and Right reach it through the key router, so they move the host's slide
  * only when nothing is live or the presenting keyboard is off (US-012-AC3).
  *
+ * Session 34 (US-032-AC8): while the view is in the side panel (the live preview is large) the
+ * strip becomes a scrollable grid of numbered thumbnails in place of the stage.
+ *
  * What a slide looks like is the caller's: `renderSlide` for the stage, `renderThumb` for a
  * thumbnail. "Send to screen" sends `sendContent(index)` for the slide shown (US-012-AC4,
  * US-017-AC3); without it the button is shown disabled (US-018-AC4).
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useMainPane } from "../host/preview/panel-state";
 import { SendToScreen } from "../presenting/SendToScreen";
 import { useHostKeys } from "../presenting/keys";
 import type { LiveContent } from "../presenting/types";
@@ -51,7 +55,7 @@ function LazyThumb({ index, strip, render }: { index: number; strip: React.RefOb
           observer.disconnect();
         }
       },
-      { root: strip.current, rootMargin: "0px 120px" },
+      { root: strip.current, rootMargin: "120px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -66,6 +70,7 @@ function LazyThumb({ index, strip, render }: { index: number; strip: React.RefOb
 export function SlideViewer({ count, renderSlide, renderThumb, sendContent, stage = "surface", onIndexChange, initialIndex = 0, sections = [] }: SlideViewerProps) {
   const [index, setIndex] = useState(() => Math.min(Math.max(0, count - 1), Math.max(0, initialIndex)));
   const strip = useRef<HTMLDivElement>(null);
+  const small = useMainPane() === "live";
   const last = Math.max(0, count - 1);
   const go = (next: number) => {
     const clamped = Math.min(last, Math.max(0, next));
@@ -78,7 +83,7 @@ export function SlideViewer({ count, renderSlide, renderThumb, sendContent, stag
   useEffect(() => {
     const el = strip.current?.querySelector<HTMLElement>(`[data-thumb-index="${index}"]`);
     el?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-  }, [index]);
+  }, [index, small]);
   useHostKeys((e) => {
     if (e.key === "ArrowRight") {
       go(index + 1);
@@ -94,7 +99,7 @@ export function SlideViewer({ count, renderSlide, renderThumb, sendContent, stag
   const inSection = currentSection(sections, index);
 
   return (
-    <div className="slide-viewer" data-slide-viewer>
+    <div className={`slide-viewer${small ? " slide-viewer--small" : ""}`} data-slide-viewer>
       {sections.length > 0 && count > 0 && (
         <div className="slide-viewer__sections" role="group" aria-label={S.sections} data-slide-sections>
           {sections.map((section, i) => (
@@ -140,6 +145,11 @@ export function SlideViewer({ count, renderSlide, renderThumb, sendContent, stag
             onClick={() => go(i)}
           >
             <LazyThumb index={i} strip={strip} render={renderThumb} />
+            {small && (
+              <span className="slide-thumb__number" data-thumb-number aria-hidden="true">
+                {i + 1}
+              </span>
+            )}
           </button>
         ))}
       </div>

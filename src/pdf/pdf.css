@@ -35,3 +35,10 @@
   font: inherit;
   cursor: pointer;
 }
+/* Session 34: in the side panel. */
+.outlet--live-main .pdf-view {
+  gap: 10px;
+}
+.outlet--live-main .pdf-view__title {
+  font-size: 22px;
+}

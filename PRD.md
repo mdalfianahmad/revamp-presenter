@@ -10,6 +10,8 @@ Amended 13 December 2026 (Alfian, session 29 tablet fixes): US-051-AC8 and the "
 
 Amended 24 December 2026 (session 33, owner report of tablets lagging with a 438-page PDF): the "Shared contracts" remote view line (an event may leave out text that did not change), marked in place. No criterion changed.
 
+Amended 25 December 2026 (Alfian, session 34: live large, private view small after Send): US-032-AC2 changed, US-032-AC5 to US-032-AC8 added, marked in place.
+
 Amended 14 December 2026 (Alfian: "get the remote update done for both windows and mac"): macOS installs updates in the app like Windows. US-046-AC7 changed, the `[manual]` US-046-AC8 added, and the macOS line of 8.6, marked in place.
 
 How sessions read this file: read "Story index" and "Shared contracts" in section 10, then only the feature area named in the session brief. Do not read the whole file.
@@ -831,9 +833,13 @@ As the host, I want to blank or end the presentation instantly, so that I contro
 As the host, I want to see what the room sees without turning around, so that I can trust the screen.
 
 - `US-032-AC1` — The status text reads "Display ready", "Live", "Audience: black" or "No display" matching state, with a dot that is red only when live and not black.
-- `US-032-AC2` — The live preview renders the audience state at 16:9 and updates within 500 ms of any state change; it sits in the side panel while live and the panel is expanded, and in the top bar when idle or the panel is collapsed.
+- `US-032-AC2` — The live preview renders the audience state at 16:9 and updates within 500 ms of any state change; while live and the panel is expanded it sits in the large area or in the side panel (US-032-AC5 to AC7), and in the top bar when idle or the panel is collapsed (amended 25 December 2026, Alfian: was always the side panel).
 - `US-032-AC3` — The preview shows the idle screen when idle and solid black when black.
 - `US-032-AC4` — The preview is rendered from Presenting state, not from a capture of the audience window.
+- `US-032-AC5` — After Send from a content view, the live preview takes the large area and the host's private view the side panel, with the private view's own position kept. A collapsed preview stays collapsed. (Added 25 December 2026, Alfian; AC6 to AC8 as well.)
+- `US-032-AC6` — Opening another view while the live preview is large gives the large area back to the private view, with the live preview in the side panel.
+- `US-032-AC7` — While live and expanded, one button swaps the two by hand. Swapping never publishes and never changes the audience state.
+- `US-032-AC8` — While the private view is in the side panel, slides and PDF pages are listed as a scrollable grid of numbered thumbnails, drawn only once in view; choosing one selects it for "Send to screen" and leaves the audience unchanged.
 
 #### US-033 · Audience window rendering
 
