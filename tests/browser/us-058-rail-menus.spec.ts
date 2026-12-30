@@ -3,7 +3,9 @@
  * the real file chooser and real pdf.js, whose bookmarks become the section buttons.
  * `bookmarks.pdf` has 6 pages and the sections Tahlil (1), Yā Laṭīfan Lam Yazal (3) and Doa (5).
  */
+import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
+import { PACKAGED_PDFS } from "../../src/pdf/packaged";
 import { test, expect } from "../harness/fixtures";
 
 const PDF = "tests/fixtures/pdf/bookmarks.pdf";
@@ -55,5 +57,22 @@ test("US-059-AC1: a PDF chosen on the PDFs page opens at once, is sent, and is l
   await expect.poll(async () => (await live(page))?.kind).toBe("pdf");
   await page.locator('[data-rail-entry="pdfs"]').click();
   await expect(page.locator("[data-pdfs-open]")).toHaveCount(1);
+  expect(consoleErrors).toEqual([]);
+});
+
+test("US-058-AC3: with nothing chosen, the real packed Hadrah PDF opens with its 16 sections, each at its page", async ({ page, consoleErrors }) => {
+  const path = PACKAGED_PDFS["hadrah-basaudan"];
+  await page.route(`**/${path}`, (route) => route.fulfill({ status: 200, contentType: "application/pdf", body: readFileSync(path) }));
+  await open(page);
+  await page.locator('[data-rail-entry="mawlid"]').click();
+  await page.getByRole("button", { name: "Hadrah Basaudan", exact: true }).click();
+  await expect(page.locator('[data-pdf-state="ready"]')).toBeVisible({ timeout: 20_000 });
+  const chips = page.locator("[data-slide-section]");
+  await expect(chips).toHaveCount(16);
+  const starts = [1, 3, 13, 79, 147, 179, 213, 233, 244, 261, 282, 302, 319, 345, 376, 413];
+  for (const [i, start] of starts.entries()) {
+    await chips.nth(i).click();
+    await expect(page.locator("[data-slide-counter]")).toHaveText(`${start} / 437`);
+  }
   expect(consoleErrors).toEqual([]);
 });

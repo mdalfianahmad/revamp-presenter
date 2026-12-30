@@ -651,7 +651,7 @@ As the host, I want a clear message when a page will not load, so that I can mov
 
 As the maintainer, I want to choose a PDF for each slot, so that REMIND and BTB slides can change weekly.
 
-- `US-016-AC1` — Settings shows four slots: "REMIND slides", "BTB pre-class zikir", "BTB post-class dua", "Hadrah Basaudan" (amended 30 December 2026, Alfian), each with the original file name and picked date, or "[choose .pdf]".
+- `US-016-AC1` — Settings shows four slots: "REMIND slides", "BTB pre-class zikir", "BTB post-class dua", "Hadrah Basaudan" (amended 30 December 2026, Alfian), each with the original file name and picked date, or "[choose .pdf]" (for a slot whose PDF is packed with the app, "Comes with the app", US-058-AC3).
 - `US-016-AC2` — Picking a file copies it into the app-data folder and records the slot only after the copy completes; a copy killed midway leaves the slot's previous file and record unchanged.
 - `US-016-AC3` — A file that is not a readable PDF is refused with "This file is not a PDF the app can open. Code PDF-INVALID." and the slot is unchanged.
 - `US-016-AC4` — Picking a new file for a slot whose PDF is live does not change the live content; the new file is used from the next Send.
@@ -1167,7 +1167,7 @@ As the host, I want the mawlid recitations in one rail menu, each split into its
 
 - `US-058-AC1` — Rail Mawlid opens a hub with "Dhiya ul Lami" and "Hadrah Basaudan".
 - `US-058-AC2` — Dhiya ul Lami opens the same page as in Resources, with its sections.
-- `US-058-AC3` — Hadrah Basaudan opens the PDF of its slot. With no PDF chosen it says to choose one in Settings, as the other slots do.
+- `US-058-AC3` — Hadrah Basaudan opens the PDF chosen for its slot, or, with none chosen, the one packed with the app; Settings then shows "Comes with the app" for the slot. If the packed PDF cannot be read the view shows `PDF-MISSING` and Send is unavailable.
 - `US-058-AC4` — A PDF's own top-level bookmarks are shown as section buttons above its slide; a button goes to its section's first page. When the only top-level bookmark holds others, those are the sections. With fewer than 2 or more than 40 sections there are no buttons.
 - `US-058-AC5` — Sections written in the config for a slot are used in place of the PDF's bookmarks.
 - `US-058-AC6` — A config file of version 4 gains the two rail entries, the Mawlid menu and `site`; every other value is kept.

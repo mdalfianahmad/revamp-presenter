@@ -24,6 +24,7 @@ import { fillMessage } from "../slides/strings";
 import type { PdfDoc } from "./engine";
 import { BundledPdfView } from "./BundledPdfView";
 import { failedPageImage, pageImages, type PageImages } from "./pages";
+import { packagedFor } from "./packaged";
 import { openPdf } from "./pdfjs";
 import { PDF_SLOTS, slotLabel } from "./slots";
 import { findAdded } from "../qasidah/added";
@@ -213,7 +214,9 @@ function SlotPdfView() {
   const param = (nav.current.params as { slot?: string } | undefined)?.slot ?? (node as { slot?: string } | undefined)?.slot;
   const slot = PDF_SLOTS.find((s) => s === param) ?? null;
   const record = slot ? config.pdf.slots[slot] : undefined;
-  const file = record?.file ?? null;
+  // US-058-AC3: with nothing chosen, the PDF packed with the app for this slot, when there is one.
+  const packed = slot && !record ? packagedFor(slot) : null;
+  const file = record?.file ?? (packed && `packed:${packed}`);
   const label = slot ? slotLabel(config.resources, slot) : (param ?? "");
   // The open result for `file`; anything older reads as loading (no reset inside the effect).
   const [opened, setOpened] = useState<{ file: string; shown: Shown } | null>(null);
@@ -234,8 +237,7 @@ function SlotPdfView() {
     if (!slot || !file) return;
     let live = true;
     let doc: PdfDoc | null = null;
-    bridge
-      .pdfRead(file)
+    (packed ? bridge.readPackagedPdf(packed) : bridge.pdfRead(file))
       .then(openPdf)
       .then(
         (result) => {

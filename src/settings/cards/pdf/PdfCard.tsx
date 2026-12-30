@@ -12,6 +12,7 @@ import type { PdfSlot } from "../../../config/schema";
 import { detailFromError } from "../../../log/errors";
 import { useLogger } from "../../../log/react";
 import { choosePdf } from "../../../pdf/choose";
+import { packagedFor } from "../../../pdf/packaged";
 import { readablePdf } from "../../../pdf/readable";
 import { formatPicked, PDF_SLOTS, slotLabel } from "../../../pdf/slots";
 import { PDF_STRINGS as S } from "../../../pdf/strings";
@@ -52,7 +53,7 @@ function SlotRow({ slot, onError }: { slot: PdfSlot; onError(slot: PdfSlot, mess
       <span className="pdf-card__text">
         <span data-pdf-slot-label>{label}</span>
         <span className="pdf-card__file" data-pdf-slot-file>
-          {record ? fillMessage(S.file, { name: record.originalName, date: formatPicked(record.picked) }) : S.empty}
+          {record ? fillMessage(S.file, { name: record.originalName, date: formatPicked(record.picked) }) : packagedFor(slot) ? S.packed : S.empty}
         </span>
       </span>
       <button type="button" className="pdf-card__choose" aria-label={`${S.choose} ${label}`} disabled={readOnly || busy} onClick={() =>

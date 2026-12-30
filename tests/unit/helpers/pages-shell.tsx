@@ -34,6 +34,8 @@ export interface PagesShellOptions {
   edit?: (c: AppConfig) => void;
   pages?: Record<string, MemoryPage>;
   pdfFiles?: Record<string, Uint8Array>;
+  /** The files packed with the app, by path (default: fetched from the page's origin). */
+  bundled?: Record<string, Uint8Array>;
   /** Presenting state the bridge holds at start. */
   seed?: unknown;
 }
@@ -52,6 +54,7 @@ export async function renderPagesShell(options: PagesShellOptions = {}) {
     },
     pages: options.pages ?? {},
     pdfFiles: options.pdfFiles,
+    bundled: options.bundled,
     clock: FIXED_CLOCK,
   });
   const published: unknown[] = [];

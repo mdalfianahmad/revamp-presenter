@@ -7,6 +7,7 @@ import { migrate, normalize } from "../../src/config/migrate";
 import type { AppConfig, MenuNode } from "../../src/config/schema";
 import { MAWLID_MENU_ID, RESOURCES_LIST_ID, seedConfig } from "../../src/config/seed";
 import { findNode } from "../../src/nav/model";
+import { PACKAGED_PDFS } from "../../src/pdf/packaged";
 import { fakePdf } from "./helpers/fake-pdf";
 import { renderPdfShell } from "./helpers/pdf-shell";
 import { renderShell } from "./helpers/render-shell";
@@ -39,13 +40,37 @@ describe("US-058 Mawlid menu", () => {
     expect(c.slides.sections[dhiya.url as string].map((s) => s.label)).toContain("Fasal 4");
   });
 
-  test("US-058-AC3: Hadrah Basaudan without a PDF says to choose one in Settings, where it has its own row", async () => {
-    await renderPdfShell();
+  const packed = (outline?: typeof FASALS) => ({ bundled: { [PACKAGED_PDFS["hadrah-basaudan"]]: fakePdf(8, { outline }) } });
+
+  test("US-058-AC3: with nothing chosen, Hadrah Basaudan opens the PDF packed with the app, and Settings says so", async () => {
+    const { mem } = await renderPdfShell({}, packed(FASALS));
     open();
     tile("Hadrah Basaudan");
-    expect(document.querySelector("[data-pdf-error]")!.textContent).toBe("No PDF chosen for Hadrah Basaudan. Choose one in Settings. Code PDF-NONE.");
-    act(() => void fireEvent.click(document.querySelector(".pdf-view__settings")!));
-    expect(document.querySelector('[data-pdf-slot="hadrah-basaudan"] [data-pdf-slot-label]')!.textContent).toBe("Hadrah Basaudan");
+    await waitFor(() => expect(sections()).toEqual(["Al-Fatihah", "Fasal 1", "Fasal 2"]));
+    expect(document.querySelector("[data-slide-counter]")!.textContent).toBe("1 / 8");
+    await waitFor(() => expect(document.querySelector<HTMLButtonElement>("[data-send-to-screen] button")!.disabled).toBe(false));
+    act(() => void fireEvent.click(document.querySelector("[data-send-to-screen] button")!));
+    await waitFor(() => expect(mem.snapshot()).toMatchObject({ live: { kind: "pdf", payload: { slot: "hadrah-basaudan", pageCount: 8 } } }));
+    act(() => void fireEvent.click(document.querySelector('[data-rail="settings"]')!));
+    const row = document.querySelector('[data-pdf-slot="hadrah-basaudan"]')!;
+    expect(row.querySelector("[data-pdf-slot-label]")!.textContent).toBe("Hadrah Basaudan");
+    expect(row.querySelector("[data-pdf-slot-file]")!.textContent).toBe("Comes with the app");
+    expect(document.querySelector('[data-pdf-slot="remind"] [data-pdf-slot-file]')!.textContent).toBe("[choose .pdf]");
+  });
+
+  test("US-058-AC3: a PDF chosen in Settings is used in place of the packed one", async () => {
+    await renderPdfShell({ "hadrah-basaudan": { file: "hadrah-basaudan-1.pdf", bytes: fakePdf(3) } }, packed(FASALS));
+    open();
+    tile("Hadrah Basaudan");
+    await waitFor(() => expect(document.querySelector("[data-slide-counter]")?.textContent).toBe("1 / 3"));
+  });
+
+  test("US-058-AC3: a packed PDF that cannot be read says so, with Send unavailable", async () => {
+    const { mem } = await renderPdfShell({}, { bundled: {} });
+    open();
+    tile("Hadrah Basaudan");
+    await waitFor(() => expect(document.querySelector("[data-pdf-error]")?.textContent).toContain("Code PDF-MISSING"));
+    expect(mem.logLines().some((l) => l.includes("PDF-MISSING"))).toBe(true);
   });
 
   test("US-058-AC4: the PDF's bookmarks become its section buttons, and a section goes to its first page", async () => {

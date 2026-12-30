@@ -4,6 +4,8 @@ export const PDF_STRINGS = {
   choose: "Choose…",
   /** Shown for a slot with no PDF (design/Main.dc.html). */
   empty: "[choose .pdf]",
+  /** Shown for a slot with no chosen PDF whose PDF is packed with the app (US-058-AC3). */
+  packed: "Comes with the app",
   /** A slot's file: `{name}` the original file name, `{date}` the day it was picked. */
   file: "{name} · {date}",
   openSettings: "Open Settings",

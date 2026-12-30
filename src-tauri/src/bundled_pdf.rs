@@ -1,6 +1,6 @@
-//! Session 17 (Alfian's request, 4 December 2026): the PDF bundled with the app for the Qasidah
-//! view, shipped in the installer's resources (`tauri.conf.json` `bundle.resources`, same path as
-//! `QASIDAH_PDF.path` in `src/qasidah/source.ts`). One host-only command answers its exact bytes;
+//! Session 17 (Alfian's request, 4 December 2026): the PDFs bundled with the app (the Qasidah
+//! view's, and since 30 December 2026 the Hadrah's), shipped in the installer's resources (`tauri.conf.json` `bundle.resources`, same path as
+//! `PACKAGED_PDFS` in `src/pdf/packaged.ts`). One host-only command answers its exact bytes;
 //! it takes a source identifier, not a path, so no other file can be read through it. Read only.
 //!
 //! OS-specific: none (Tauri resolves the resource folder per platform).
@@ -10,9 +10,12 @@ use std::path::{Path, PathBuf};
 use tauri::ipc::Response;
 use tauri::{Manager, Runtime, Webview};
 
-/// The bundled PDFs, by source identifier, as resource paths. Must match `src/qasidah/source.ts`
-/// and the `bundle.resources` entry in `tauri.conf.json` (checked by `tests/repo/s17-qasidah-bundle.test.ts`).
-pub const BUNDLED_PDFS: [(&str, &str); 1] = [("qasidah", "assets/qasidah/Mawlid_Recharge_Revamp_MASTER_updated_05.06.26.pdf")];
+/// The bundled PDFs, by source identifier, as resource paths. Must match `src/pdf/packaged.ts`
+/// and the `bundle.resources` entry in `tauri.conf.json` (checked by `tests/repo/us-058-hadrah-bundle.test.ts`).
+pub const BUNDLED_PDFS: [(&str, &str); 2] = [
+    ("qasidah", "assets/qasidah/Mawlid_Recharge_Revamp_MASTER_updated_05.06.26.pdf"),
+    ("hadrah-basaudan", "assets/hadrah/Hadrah_Basaudan.pdf"),
+];
 
 /// The resource path of a bundled source, or None for any other name.
 pub fn resource_path(source: &str) -> Option<&'static str> {
@@ -127,6 +130,14 @@ mod tests {
         let direct = std::fs::read(repo().join(resource_path("qasidah").unwrap())).unwrap();
         assert_eq!(bytes.len(), 9_254_678);
         assert_eq!(bytes, direct);
+        assert!(bytes.starts_with(b"%PDF-"));
+    }
+
+    // US-058-AC3
+    #[test]
+    fn us_058_ac3_the_host_reads_the_exact_bytes_of_the_packed_hadrah_pdf() {
+        let bytes = read_from(&repo(), "hadrah-basaudan").expect("reads the PDF");
+        assert_eq!(bytes.len(), 2_176_774);
         assert!(bytes.starts_with(b"%PDF-"));
     }
 }

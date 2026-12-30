@@ -1407,13 +1407,14 @@ Owner request (Alfian, 30 December 2026): a Mawlid menu (Dhiya ul Lami, Hadrah B
 - Sections of a PDF: its own bookmarks (`bookmarks()` in `src/pdf/pdfjs.ts`), so any bookmarked PDF gets buttons with nothing hard-coded. `slides.sections["pdf:<slot>"]` in the config overrides them.
 - PDFs page: `src/pdf/PdfsView.tsx` on the added-qasidah store (`src/qasidah/added.ts`, now for two lists). Copies are named `qasidah-<n>.pdf` in both lists (the native store accepts only that name); a new one takes a number neither list uses.
 - Resources: `src/resources/` reads the page's markup (`data-category`, `rr-*` classes) and does a three-way merge with the last read (`site.known`), so Settings edits stay. Page contents already refreshed on every open; only the list was fixed.
-- Checked with Alfian's real Hadrah PDF (437 pages, not committed): 16 section buttons, each on its part; in headless Chromium here Send was available 8 s after opening.
+- Checked with Alfian's real Hadrah PDF (437 pages): 16 section buttons, each on its part; in headless Chromium here Send was available 8 s after opening.
 - TDD red evidence: `us-060` failed to import `merge.ts`; `us-058` and `us-059` 12 failed before the code. `tests/browser/us-058-rail-menus.spec.ts` was written after the code.
 - Not closed: the real app (`docs/MANUAL-CHECKS.md` "From session 35"); the user guide's pictures (`docs/guide/`) still show the old rail; Dhiya ul Lami's section slide numbers are fixed in the seed and need an edit if the site's slides change.
 - Gate run (S35): lint 0, typecheck 0, build and build:contract 0, Vitest 1246 passed / 1 failed (`us-044-version`: GTK libraries missing in this sandbox, the same on main), Playwright Chromium 261 passed (the installed browser named in a config not committed), `cargo test -p core` green, coverage 342/368 (the 26 uncovered are `[manual]`), data checksums OK. Pending CI: WebKit, `us-044-version`, the real-window Rust tests (`us_039_capture.rs` edited, not run here).
+- Packed Hadrah PDF: red evidence, `us-058` unit and repo tests failed to import `src/pdf/packaged.ts`. After it: Vitest unit 1242 passed, Playwright Chromium 262 passed / 1 skipped, the real PDF's 16 sections each at its page. Pending CI: the native read of it (`bundled_pdf.rs`), WebKit.
 
 Decisions for Alfian (S35):
-- S35 · The Hadrah PDF is not in the app: this repository is public, so bundling publishes it. It is chosen once per laptop in Settings. Reverse: bundle it as the Qasidah PDF is.
+- S35 · The Hadrah PDF is packed with the app (`assets/hadrah/`, Alfian's go-ahead of 30 December 2026, knowing the repository is public). A PDF chosen in Settings replaces it on that laptop, also after a later release packs a newer one; there is no button back to the packed one yet. Reverse: remove it from `src/pdf/packaged.ts`, `tauri.conf.json` and `bundled_pdf.rs`.
 - S35 · The Hadrah file has 16 named parts, not fasals; the buttons use its own names.
 - S35 · Resources follows only the three sections chosen on 5 December 2026. The site's other categories (Qasidah, Audio, Notes, PDF, More) stay out. Reverse: add the category to `site.sections` and a section to the list.
 - S35 · A redesign of the website's resources page can stop the updates. The saved list then stays, with RESOURCES-SYNC.

@@ -271,7 +271,7 @@ On the event laptop, with the big screen connected.
 On the event laptop, installed over the version before (its settings must be kept), with internet and the big screen connected.
 
 1. Look at the rail. Pass if Mawlid and PDFs are below Qasidah, Screenshot is gone, and your own Resources edits and chosen PDFs are still there.
-2. Settings, Your slide PDFs, "Hadrah Basaudan": choose the Hadrah PDF. Open Mawlid, Hadrah Basaudan. Pass if 16 section buttons show and each goes to its part.
+2. Open Mawlid, Hadrah Basaudan, with nothing chosen in Settings (the row there says "Comes with the app"). Pass if 16 section buttons show and each goes to its part.
 3. Press "Send to screen" and go through 30 pages. Note how long until Send is available and until the big screen shows the page.
 4. Mawlid, Dhiya ul Lami. Pass if its nine sections show and go to the right slides.
 5. PDFs, "Choose a PDF…": pass if the dialog lists only PDFs and the chosen one opens at once. Send it. Go back to PDFs, open it again, then remove it.
