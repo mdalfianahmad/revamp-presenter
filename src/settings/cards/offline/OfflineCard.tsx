@@ -11,6 +11,7 @@ import { prepareControllerFor, type LastPrepared } from "../../../offline/contro
 import { count, formatSize, formatStamp } from "../../../offline/format";
 import type { PrepareItem, PrepareSummary } from "../../../offline/prepare";
 import { OFFLINE_STRINGS as S } from "../../../offline/strings";
+import { syncResources } from "../../../resources/sync";
 import { fillMessage } from "../../../slides/strings";
 import "./offline-card.css";
 
@@ -85,7 +86,7 @@ export function OfflineCard() {
       <h2>{S.cardTitle}</h2>
       <p className="offline-card__hint">{S.cardHint}</p>
       <div className="offline-card__row">
-        <button type="button" className="button" data-offline-prepare disabled={state.running} onClick={() => void controller.start({ root: () => configStore.getState().config.resources, logger })}>
+        <button type="button" className="button" data-offline-prepare disabled={state.running} onClick={() => void controller.start({ before: () => syncResources({ bridge, store: configStore, logger }), root: () => configStore.getState().config.resources, logger })}>
           {S.prepare}
         </button>
         {state.running && (
