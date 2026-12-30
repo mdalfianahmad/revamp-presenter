@@ -12,6 +12,8 @@ Amended 24 December 2026 (session 33, owner report of tablets lagging with a 438
 
 Amended 25 December 2026 (Alfian, session 34: live large, private view small after Send): US-032-AC2 changed, US-032-AC5 to US-032-AC8 added, marked in place.
 
+Amended 30 December 2026 (Alfian, session 35): the rail loses Screenshot and gains Mawlid and PDFs (US-010-AC3, US-039-AC1, US-058, US-059); a fourth PDF slot (US-016-AC1); the Resources list follows revamp.sg (US-060); the "Shared contracts" that carry them, marked in place.
+
 Amended 14 December 2026 (Alfian: "get the remote update done for both windows and mac"): macOS installs updates in the app like Windows. US-046-AC7 changed, the `[manual]` US-046-AC8 added, and the macOS line of 8.6, marked in place.
 
 How sessions read this file: read "Story index" and "Shared contracts" in section 10, then only the feature area named in the session brief. Do not read the whole file.
@@ -126,7 +128,7 @@ Priorities: P0 = needed for the first event use, P1 = needed for v1 release, P2 
 
 - Pick verses mode with a checkbox per verse.
 - Juz memory and a bookmark to resume a reading across weeks.
-- Screenshot of any area of the host window, including the hadith view.
+- Screenshot of any area of the hadith view (amended 30 December 2026, Alfian).
 - "Prepare for offline" before travelling to a venue.
 - In-app update notice.
 
@@ -388,6 +390,9 @@ Decision (Alfian, 12 December 2026): area K is built by three sessions run one a
 | US-055 | Tablet setup guide | K. Tablet displays |
 | US-056 | Find the laptop by name | K. Tablet displays |
 | US-057 | QR code for the address | K. Tablet displays |
+| US-058 | Mawlid menu | L. Rail menus and the website list |
+| US-059 | PDFs page | L. Rail menus and the website list |
+| US-060 | Resources list follows the website | L. Rail menus and the website list |
 
 ### Shared contracts
 
@@ -414,16 +419,16 @@ Only things used by more than one area. Names are fixed. Sessions do not rename 
 | `menu` | `children[]`, `programme` (`revamp` \| `relite` \| `btb`) | A hub or an itinerary list (`layout`: `hub` \| `list`). A `menu` inside a `list` is shown in that list as a heading over its own items, not as a row (the Resources sections and subgroups); no new field or `layout` value (amended 5 December 2026, Alfian) |
 | `page` | `url` (http or https), `render` (`auto` \| `slides` \| `text`, default `auto`) | Slides view or text view |
 | `quran` | `mode` (`surah` \| `juz`), `surah` (1..114, when mode is `surah`) | Quran view |
-| `pdf` | `slot` (`remind` \| `btb-zikir` \| `btb-dua`) | PDF slide view |
+| `pdf` | `slot` (`remind` \| `btb-zikir` \| `btb-dua` \| `hadrah-basaudan` (amended 30 December 2026, Alfian)) | PDF slide view |
 
-Seed tree: Home → REVAMP (READ list, REMIND pdf, CLASS hub with 2 pages), RELITE (NOR list, RECHARGE page), BTB (2 pdf items). READ and NOR lists hold the 11 items in the brief; item 7 is `quran` juz for READ and `quran` surah 67 for NOR. Seed URLs are on `https://www.revamp.sg`. Home also holds the Resources list, a `menu` with `id` `resources` and `layout` `list`, after BTB: three sections ("Du'ā` & Ażkār", "Mawlid", "Islamic Seasons") holding nine subgroups and 32 `page` items (the "Mawlid" section holds its one item directly, as the site has no subgroup for it; the two Interactive Learning Guides are not included) (amended 5 December 2026, Alfian), labels and links copied from `https://www.revamp.sg/resources`. Home shows only the three programme buttons; the rail Resources entry opens this list (amended 5 December 2026, Alfian).
+Seed tree: Home → REVAMP (READ list, REMIND pdf, CLASS hub with 2 pages), RELITE (NOR list, RECHARGE page), BTB (2 pdf items). READ and NOR lists hold the 11 items in the brief; item 7 is `quran` juz for READ and `quran` surah 67 for NOR. Seed URLs are on `https://www.revamp.sg`. Home also holds the Resources list, a `menu` with `id` `resources` and `layout` `list`, after BTB: three sections ("Du'ā` & Ażkār", "Mawlid", "Islamic Seasons") holding nine subgroups and 32 `page` items (the "Mawlid" section holds its one item directly, as the site has no subgroup for it; the two Interactive Learning Guides are not included) (amended 5 December 2026, Alfian), labels and links copied from `https://www.revamp.sg/resources`. Home shows only the three programme buttons; the rail Resources entry opens this list (amended 5 December 2026, Alfian). Home also holds the Mawlid menu, `id` `mawlid`, `layout` `hub`, opened by its rail entry only: Dhiya ul Lami (`page`) and Hadrah Basaudan (`pdf`). The Resources list may carry `site` (`{url, sections: [{category, id}], exclude[], known?}`: the web page it follows, which of the page's categories go to which section, addresses left out, and address to label at the last read) (amended 30 December 2026, Alfian).
 
 **Content kinds (what can be live).**
 
 | kind | Payload | Paged | Scrolls | Zooms |
 |---|---|---|---|---|
 | `slides` | ordered image list, current index | yes | no | no |
-| `pdf` | slot, page count, current page, one image per page. Exactly one origin instead of the slot is also allowed: `source` (`qasidah`, the bundled Qasidah PDF) with `firstPage` (1-based page in that PDF where the sent section starts; page count, current page and images count within the section), or `added` (the id `added:qasidah-<n>` of a qasidah added in the app; the whole PDF is sent, as for a slot) (amended 5 December 2026, Alfian) | yes | no | no |
+| `pdf` | slot, page count, current page, one image per page. Exactly one origin instead of the slot is also allowed: `source` (`qasidah`, the bundled Qasidah PDF) with `firstPage` (1-based page in that PDF where the sent section starts; page count, current page and images count within the section), or `added` (the id `added:qasidah-<n>` of a qasidah added in the app; the whole PDF is sent, as for a slot; also a PDF from the PDFs page, whose id has the same form, amended 30 December 2026, Alfian) (amended 5 December 2026, Alfian) | yes | no | no |
 | `text` | sanitised HTML, zoom percent, scroll fraction 0..1 | no | yes | yes |
 | `quran` | verse list, text mode, scale percent, current page | yes | no | yes |
 | `image` | one PNG (screenshot) | no | no | no |
@@ -435,9 +440,9 @@ Seed tree: Home → REVAMP (READ list, REMIND pdf, CLASS hub with 2 pages), RELI
 - `keyboard`: `on` | `off`. Resets to `on` at every Send.
 - Transitions: Send → `live`. Black toggles `live` ↔ `black` and keeps `live` data. Stop → `idle`, `live` = null. Send while `black` → `live` with the new content.
 
-**Config file.** `config.json` with `configVersion` (integer). Keys other areas read: `resources` (tree), `display.target` (`auto` or a monitor name), `display.fallbackWindow` (bool, default true), `idle.screen` (`none` \| `revamp` \| `relite` \| `btb`, default `revamp`), `text.defaultZoom` (100..260 step 20, default 160), `quran.textMode` (`ar` \| `ar+tr`, default `ar+tr`), `quran.lastJuz` (1..30, default 1), `quran.bookmark` (verse reference or null), `pdf.slots` (per slot: stored file name, original name, picked date), `sunnah.url`, `sunnah.hideSelectors[]`, `sunnah.allowedHosts[]`, `updates.checkOnStart` (bool, default true). Also (amended 5 December 2026, Alfian): `rail.entries` (`[{view, label}]`, `view` `resources` \| `qasidah`, the rail entries below Sunnah in order; seed Resources then Qasidah) and `qasidah.added` (`[{id, file, transliteration, arabic, originalName, added}]`, qasidahs added in the app in the order added, `arabic` a string or null, names stored exactly as typed; seed empty). Both are filled from the seed on load when a stored config lacks them, so `configVersion` is unchanged. There is no `resourcesSite` key (added by session 17, removed by session 19; an installed config that still has it keeps it as an unknown key).
+**Config file.** `config.json` with `configVersion` (integer). Keys other areas read: `resources` (tree), `display.target` (`auto` or a monitor name), `display.fallbackWindow` (bool, default true), `idle.screen` (`none` \| `revamp` \| `relite` \| `btb`, default `revamp`), `text.defaultZoom` (100..260 step 20, default 160), `quran.textMode` (`ar` \| `ar+tr`, default `ar+tr`), `quran.lastJuz` (1..30, default 1), `quran.bookmark` (verse reference or null), `pdf.slots` (per slot: stored file name, original name, picked date), `sunnah.url`, `sunnah.hideSelectors[]`, `sunnah.allowedHosts[]`, `updates.checkOnStart` (bool, default true). Also (amended 5 December 2026, Alfian): `rail.entries` (`[{view, label}]`, `view` `resources` \| `qasidah`, the rail entries below Sunnah in order; seed Resources then Qasidah) and `qasidah.added` (`[{id, file, transliteration, arabic, originalName, added}]`, qasidahs added in the app in the order added, `arabic` a string or null, names stored exactly as typed; seed empty). Both are filled from the seed on load when a stored config lacks them, so `configVersion` is unchanged. There is no `resourcesSite` key (added by session 17, removed by session 19; an installed config that still has it keeps it as an unknown key). `configVersion` 5 (amended 30 December 2026, Alfian): `rail.entries` views `mawlid` and `pdfs`; `pdf.added` (PDFs from the PDFs page, records as in `qasidah.added`); the Mawlid menu and `site`. A file of version 4 gains them on load; every other value is kept.
 
-**Error format.** Every user-visible failure shows a plain sentence plus a short code (for example `PAGE-FETCH-TIMEOUT`). The same code and the technical detail go to the log. Codes live in one catalogue, `src/log/errors.ts`, which is append-only. Added there for the Qasidah view: `QASIDAH-PDF` (bundled PDF), `QASIDAH-ADD`, `QASIDAH-REMOVE`, `QASIDAH-FILE` (qasidahs added in the app). `RESOURCES-NAV`, `RESOURCES-OFFLINE` and `RESOURCES-LOAD` stay in the catalogue but are unused since the embedded Resources page was replaced by the Resources list (amended 5 December 2026, Alfian).
+**Error format.** Every user-visible failure shows a plain sentence plus a short code (for example `PAGE-FETCH-TIMEOUT`). The same code and the technical detail go to the log. Codes live in one catalogue, `src/log/errors.ts`, which is append-only. Added there for the Qasidah view: `QASIDAH-PDF` (bundled PDF), `QASIDAH-ADD`, `QASIDAH-REMOVE`, `QASIDAH-FILE` (qasidahs added in the app). `RESOURCES-NAV`, `RESOURCES-OFFLINE` and `RESOURCES-LOAD` stay in the catalogue but are unused since the embedded Resources page was replaced by the Resources list (amended 5 December 2026, Alfian). `UPLOAD-ADD`, `UPLOAD-REMOVE`, `UPLOAD-FILE` (the PDFs page) and `RESOURCES-SYNC` (amended 30 December 2026, Alfian).
 
 **Test tagging.** Every automated test names the criterion ID it covers, verbatim, in its test name.
 
@@ -566,7 +571,7 @@ As the host, I want to always know where I am and get Home in one click, so that
 
 - `US-010-AC1` — The breadcrumb shows the path of labels from Home to the current view.
 - `US-010-AC2` — Back goes up one level and is hidden on Home.
-- `US-010-AC3` — The rail shows, top to bottom: logo, Home, Present/Stop, Black, Screenshot, Quran, Sunnah, Resources, Qasidah, and Settings at the bottom.
+- `US-010-AC3` — The rail shows, top to bottom: logo, Home, Present/Stop, Black, Quran, Sunnah, Resources, Qasidah, Mawlid, PDFs, and Settings at the bottom (amended 30 December 2026, Alfian).
 - `US-010-AC4` — Rail Quran opens the Quran view (whole surah, last used surah or 1); rail Sunnah opens the Sunnah view; rail Settings opens Settings; each replaces the navigation path with Home → that view.
 - `US-010-AC5` — Navigating with the rail, Back or Home never changes Presenting state.
 
@@ -646,7 +651,7 @@ As the host, I want a clear message when a page will not load, so that I can mov
 
 As the maintainer, I want to choose a PDF for each slot, so that REMIND and BTB slides can change weekly.
 
-- `US-016-AC1` — Settings shows three slots: "REMIND slides", "BTB pre-class zikir", "BTB post-class dua", each with the original file name and picked date, or "[choose .pdf]".
+- `US-016-AC1` — Settings shows four slots: "REMIND slides", "BTB pre-class zikir", "BTB post-class dua", "Hadrah Basaudan" (amended 30 December 2026, Alfian), each with the original file name and picked date, or "[choose .pdf]".
 - `US-016-AC2` — Picking a file copies it into the app-data folder and records the slot only after the copy completes; a copy killed midway leaves the slot's previous file and record unchanged.
 - `US-016-AC3` — A file that is not a readable PDF is refused with "This file is not a PDF the app can open. Code PDF-INVALID." and the slot is unchanged.
 - `US-016-AC4` — Picking a new file for a slot whose PDF is live does not change the live content; the new file is used from the next Send.
@@ -919,7 +924,7 @@ As the host, I want to be told when hadith search cannot work, so that I do not 
 
 As the host, I want to send or copy any part of my window, so that I can show a hadith or anything else exactly as I see it.
 
-- `US-039-AC1` — Starting a screenshot (rail button, or "Send to screen" in the Sunnah view) captures the host window's content first, hides the Sunnah surface if present, and shows the captured image full-window under a dimmed overlay with the hint "Drag to select · Esc to cancel".
+- `US-039-AC1` — Starting a screenshot ("Send to screen" in the Sunnah view, the only start: the rail button is removed, amended 30 December 2026, Alfian) captures the host window's content first, hides the Sunnah surface if present, and shows the captured image full-window under a dimmed overlay with the hint "Drag to select · Esc to cancel".
 - `US-039-AC2` — Dragging draws a selection rectangle; releasing shows Present, Copy and Cancel beside it.
 - `US-039-AC3` — The cropped image's pixel size equals the selection size multiplied by the display scale factor; asserted for scale 1, 1.25, 1.5 and 2 on a fixture image.
 - `US-039-AC4` — Present sends kind `image` with the crop; Copy puts the crop on the clipboard as PNG; Cancel and Esc discard it; all four restore the Sunnah surface and leave the host view as it was.
@@ -1149,3 +1154,41 @@ As a volunteer, I want to point the tablet's camera at the laptop, so that I do 
 - `US-057-AC2` — Pressing any listed address makes the QR code decode to that address; the pressed address is marked.
 - `US-057-AC3` — The QR code is drawn inside the app with no network request, dark on white with a clear margin of at least 4 modules, at least 240 CSS pixels wide. It is never shown on the audience display or a tablet, except when the host presses "Show on screen" beside it: that sends the code of the chosen address, with the address under it, as an `image` through the normal Send, so Stop, Black and the next Send take it off (amended 13 December 2026, Alfian).
 
+### L. Rail menus and the website list
+
+Added 30 December 2026 (Alfian).
+
+**Owns:** the Mawlid menu, the PDFs page, reading the website's resource list.
+**Depends on:** Resource tree, Config file, `pdf.slots`, the PDF store, Content kind `pdf`, Error format.
+
+#### US-058 · Mawlid menu
+
+As the host, I want the mawlid recitations in one rail menu, each split into its parts, so that I can go straight to the part being recited.
+
+- `US-058-AC1` — Rail Mawlid opens a hub with "Dhiya ul Lami" and "Hadrah Basaudan".
+- `US-058-AC2` — Dhiya ul Lami opens the same page as in Resources, with its sections.
+- `US-058-AC3` — Hadrah Basaudan opens the PDF of its slot. With no PDF chosen it says to choose one in Settings, as the other slots do.
+- `US-058-AC4` — A PDF's own top-level bookmarks are shown as section buttons above its slide; a button goes to its section's first page. When the only top-level bookmark holds others, those are the sections. With fewer than 2 or more than 40 sections there are no buttons.
+- `US-058-AC5` — Sections written in the config for a slot are used in place of the PDF's bookmarks.
+- `US-058-AC6` — A config file of version 4 gains the two rail entries, the Mawlid menu and `site`; every other value is kept.
+
+#### US-059 · PDFs page
+
+As the host, I want to choose a PDF sent at the last minute and present it, so that I do not have to file it as a qasidah.
+
+- `US-059-AC1` — Rail PDFs has one button to choose a PDF. The chosen PDF is copied into the app and opened at once, titled with its file name without ".pdf", ready for "Send to screen".
+- `US-059-AC2` — Earlier PDFs are listed below, newest first, and open again. They are not in the Qasidah grid, and a new one never takes a file name in use there.
+- `US-059-AC3` — Remove asks once, then deletes the entry and its copy.
+- `US-059-AC4` — A file that is not a PDF shows `PDF-INVALID`; a copy that fails shows `UPLOAD-ADD`. Nothing is added.
+
+#### US-060 · Resources list follows the website
+
+As the maintainer, I want the Resources list to follow revamp.sg/resources, so that I update one place only.
+
+- `US-060-AC1` — A page added on the site in a followed section is added to the list in the same group and place; a new heading becomes a new group.
+- `US-060-AC2` — A page renamed on the site is renamed. A label or link changed in Settings stays.
+- `US-060-AC3` — A page removed from the site is removed, with a group it leaves empty.
+- `US-060-AC4` — Only the sections in `site.sections` are read. Addresses in `site.exclude`, files, other websites and empty links are left out.
+- `US-060-AC5` — A page with a followed section missing or empty, or with more than half of the known pages gone, changes nothing.
+- `US-060-AC6` — Opening Resources shows the saved list at once, reads the site, then shows and saves what changed. When the site cannot be read the saved list stays and the view says so with `RESOURCES-SYNC`.
+- `US-060-AC7` — "Prepare for offline" reads the site first, so new pages are saved too.
