@@ -21,8 +21,8 @@ const DOCS_ONLY_CHANGES = [
 const CODE_CHANGES = [["src/host/main.tsx"], ["package.json"], ["src-tauri/src/lib.rs"], ["README.md", "tests/x.test.ts"], [".github/workflows/test.yml"]];
 
 describe("CI workflows", () => {
-  test("US-006-AC6: the three workflow files exist and each parses with on: and concurrency", () => {
-    expect(files.sort()).toEqual(["build-macos.yml", "build-windows.yml", "test.yml"]);
+  test("US-006-AC6: the four workflow files exist and each parses with on: and concurrency", () => {
+    expect(files.sort()).toEqual(["build-macos.yml", "build-windows.yml", "release.yml", "test.yml"]);
     for (const wf of Object.values(workflows)) {
       expect(Object.keys(wf.on).length).toBeGreaterThan(0);
       expect(wf.concurrency).toBeDefined();
