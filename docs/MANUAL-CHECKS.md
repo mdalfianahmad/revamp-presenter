@@ -277,3 +277,7 @@ On the event laptop, installed over the version before (its settings must be kep
 5. PDFs, "Choose a PDF…": pass if the dialog lists only PDFs and the chosen one opens at once. Send it. Go back to PDFs, open it again, then remove it.
 6. Add a test page to the Du'ā` & Ażkār part of revamp.sg/resources. Open Resources in the app. Pass if it appears within a few seconds. Remove it from the site and open Resources again. Pass if it is gone.
 7. Turn Wi-Fi off and open Resources. Pass if the list is there with a line saying it is the saved list. Code RESOURCES-SYNC.
+
+## From session 37 (the rail fits the window)
+
+1. On the event laptop, make the app window as small as it goes, then maximise it. Pass if every rail button from Home to Settings shows both times, with no scrolling.

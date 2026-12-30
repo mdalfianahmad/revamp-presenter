@@ -1431,3 +1431,11 @@ Owner request (Alfian, 30 December 2026: "why do i always have to be the one to 
 
 Decisions for Alfian (S36):
 - S36 · The version is still raised in the pull request, not by the button, so CI tests exactly what is released. Reverse: a version input that commits to main.
+
+### Session 37: the rail fits without scrolling
+
+Owner request (Alfian, 30 December 2026: "i dont want to have to scroll the nav bar"). Mawlid and PDFs had made the rail 806 px tall.
+
+- `src/app/shell/shell.css`: rail buttons share the height there is, 64 px (design) down to 44 px; at 700 px high or less the logo and gaps tighten. Fits at the 1024x600 minimum. US-049-AC1 amended.
+- `overflow-y: auto` stays as a safety net. Another rail entry must keep the US-049-AC1 size tests green.
+- TDD red evidence: 5 of the 6 new sizes failed before the CSS. Version 0.7.1.

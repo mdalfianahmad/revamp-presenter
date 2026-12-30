@@ -70,7 +70,7 @@ test("US-049-AC1: at 1024x600 every rail button, the nine bar controls and Send 
   expect(consoleErrors).toEqual([]);
 });
 
-test("US-049-AC1: at 1024x600 the rail scrolls in its own container when it is taller than the window", async ({ page }) => {
+test("US-049-AC1: at 1024x600 the rail stays inside the window and would scroll in its own container if it ever outgrew it", async ({ page }) => {
   await seed(page, 1024, 600);
   await page.goto("/");
   await page.locator("[data-control-bar]").waitFor();
@@ -79,6 +79,33 @@ test("US-049-AC1: at 1024x600 the rail scrolls in its own container when it is t
   expect(rail.height).toBeLessThanOrEqual(600);
   for (const id of RAIL) expect(await reachable(page, `[data-rail="${id}"]`), id).toEqual({ inView: true, clippedBy: [] });
 });
+
+// Alfian, 30 December 2026: "i dont want to have to scroll the nav bar".
+for (const [width, height] of [[1024, 600], [1280, 640], [1366, 700], [1366, 701], [1280, 800], [1920, 1080]] as const) {
+  test(`US-049-AC1: at ${width}x${height} the whole rail shows without scrolling, every button at least 44 px high with its label inside`, async ({ page }) => {
+    await seed(page, width, height);
+    await page.goto("/");
+    await page.locator("[data-control-bar]").waitFor();
+    const rail = await page.locator("nav.rail").evaluate((el) => ({
+      hidden: el.scrollHeight - el.clientHeight,
+      sideways: el.scrollWidth - el.clientWidth,
+      buttons: [...el.querySelectorAll<HTMLElement>("button")].map((b) => {
+        const r = b.getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(b);
+        const t = text.getBoundingClientRect();
+        return { label: b.textContent, height: r.height, fits: t.top >= r.top && t.bottom <= r.bottom && t.left >= r.left && t.right <= r.right, inWindow: r.top >= 0 && r.bottom <= window.innerHeight };
+      }),
+    }));
+    expect(rail.hidden).toBe(0);
+    expect(rail.sideways).toBe(0);
+    expect(rail.buttons).toHaveLength(RAIL.length + ENTRIES.length);
+    for (const b of rail.buttons) {
+      expect(b.height, b.label!).toBeGreaterThanOrEqual(44);
+      expect(b, b.label!).toMatchObject({ fits: true, inWindow: true });
+    }
+  });
+}
 
 test("US-049-AC2: at 1280x800 the rail is 92 px wide and the top bar 72 px high, as in the design artboard", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

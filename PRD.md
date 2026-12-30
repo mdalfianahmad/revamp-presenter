@@ -579,7 +579,7 @@ As the host, I want to always know where I am and get Home in one click, so that
 
 As the host, I want every control reachable on a small laptop, so that display scaling does not hide a button.
 
-- `US-049-AC1` — At a host viewport of 1024×600, every rail button, the control bar's nine controls and "Send to screen" are visible or reachable by scrolling their own container; none is clipped without a scrollbar.
+- `US-049-AC1` — At a host viewport of 1024×600, every rail button, the control bar's nine controls and "Send to screen" are visible or reachable by scrolling their own container; none is clipped without a scrollbar. The rail shows whole, without scrolling, its buttons at least 44 px high (amended 30 December 2026, Alfian).
 - `US-049-AC2` — At 1280×800 the layout matches the design artboard proportions (rail 92 px, top bar 72 px).
 - `US-049-AC3` — At 1920×1080 content areas grow; text lines in the text view stay at or under 780 px wide.
 - `US-049-AC4` — The host window cannot be resized below 1024×600.
