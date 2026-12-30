@@ -24,7 +24,8 @@
       "../data/quran-data.xml": "data/quran-data.xml",
       "../data/TANZIL_NOTICE.txt": "data/TANZIL_NOTICE.txt",
       "../data/SHA256SUMS": "data/SHA256SUMS",
-      "../assets/qasidah/Mawlid_Recharge_Revamp_MASTER_updated_05.06.26.pdf": "assets/qasidah/Mawlid_Recharge_Revamp_MASTER_updated_05.06.26.pdf"
+      "../assets/qasidah/Mawlid_Recharge_Revamp_MASTER_updated_05.06.26.pdf": "assets/qasidah/Mawlid_Recharge_Revamp_MASTER_updated_05.06.26.pdf",
+      "../assets/hadrah/Hadrah_Basaudan.pdf": "assets/hadrah/Hadrah_Basaudan.pdf"
     },
     "icon": [
       "icons/32x32.png",

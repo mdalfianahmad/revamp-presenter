@@ -134,7 +134,7 @@ const shots = {
     const page = await open();
     await page.locator('[data-rail-entry="qasidah"]').click();
     await page.locator("[data-qasidah-grid]").waitFor();
-    for (const id of ["present", "black", "screenshot", "quran", "sunnah", "settings"]) await shoot(page, `rail-${id}`, { clip: `[data-rail="${id}"]` });
+    for (const id of ["present", "black", "quran", "sunnah", "settings"]) await shoot(page, `rail-${id}`, { clip: `[data-rail="${id}"]` });
     await shoot(page, "rail-qasidah", { clip: '[data-rail-entry="qasidah"]' });
     await page.locator("[data-qasidah-search]").fill("ahmad");
     await shoot(page, "qasidah", { clip: { x: 92, y: 76, width: 1188, height: 230 }, rings: [{ sel: "[data-qasidah-search]", n: 2, side: "left" }, { sel: "[data-qasidah-id]", n: 3 }] });
@@ -180,7 +180,7 @@ const shots = {
     await page.evaluate((base64) => {
       window.__REVAMP_MEMORY_CAPTURE__ = { base64, scale: 2, image: { width: 2048, height: 1400 }, outer: { x: 0, y: 0 }, inner: { x: 0, y: 0 } };
     }, png.toString("base64"));
-    await page.locator('[data-rail="screenshot"]').click();
+    await page.locator('[data-view="sunnah"] [data-send-to-screen] button').click();
     await page.locator("[data-shot-overlay]").waitFor();
     await page.mouse.move(card.x - 8, card.y - 8);
     await page.mouse.down();

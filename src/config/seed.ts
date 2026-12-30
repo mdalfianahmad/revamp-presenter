@@ -6,11 +6,11 @@
  * Everything here is data that the maintainer can change in Settings, so a wrong URL is fixed
  * without a rebuild.
  */
-import type { AppConfig, MenuNode, PageNode, QuranNode, ResourceNode, SlideSectionRecord } from "./schema";
+import type { AppConfig, MenuNode, PageNode, QuranNode, RailEntry, ResourceNode, ResourceSite, SlideSectionRecord } from "./schema";
 import { defaultRemote } from "../settings/cards/tablets/rules";
 
 /** The newest `configVersion` this app writes and understands. */
-export const CONFIG_VERSION = 4;
+export const CONFIG_VERSION = 5;
 
 /**
  * Session 23: the host of the frame sunnah.com's bot check ("verifying you are not a bot",
@@ -64,12 +64,53 @@ export const RESOURCES_LIST_ID = "resources";
 const group = (id: string, label: string, children: ResourceNode[]): MenuNode => ({ id, label, type: "menu", children });
 const resource = (label: string, slug: string): PageNode => page(`res-${slug}`, label, slug);
 
+/** US-060: the website page the Resources list follows, and which of its categories. */
+export function resourcesSite(): ResourceSite {
+  return {
+    url: `${SITE}/resources`,
+    sections: [
+      { category: "dua", id: "res-dua-azkar" },
+      { category: "mawlid", id: "res-mawlid" },
+      { category: "calendar", id: "res-seasons" },
+    ],
+    // Session 22: Alfian removed the memorisation exercises from the list.
+    exclude: [`${SITE}/alfatihah-memorisation`, `${SITE}/tahiyyat-memorisation`],
+  };
+}
+
+export const MAWLID_MENU_ID = "mawlid";
+
+/** US-058 (Alfian, 30 December 2026): the hub the Mawlid rail entry opens. */
+export function mawlidMenu(): MenuNode {
+  return {
+    id: MAWLID_MENU_ID,
+    label: "Mawlid",
+    type: "menu",
+    layout: "hub",
+    children: [
+      page("mawlid-dhiya", "Dhiya ul Lami", "ad-diya-ul-lami"),
+      { id: "mawlid-hadrah", label: "Hadrah Basaudan", type: "pdf", slot: "hadrah-basaudan" },
+    ],
+  };
+}
+
+/** The rail entries below Sunnah, in order. */
+export function railEntries(): RailEntry[] {
+  return [
+    { view: "resources", label: "Resources" },
+    { view: "qasidah", label: "Qasidah" },
+    { view: "mawlid", label: "Mawlid" },
+    { view: "pdfs", label: "PDFs" },
+  ];
+}
+
 function resourcesList(): MenuNode {
   return {
     id: RESOURCES_LIST_ID,
     label: "Resources",
     type: "menu",
     layout: "list",
+    site: resourcesSite(),
     children: [
       group("res-dua-azkar", "Du'ā` & Ażkār", [
         group("res-dua", "Du'ā`", [
@@ -197,6 +238,7 @@ export function seedResources(): MenuNode {
         ],
       },
       resourcesList(),
+      mawlidMenu(),
     ],
   };
 }
@@ -232,10 +274,10 @@ export function seedConfig(): AppConfig {
     idle: { screen: "revamp" },
     text: { defaultZoom: 160 },
     quran: { textMode: "ar+tr", lastJuz: 1, bookmark: null },
-    pdf: { slots: {} },
+    pdf: { slots: {}, added: [] },
     sunnah: { url: "https://sunnah.com", hideSelectors: ["#nav-sticky", ".crumbs", "#sidePanel", ".sidePanelContainer", ".banner", "#banner", "#footer", "footer"], allowedHosts: ["sunnah.com", SUNNAH_CHECK_HOST] },
     updates: { checkOnStart: true },
-    rail: { entries: [{ view: "resources", label: "Resources" }, { view: "qasidah", label: "Qasidah" }] },
+    rail: { entries: railEntries() },
     qasidah: { added: [] },
     slides: { sections: { [MAWLID_URL]: mawlidSections() } },
     remote: defaultRemote(),

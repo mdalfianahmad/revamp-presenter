@@ -1,16 +1,13 @@
 /**
- * The screenshot flow (US-039, US-028-AC7), mounted once in the host shell. Started by the rail's
- * Screenshot button or by "Send to screen" in the Sunnah view (through the hub). Order, always
+ * The screenshot flow (US-039, US-028-AC7), mounted once in the host shell. Started by
+ * "Send to screen" in the Sunnah view (through the hub); the rail button was removed (Alfian, 30 December 2026). Order, always
  * (PRD 8.4): capture the window, hide the Sunnah surface, select on the frozen image, crop,
  * restore. The overlay is drawn only after the surface is hidden, so it is never over a live
  * native surface. Nothing here reaches presenting state except the final cropped PNG.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useHostBridge } from "../app/shell/bridge-context";
-import { Icon } from "../app/shell/icons";
-import { registerSlot } from "../app/shell/slots";
 import { useLogger } from "../log/react";
-import { NAV_STRINGS } from "../nav/strings";
 import type { WindowCapture } from "../platform/bridge";
 import { usePresenting } from "../presenting/PresentingProvider";
 import { cropRect, frozenLayout, isBigEnough, selectionFrom, type Point, type Rect } from "./crop";
@@ -18,19 +15,6 @@ import { screenshotHub, type NativeSurface } from "./hub";
 import { cropPng, frozenUrl, releaseUrl } from "./image";
 import { CANCEL_KEY, SCREENSHOT_STRINGS as S } from "./strings";
 import "./screenshot.css";
-
-/** The rail's Screenshot button (US-039-AC1). */
-export function RailScreenshot() {
-  const bridge = useHostBridge();
-  return (
-    <button type="button" className="rail__button" data-rail="screenshot" onClick={() => screenshotHub(bridge).start()}>
-      <Icon name="screenshot" />
-      {NAV_STRINGS.rail.screenshot}
-    </button>
-  );
-}
-
-registerSlot("railScreenshot", RailScreenshot);
 
 interface Shot {
   capture: WindowCapture;

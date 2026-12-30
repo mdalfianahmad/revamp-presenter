@@ -15,13 +15,13 @@ function RailButton({ id, onClick, disabled }: { id: keyof typeof NAV_STRINGS.ra
   );
 }
 
-/** Present, Black and Screenshot are wired by later sessions through `registerSlot`. */
-function SlotButton({ id, slot }: { id: "present" | "black" | "screenshot"; slot: SlotName }) {
+/** Present and Black are wired by later sessions through `registerSlot`. */
+function SlotButton({ id, slot }: { id: "present" | "black"; slot: SlotName }) {
   return <SlotOutlet name={slot} fallback={<RailButton id={id} disabled />} />;
 }
 
-/** The views a session-17 rail entry may open; an entry naming another view is not shown. */
-const ENTRY_VIEWS: readonly RailEntry["view"][] = ["resources", "qasidah"];
+/** The views a config rail entry may open; an entry naming another view is not shown. */
+const ENTRY_VIEWS: readonly RailEntry["view"][] = ["resources", "qasidah", "mawlid", "pdfs"];
 
 /**
  * Session 17 (Alfian, 4 December 2026): the entries below Sunnah, in config `rail.entries` order,
@@ -45,7 +45,7 @@ function RailEntries({ open }: { open(view: RailEntry["view"]): void }) {
   );
 }
 
-/** The rail, top to bottom: logo, Home, Present, Black, Screenshot, Quran, Sunnah, Settings (US-010-AC3); session 17 entries after Sunnah. */
+/** The rail, top to bottom: logo, Home, Present, Black, Quran, Sunnah, the config entries, Settings (US-010-AC3). */
 export function Rail() {
   const nav = useNav();
   return (
@@ -57,7 +57,6 @@ export function Rail() {
       <hr className="rail__rule" />
       <SlotButton id="present" slot="railPresent" />
       <SlotButton id="black" slot="railBlack" />
-      <SlotButton id="screenshot" slot="railScreenshot" />
       <hr className="rail__rule" />
       <RailButton id="quran" onClick={() => nav.openRail("quran")} />
       <RailButton id="sunnah" onClick={() => nav.openRail("sunnah")} />

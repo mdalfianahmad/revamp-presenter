@@ -2,11 +2,11 @@
  * Navigation model: a pure reducer over a path of entries (Home first). No React, no I/O.
  * Routes are named by `view`; what a view needs is in `params` (US-008-AC4, US-009-AC2/3).
  */
-import { isKnownNode, isMenu, isSurahNumber, SURAH_MIN, type AppConfig, type MenuNode, type Programme, type ResourceNode } from "../config/schema";
+import { isKnownNode, isMenu, isSurahNumber, SURAH_MIN, type AppConfig, type MenuNode, type Programme, type RailEntry, type ResourceNode } from "../config/schema";
 import { NAV_STRINGS } from "./strings";
 
-/** Session 17 adds `resources` and `qasidah` (rail entries from config `rail.entries`). */
-export type ViewName = "home" | "hub" | "list" | "page" | "quran" | "pdf" | "sunnah" | "settings" | "resources" | "qasidah";
+/** `resources`, `qasidah`, `mawlid` and `pdfs` are rail entries from config `rail.entries`. */
+export type ViewName = "home" | "hub" | "list" | "page" | "quran" | "pdf" | "sunnah" | "settings" | "resources" | "qasidah" | "mawlid" | "pdfs";
 export type NavParams = Record<string, string | number>;
 
 export interface NavEntry {
@@ -23,7 +23,7 @@ export interface NavState {
   stack: NavEntry[];
 }
 
-export type RailView = "quran" | "sunnah" | "settings" | "resources" | "qasidah";
+export type RailView = "quran" | "sunnah" | "settings" | RailEntry["view"];
 
 export type NavAction =
   | { type: "open"; node: ResourceNode; config: AppConfig }

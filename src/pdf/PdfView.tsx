@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useHostBridge } from "../app/shell/bridge-context";
 import { useConfigState } from "../config/react";
-import type { PdfSlot } from "../config/schema";
+import type { PdfSlot, SlideSectionRecord } from "../config/schema";
 import { detailFromError, userMessage } from "../log/errors";
 import { useLogger } from "../log/react";
 import { viewAttrs } from "../nav/attrs";
@@ -24,9 +24,12 @@ import { fillMessage } from "../slides/strings";
 import type { PdfDoc } from "./engine";
 import { BundledPdfView } from "./BundledPdfView";
 import { failedPageImage, pageImages, type PageImages } from "./pages";
+import { packagedFor } from "./packaged";
 import { openPdf } from "./pdfjs";
 import { PDF_SLOTS, slotLabel } from "./slots";
 import { findAdded } from "../qasidah/added";
+import { sectionsFor } from "../slides/sections";
+import { PDF_SECTIONS } from "./limits";
 import { PDF_STRINGS as S } from "./strings";
 import "./pdf.css";
 
@@ -57,6 +60,21 @@ function PdfSlides({ doc, origin, title }: { doc: PdfDoc; origin: PdfOrigin; tit
   const slot = "slot" in origin ? origin.slot : origin.added;
   const logger = useLogger();
   const images = useMemo(() => pageImages(doc), [doc]);
+  const { config } = useConfigState();
+  // US-058-AC4, AC5: sections from the settings file when it has them, else from the PDF's bookmarks.
+  const [bookmarks, setBookmarks] = useState<SlideSectionRecord[]>([]);
+  useEffect(() => {
+    let live = true;
+    doc.bookmarks().then(
+      (list) => live && setBookmarks(list.length >= PDF_SECTIONS.min && list.length <= PDF_SECTIONS.max ? list : []),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [doc]);
+  const own = sectionsFor(config.slides?.sections, `pdf:${slot}`, doc.pageCount);
+  const sections = own.length > 0 ? own : sectionsFor({ bookmarks }, "bookmarks", doc.pageCount);
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState<Record<number, string>>({});
   const [all, setAll] = useState<string[] | null>(null);
@@ -97,6 +115,7 @@ function PdfSlides({ doc, origin, title }: { doc: PdfDoc; origin: PdfOrigin; tit
     <SlideViewer
       count={doc.pageCount}
       stage="black"
+      sections={sections}
       onIndexChange={setIndex}
       renderSlide={(i) => <PdfPage key={i} images={images} n={i + 1} failed={failed[i + 1]} onFail={fail} />}
       renderThumb={(i) => <PdfPage images={images} n={i + 1} thumb failed={failed[i + 1]} onFail={fail} />}
@@ -120,14 +139,17 @@ export function PdfView() {
 /**
  * Session 20 (Alfian's request, 5 December 2026): a qasidah added in the app from a PDF. Its copy is
  * read from the PDF store and shown as a slot's PDF is: from page 1, every page, sent whole. A record
- * or copy that cannot be opened shows QASIDAH-FILE, with Send unavailable.
+ * or copy that cannot be opened shows QASIDAH-FILE, with Send unavailable. US-059: also a PDF uploaded
+ * on the PDFs page (UPLOAD-FILE).
  */
 function AddedPdfView({ id }: { id: string }) {
   const nav = useNav();
   const bridge = useHostBridge();
   const logger = useLogger();
   const { config } = useConfigState();
-  const record = findAdded(config, id);
+  const found = findAdded(config, id);
+  const record = found?.record;
+  const openCode = found?.openCode ?? "QASIDAH-FILE";
   const file = record?.file ?? null;
   const [opened, setOpened] = useState<{ file: string; shown: Shown } | null>(null);
   const [missing] = useState(() => (file === null ? logger.report("QASIDAH-FILE", { node: id }) : null));
@@ -152,7 +174,7 @@ function AddedPdfView({ id }: { id: string }) {
           else result.destroy();
         },
         (e: unknown) => {
-          if (live) setOpened({ file, shown: { status: "error", code: "PDF-MISSING", message: logger.report("QASIDAH-FILE", { ...detailFromError(e), node: id }) } });
+          if (live) setOpened({ file, shown: { status: "error", code: "PDF-MISSING", message: logger.report(openCode, { ...detailFromError(e), node: id }) } });
         },
       );
     return () => {
@@ -192,7 +214,9 @@ function SlotPdfView() {
   const param = (nav.current.params as { slot?: string } | undefined)?.slot ?? (node as { slot?: string } | undefined)?.slot;
   const slot = PDF_SLOTS.find((s) => s === param) ?? null;
   const record = slot ? config.pdf.slots[slot] : undefined;
-  const file = record?.file ?? null;
+  // US-058-AC3: with nothing chosen, the PDF packed with the app for this slot, when there is one.
+  const packed = slot && !record ? packagedFor(slot) : null;
+  const file = record?.file ?? (packed && `packed:${packed}`);
   const label = slot ? slotLabel(config.resources, slot) : (param ?? "");
   // The open result for `file`; anything older reads as loading (no reset inside the effect).
   const [opened, setOpened] = useState<{ file: string; shown: Shown } | null>(null);
@@ -213,8 +237,7 @@ function SlotPdfView() {
     if (!slot || !file) return;
     let live = true;
     let doc: PdfDoc | null = null;
-    bridge
-      .pdfRead(file)
+    (packed ? bridge.readPackagedPdf(packed) : bridge.pdfRead(file))
       .then(openPdf)
       .then(
         (result) => {

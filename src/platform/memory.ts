@@ -9,7 +9,7 @@ import type { RemoteSettings, RemoteStatus } from "./bridge";
 import { version as packageVersion } from "../../package.json";
 import { fetchBundled, isHttpsLink } from "./bundled";
 import { isAllowedNavigation, isAllowedUrl } from "../sunnah/hosts";
-import { QASIDAH_PDF, type BundledPdfSource } from "../qasidah/source";
+import { PACKAGED_PDFS, type PackagedPdfSource } from "../pdf/packaged";
 
 /**
  * Session 8: how the modelled Sunnah surface's page loads end: `finish` (started, then
@@ -270,7 +270,7 @@ const REMOTE_NAME_RULE = /^(?!-)[a-z0-9-]{1,32}(?<!-)$/;
 const MEMORY_ADDRESSES = ["192.168.1.10"];
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
-const PDF_SLOTS = ["remind", "btb-zikir", "btb-dua"];
+const PDF_SLOTS = ["remind", "btb-zikir", "btb-dua", "hadrah-basaudan"];
 
 /** Same rule as `presenter_core::pdf_store::is_pdf_header`: the file starts with "%PDF-". */
 function hasPdfHeader(bytes: Uint8Array): boolean {
@@ -742,13 +742,14 @@ export function createMemoryBridge(initial: PresentingSnapshot | null = null, op
       wheelListeners.add(listener);
       return () => wheelListeners.delete(listener);
     },
-    // Session 17: the bundled Qasidah PDF, from `options.bundled` by its path, else fetched from
+    // Session 17: the PDFs packed with the app, from `options.bundled` by its path, else fetched from
     // the page's origin (browser tests route that path to the file). Read only.
-    readPackagedPdf: async (source: BundledPdfSource): Promise<Uint8Array> => {
+    readPackagedPdf: async (source: PackagedPdfSource): Promise<Uint8Array> => {
       calls.push(`readPackagedPdf:${source}`);
-      if (source !== QASIDAH_PDF.source) throw new Error("BUNDLE-MISSING: no such bundled PDF");
-      if (!options.bundled) return fetchBundled(QASIDAH_PDF.path);
-      const bytes = Object.prototype.hasOwnProperty.call(options.bundled, QASIDAH_PDF.path) ? options.bundled[QASIDAH_PDF.path] : undefined;
+      if (!Object.prototype.hasOwnProperty.call(PACKAGED_PDFS, source)) throw new Error("BUNDLE-MISSING: no such bundled PDF");
+      const path = PACKAGED_PDFS[source];
+      if (!options.bundled) return fetchBundled(path);
+      const bytes = Object.prototype.hasOwnProperty.call(options.bundled, path) ? options.bundled[path] : undefined;
       if (!bytes) throw new Error("BUNDLE-MISSING: no such bundled file");
       return new Uint8Array(bytes);
     },

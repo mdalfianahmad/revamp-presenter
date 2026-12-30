@@ -7,13 +7,23 @@ import { readFileSync } from "node:fs";
 import { createMemoryBridge } from "../../src/platform/memory";
 import { loadConfigStore } from "../../src/config/store";
 import { migrate } from "../../src/config/migrate";
-import { CONFIG_VERSION, seedConfig } from "../../src/config/seed";
+import { CONFIG_VERSION, MAWLID_MENU_ID, seedConfig } from "../../src/config/seed";
 import { createLogger } from "../../src/log/report";
 
 const FIXTURE = readFileSync("tests/fixtures/config/v3-before-remote.json", "utf8");
 const FIXED = { now: () => new Date("2026-12-13T10:00:00.000Z") };
 /** PRD "Shared contracts", Tablet displays: the defaults, written out here, not read from the code. */
 const DEFAULTS = { enabled: false, port: 8317, name: "revamp" };
+
+/** The config without what version 5 adds (US-058, US-059, US-060; checked in their own tests). */
+function withoutLater(config: Record<string, unknown>) {
+  const c = structuredClone(config) as { pdf?: { added?: unknown }; rail?: { entries: { view: string }[] }; resources: { children: { id: string; site?: unknown }[] } } & Record<string, unknown>;
+  delete c.pdf?.added;
+  if (c.rail) c.rail.entries = c.rail.entries.filter((e) => e.view !== "mawlid" && e.view !== "pdfs");
+  c.resources.children = c.resources.children.filter((n) => n.id !== MAWLID_MENU_ID);
+  for (const n of c.resources.children) delete n.site;
+  return c;
+}
 
 async function open(file: string) {
   const mem = createMemoryBridge(null, { files: { "config.json": file } });
@@ -22,16 +32,16 @@ async function open(file: string) {
 }
 
 describe("US-053-AC6: a config file of the previous version gains remote with the defaults; every other key is unchanged", () => {
-  test("US-053-AC6: the frozen version 3 file loads as version 4 with remote at its defaults and every other key equal to the file", async () => {
+  test("US-053-AC6: the frozen version 3 file loads in the current version with remote at its defaults and every other key equal to the file", async () => {
     const before = JSON.parse(FIXTURE);
     expect(before.configVersion).toBe(3);
     expect(before.remote).toBeUndefined();
     const { mem, store } = await open(FIXTURE);
     const c = store.getState().config as unknown as Record<string, unknown>;
-    expect(CONFIG_VERSION).toBe(4);
-    expect(c.configVersion).toBe(4);
+    expect(CONFIG_VERSION).toBeGreaterThanOrEqual(4);
+    expect(c.configVersion).toBe(CONFIG_VERSION);
     expect(c.remote).toEqual(DEFAULTS);
-    const { configVersion: _a, remote: _b, ...rest } = c;
+    const { configVersion: _a, remote: _b, ...rest } = withoutLater(c);
     const { configVersion: _c, ...fileRest } = before;
     void [_a, _b, _c];
     expect(rest).toEqual(fileRest);
@@ -53,12 +63,12 @@ describe("US-053-AC6: a config file of the previous version gains remote with th
 
   test("US-053-AC6: a fresh install's seed has remote at the defaults (tablet displays off)", () => {
     expect(seedConfig().remote).toEqual(DEFAULTS);
-    expect(seedConfig().configVersion).toBe(4);
+    expect(seedConfig().configVersion).toBe(CONFIG_VERSION);
   });
 
   test("US-053-AC6: a version 1 file passes every step and gains remote too", async () => {
     const { store } = await open(readFileSync("tests/fixtures/config/v1.json", "utf8"));
-    expect(store.getState().config.configVersion).toBe(4);
+    expect(store.getState().config.configVersion).toBe(CONFIG_VERSION);
     expect(store.getState().config.remote).toEqual(DEFAULTS);
   });
 });

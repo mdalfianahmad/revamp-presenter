@@ -44,6 +44,7 @@ function bumpedProjectCopy(version: string): string {
   cpSync("data", join(root, "data"), { recursive: true });
   // Session 17: the bundle resources also name the Qasidah PDF (tauri-build refuses a missing one).
   cpSync("assets/qasidah", join(root, "assets/qasidah"), { recursive: true });
+  cpSync("assets/hadrah", join(root, "assets/hadrah"), { recursive: true });
   return root;
 }
 

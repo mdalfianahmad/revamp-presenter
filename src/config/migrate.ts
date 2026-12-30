@@ -13,9 +13,11 @@
  *      check frame (`SUNNAH_CHECK_HOST`), so hadith search can pass the check.
  * - 4 (session 28): `remote` (tablet displays) exists, with its defaults when the file had none.
  *      The step adds that one key and touches nothing else.
+ * - 5 (US-058 to US-060): the Mawlid and PDFs rail entries, the Mawlid menu, and the website page the
+ *      Resources list follows, each added only when the file does not have it.
  */
 import { isSurahNumber, type AppConfig, type VerseRef } from "./schema";
-import { CONFIG_VERSION, SUNNAH_CHECK_HOST, seedConfig, seedResources } from "./seed";
+import { CONFIG_VERSION, MAWLID_MENU_ID, RESOURCES_LIST_ID, SUNNAH_CHECK_HOST, mawlidMenu, railEntries, resourcesSite, seedConfig, seedResources } from "./seed";
 import { defaultRemote } from "../settings/cards/tablets/rules";
 
 type Json = Record<string, unknown>;
@@ -54,6 +56,22 @@ const STEPS: { from: number; up: (c: Json) => void }[] = [
     from: 3,
     up: (c) => {
       if (c.remote === undefined) c.remote = defaultRemote();
+    },
+  },
+  {
+    from: 4,
+    up: (c) => {
+      if (isObject(c.rail) && Array.isArray(c.rail.entries)) {
+        const entries: unknown[] = c.rail.entries;
+        const has = (view: string) => entries.some((e) => isObject(e) && e.view === view);
+        entries.push(...railEntries().filter((e) => (e.view === "mawlid" || e.view === "pdfs") && !has(e.view)));
+      }
+      if (isObject(c.resources) && Array.isArray(c.resources.children)) {
+        const nodes: unknown[] = c.resources.children;
+        const list = nodes.find((n) => isObject(n) && n.id === RESOURCES_LIST_ID) as Json | undefined;
+        if (list && list.site === undefined) list.site = resourcesSite();
+        if (!nodes.some((n) => isObject(n) && n.id === MAWLID_MENU_ID)) nodes.push(mawlidMenu());
+      }
     },
   },
 ];

@@ -34,6 +34,8 @@ export interface PrepareState {
 }
 
 export interface PrepareContext {
+  /** Awaited before the pages are listed (US-060-AC7: read the website's list first). Must not reject. */
+  before?(): Promise<unknown>;
   /** The resource tree as it is now. */
   root(): MenuNode;
   logger: Logger;
@@ -105,6 +107,7 @@ function createController(bridge: HostBridge): PrepareController {
       return (async () => {
         let summary: PrepareSummary;
         try {
+          await context.before?.();
           summary = await runPrepare({
             bridge,
             store: pageStoreFor(bridge),

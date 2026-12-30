@@ -123,34 +123,36 @@ test("US-008-AC3: each hub uses its programme colour (Revamp maroon, Relite teal
   expect(await page.locator('[data-view="hub"] .hub-tile').first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(expected.revamp);
 });
 
-test("US-010-AC3: as amended (4 December 2026), at 1280x800 Resources then Qasidah sit directly below Sunnah, above Settings at the bottom", async ({ page }) => {
+test("US-010-AC3: as amended (4 and 30 December 2026), at 1280x800 Resources, Qasidah, Mawlid, PDFs sit directly below Sunnah, above Settings at the bottom", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openHome(page);
-  const order = ['[data-rail="logo"]', '[data-rail="home"]', '[data-rail="present"]', '[data-rail="black"]', '[data-rail="screenshot"]', '[data-rail="quran"]', '[data-rail="sunnah"]', '[data-rail-entry="resources"]', '[data-rail-entry="qasidah"]', '[data-rail="settings"]'];
+  const order = ['[data-rail="logo"]', '[data-rail="home"]', '[data-rail="present"]', '[data-rail="black"]', '[data-rail="quran"]', '[data-rail="sunnah"]', '[data-rail-entry="resources"]', '[data-rail-entry="qasidah"]', '[data-rail-entry="mawlid"]', '[data-rail-entry="pdfs"]', '[data-rail="settings"]'];
   const boxes: { x: number; y: number; width: number; height: number }[] = [];
   for (const sel of order) {
     await expect(page.locator(sel), sel).toHaveCount(1);
     boxes.push((await page.locator(sel).boundingBox())!);
   }
   for (let i = 1; i < boxes.length; i++) expect(boxes[i].y, order[i]).toBeGreaterThanOrEqual(boxes[i - 1].y + boxes[i - 1].height);
-  // Directly below: nothing else in the rail between Sunnah and Resources, or Resources and Qasidah.
+  // Directly below: nothing else in the rail between Sunnah and Resources, and so on down.
   const between = await page.locator("nav.rail").evaluate((rail) => {
     const items = Array.from(rail.querySelectorAll("[data-rail], [data-rail-entry]")).map((e) => e.getAttribute("data-rail") ?? `entry:${e.getAttribute("data-rail-entry")}`);
-    return items.slice(items.indexOf("sunnah"), items.indexOf("sunnah") + 4);
+    return items.slice(items.indexOf("sunnah"), items.indexOf("sunnah") + 6);
   });
-  expect(between).toEqual(["sunnah", "entry:resources", "entry:qasidah", "settings"]);
+  expect(between).toEqual(["sunnah", "entry:resources", "entry:qasidah", "entry:mawlid", "entry:pdfs", "settings"]);
   await expect(page.locator('[data-rail-entry="resources"]')).toHaveText("Resources");
   await expect(page.locator('[data-rail-entry="qasidah"]')).toHaveText("Qasidah");
+  await expect(page.locator('[data-rail-entry="mawlid"]')).toHaveText("Mawlid");
+  await expect(page.locator('[data-rail-entry="pdfs"]')).toHaveText("PDFs");
   const settings = boxes[boxes.length - 1];
   expect(settings.y + settings.height).toBeGreaterThan(800 - 40);
 });
 
-test("US-010-AC3: at 1280x800 the rail is 92 px wide, top to bottom logo, Home, Present, Black, Screenshot, Quran, Sunnah, with Settings at the bottom", async ({ page }) => {
+test("US-010-AC3: at 1280x800 the rail is 92 px wide, top to bottom logo, Home, Present, Black, Quran, Sunnah, with Settings at the bottom", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openHome(page);
   const rail = await page.locator("nav.rail").boundingBox();
   expect(rail!.width).toBe(92);
-  const order = ["logo", "home", "present", "black", "screenshot", "quran", "sunnah", "settings"];
+  const order = ["logo", "home", "present", "black", "quran", "sunnah", "settings"];
   const ys: number[] = [];
   for (const id of order) ys.push((await page.locator(`[data-rail="${id}"]`).boundingBox())!.y);
   expect([...ys].sort((a, b) => a - b)).toEqual(ys);

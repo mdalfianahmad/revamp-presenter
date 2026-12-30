@@ -175,7 +175,7 @@ describe("No PRD criterion: Alfian's request, 5 December 2026: the Resources lis
     const config = seedConfig() as Record<string, unknown>;
     expect(config.resourcesSite).toBeUndefined();
     expect(seedConfig().sunnah.url).toBe("https://sunnah.com");
-    expect(seedConfig().rail.entries.map((e) => e.view)).toEqual(["resources", "qasidah"]);
+    expect(seedConfig().rail.entries.map((e) => e.view)).toEqual(["resources", "qasidah", "mawlid", "pdfs"]);
   });
 
   test("US-042-AC1: Prepare for offline takes every Resources page among its pages, in list order", () => {

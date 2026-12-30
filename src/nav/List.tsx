@@ -76,9 +76,10 @@ function Items({ nodes, depth }: { nodes: ResourceNode[]; depth: number }) {
 /**
  * A numbered list of a menu's items: an itinerary (READ, NOR, US-009), or session 19's Resources
  * list, whose sections and subgroups are menus shown as headings. `node` is the menu (default: the
- * node of the current navigation entry); `hint` the line beside the title.
+ * node of the current navigation entry); `hint` the line beside the title; `note` a
+ * line under it (US-060: the website could not be read).
  */
-export function List({ node: given, hint = NAV_STRINGS.itineraryHint }: { node?: MenuNode; hint?: string } = {}) {
+export function List({ node: given, hint = NAV_STRINGS.itineraryHint, note = null }: { node?: MenuNode; hint?: string; note?: string | null } = {}) {
   const { config } = useConfigState();
   const nav = useNav();
   const node = given ?? (nav.current.nodeId ? findNode(config.resources, nav.current.nodeId) : undefined);
@@ -89,6 +90,11 @@ export function List({ node: given, hint = NAV_STRINGS.itineraryHint }: { node?:
         <h1 className="list__title">{node.label}</h1>
         <span className="list__hint">{hint}</span>
       </div>
+      {note !== null && (
+        <p role="status" className="list__hint" data-resources-stale>
+          {note}
+        </p>
+      )}
       <Items nodes={node.children} depth={0} />
     </section>
   );

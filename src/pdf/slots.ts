@@ -1,9 +1,9 @@
-/** The three PDF slots and their names, read from the resource tree (US-016-AC1). */
+/** The PDF slots and their names, read from the resource tree (US-016-AC1). */
 import { isMenu, type MenuNode, type PdfSlot, type ResourceNode } from "../config/schema";
 import { fillMessage } from "../slides/strings";
 import { PDF_STRINGS } from "./strings";
 
-export const PDF_SLOTS: readonly PdfSlot[] = ["remind", "btb-zikir", "btb-dua"];
+export const PDF_SLOTS: readonly PdfSlot[] = ["remind", "btb-zikir", "btb-dua", "hadrah-basaudan"];
 
 function findSlotNode(menu: MenuNode, slot: PdfSlot): { node: ResourceNode; parent: MenuNode } | null {
   for (const child of menu.children) {

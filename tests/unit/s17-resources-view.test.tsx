@@ -14,10 +14,10 @@ const entry = (id: string) => document.querySelector(`[data-rail-entry="${id}"]`
 const shell = (o: Parameters<typeof renderSunnahShell>[0] = {}) => renderSunnahShell({ pages: PAGES, ...o });
 
 describe("No PRD criterion: Alfian's request, 4 December 2026 — Resources view", () => {
-  test("No PRD criterion: Alfian's request, 4 December 2026 — Resources view: the rail lists ... Sunnah, Resources, Qasidah, then Settings, with labels from config", async () => {
+  test("No PRD criterion: Alfian's request, 4 December 2026 — Resources view: the rail lists ... Sunnah, Resources, Qasidah, Mawlid, PDFs, then Settings, with labels from config", async () => {
     await shell();
     const order = Array.from(document.querySelectorAll("nav.rail [data-rail], nav.rail [data-rail-entry]")).map((e) => e.getAttribute("data-rail") ?? e.getAttribute("data-rail-entry"));
-    expect(order.slice(-4)).toEqual(["sunnah", "resources", "qasidah", "settings"]);
+    expect(order.slice(-6)).toEqual(["sunnah", "resources", "qasidah", "mawlid", "pdfs", "settings"]);
     expect(entry("resources")!.textContent).toBe("Resources");
     expect(entry("qasidah")!.textContent).toBe("Qasidah");
   });

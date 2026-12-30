@@ -12,7 +12,8 @@ const LIVE = {
   keyboard: "on",
   idleScreen: "revamp",
 };
-const RAIL = ["home", "present", "black", "screenshot", "quran", "sunnah", "settings"];
+const RAIL = ["home", "present", "black", "quran", "sunnah", "settings"];
+const ENTRIES = ["resources", "qasidah", "mawlid", "pdfs"];
 const BAR = ["Previous", "Next", "Scroll up", "Scroll down", "Zoom out", "Zoom in", "Black", "Stop", "Keyboard: on"];
 
 async function seed(page: Page, width: number, height: number) {
@@ -55,6 +56,7 @@ test("US-049-AC1: at 1024x600 every rail button, the nine bar controls and Send 
   await openFixtureView(page, 1024, 600);
   const targets = [
     ...RAIL.map((id) => `[data-rail="${id}"]`),
+    ...ENTRIES.map((id) => `[data-rail-entry="${id}"]`),
     ...BAR.map((name) => `[data-control-bar] button[aria-label="${name}"], [data-control-bar] button:text-is("${name}")`),
     "[data-send-to-screen] button",
   ];

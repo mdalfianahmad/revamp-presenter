@@ -60,6 +60,12 @@ export const ERROR_SENTENCES = {
   "REMOTE-NO-NETWORK": "This laptop is not on a network.",
   "REMOTE-START": "Tablet displays could not start.",
   "REMOTE-NAME": "The name address is not available here. Use a number address.",
+  // US-059: PDFs uploaded on the PDFs page.
+  "UPLOAD-ADD": "The PDF could not be copied, so it was not added.",
+  "UPLOAD-REMOVE": "The PDF could not be removed.",
+  "UPLOAD-FILE": "This PDF could not be opened. Remove it and add it again.",
+  // US-060: the Resources list could not be read from the website.
+  "RESOURCES-SYNC": "The website's list could not be read, so this is the saved list.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SENTENCES;

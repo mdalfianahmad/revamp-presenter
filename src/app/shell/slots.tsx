@@ -1,12 +1,12 @@
 /**
  * Extension points of the host shell. Session 3 registers the live status dot and the audience
- * preview (top bar) and the Present, Black and Screenshot rail buttons; session 8 the
- * Screenshot one; session 14 the live preview panel beside the view. Until then they are empty
+ * preview (top bar) and the Present and Black rail buttons; session 14 the live preview panel
+ * beside the view. Until then they are empty
  * or inert placeholders.
  */
 import { createElement, type ComponentType, type ReactNode } from "react";
 
-export type SlotName = "status" | "preview" | "railPresent" | "railBlack" | "railScreenshot" | "livePanel";
+export type SlotName = "status" | "preview" | "railPresent" | "railBlack" | "livePanel";
 
 const slots = new Map<SlotName, ComponentType>();
 

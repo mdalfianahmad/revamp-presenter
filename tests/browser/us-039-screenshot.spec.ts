@@ -24,7 +24,8 @@ for (const scale of ["1.25", "2"]) {
         (window as unknown as { __REVAMP_MEMORY_CAPTURE__: unknown }).__REVAMP_MEMORY_CAPTURE__ = capture;
       }, { ...geometry, base64 });
       await page.goto("/");
-      await page.locator('[data-rail="screenshot"]').click();
+      await page.locator('[data-rail="sunnah"]').click();
+      await page.locator('[data-view="sunnah"] [data-send-to-screen] button').click();
       await expect(page.locator("[data-shot-overlay]")).toBeVisible();
     });
 

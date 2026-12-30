@@ -11,34 +11,13 @@ import { useConfigState, useConfigStore } from "../../../config/react";
 import type { PdfSlot } from "../../../config/schema";
 import { detailFromError } from "../../../log/errors";
 import { useLogger } from "../../../log/react";
-import { PDF_ACCEPT } from "../../../pdf/limits";
+import { choosePdf } from "../../../pdf/choose";
+import { packagedFor } from "../../../pdf/packaged";
 import { readablePdf } from "../../../pdf/readable";
 import { formatPicked, PDF_SLOTS, slotLabel } from "../../../pdf/slots";
 import { PDF_STRINGS as S } from "../../../pdf/strings";
 import { fillMessage } from "../../../slides/strings";
 import "./pdf-card.css";
-
-/**
- * Open the OS file dialog filtered to PDFs. The `<input type="file">` is made for this one pick
- * and put outside the Settings view, so it is never a hidden control inside Settings
- * (US-040-AC7 checks that every Settings control can be reached).
- */
-function choosePdf(slot: PdfSlot, onFile: (file: File) => void) {
-  document.querySelectorAll("input[data-pdf-picker]").forEach((old) => old.remove());
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = PDF_ACCEPT;
-  input.hidden = true;
-  input.setAttribute("data-pdf-picker", slot);
-  input.addEventListener("change", () => {
-    const file = input.files?.[0];
-    input.remove();
-    if (file) onFile(file);
-  });
-  input.addEventListener("cancel", () => input.remove());
-  document.body.appendChild(input);
-  input.click();
-}
 
 function SlotRow({ slot, onError }: { slot: PdfSlot; onError(slot: PdfSlot, message: string | null): void }) {
   const bridge = useHostBridge();
@@ -74,7 +53,7 @@ function SlotRow({ slot, onError }: { slot: PdfSlot; onError(slot: PdfSlot, mess
       <span className="pdf-card__text">
         <span data-pdf-slot-label>{label}</span>
         <span className="pdf-card__file" data-pdf-slot-file>
-          {record ? fillMessage(S.file, { name: record.originalName, date: formatPicked(record.picked) }) : S.empty}
+          {record ? fillMessage(S.file, { name: record.originalName, date: formatPicked(record.picked) }) : packagedFor(slot) ? S.packed : S.empty}
         </span>
       </span>
       <button type="button" className="pdf-card__choose" aria-label={`${S.choose} ${label}`} disabled={readOnly || busy} onClick={() =>

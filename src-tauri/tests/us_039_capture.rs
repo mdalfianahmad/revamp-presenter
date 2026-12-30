@@ -6,15 +6,15 @@
 //! sunnah.com. Checked here:
 //! - US-039-AC1: `screenshot_capture` returns the host window's content WITH the Sunnah surface in
 //!   it (the surface's colour where the surface is, the host page's colour on the rail), and the
-//!   rail's Screenshot button hides the surface before the overlay is drawn.
+//!   Sunnah view's "Send to screen" hides the surface before the overlay is drawn.
 //! - US-039-AC3: the geometry header matches the window (scale, size).
 //! - US-039-AC4: Copy puts the cut on the real clipboard as an image of the selection size times
 //!   the scale, all the surface's colour, and the surface comes back; Present sends an `image`
 //!   whose PNG is that cut, and the surface comes back.
 //! - US-039-AC7: with the window capture made to fail (the `CaptureFault` test seam, managed only
-//!   by this test; "permission denied" and another error), the rail's Screenshot button and the
-//!   Sunnah view's "Send to screen" show the SHOT-CAPTURE sentence, draw no overlay, leave the
-//!   surface shown, publish nothing and put nothing on the clipboard.
+//!   by this test; "permission denied" and another error), the
+//!   Sunnah view's "Send to screen" shows the SHOT-CAPTURE sentence, draws no overlay, leaves the
+//!   surface shown, publishes nothing and puts nothing on the clipboard.
 //!
 //! macOS and Windows (`xcap`, Screen Recording permission, DPI) are `[manual]` (US-039-AC8).
 
@@ -213,7 +213,7 @@ fn surface_shown(app: &App<Wry>) -> bool {
 }
 
 fn start_shot(app: &mut App<Wry>) {
-    eval_host(app, r#"(document.querySelector('[data-rail="screenshot"]').click(), "clicked")"#);
+    eval_host(app, r#"(document.querySelector('[data-view="sunnah"] [data-send-to-screen] button').click(), "clicked")"#);
     // The surface is hidden first; the overlay comes after (US-039-AC1).
     wait_host(app, r#"document.querySelector("[data-shot-overlay]") ? "overlay" : """#, "the overlay");
     assert!(!surface_shown(app), "US-039-AC1: the Sunnah surface is hidden while the overlay is up");
@@ -271,7 +271,7 @@ fn us_039_ac7_a_failed_capture_shows_shot_capture_and_sends_nothing(app: &mut Ap
     let mut clipboard = arboard::Clipboard::new().expect("a clipboard");
     clipboard.set_text("us-039-ac7 marker").expect("put text on the clipboard");
     let starts = [
-        ("xcap: permission denied", r#"(document.querySelector('[data-rail="screenshot"]').click(), "clicked")"#),
+        ("xcap: permission denied", r#"(document.querySelector('[data-view="sunnah"] [data-send-to-screen] button').click(), "clicked")"#),
         ("the app's window was not found", r#"(document.querySelector('[data-view="sunnah"] [data-send-to-screen] button').click(), "clicked")"#),
     ];
     for (error, start) in starts {
