@@ -1419,3 +1419,4 @@ Decisions for Alfian (S35):
 - S35 · Resources follows only the three sections chosen on 5 December 2026. The site's other categories (Qasidah, Audio, Notes, PDF, More) stay out. Reverse: add the category to `site.sections` and a section to the list.
 - S35 · A redesign of the website's resources page can stop the updates. The saved list then stays, with RESOURCES-SYNC.
 - S35 · Dhiya ul Lami is in both Mawlid and Resources.
+- Alfian told this session to merge its own PR once CI is green and to release it (an exception to CLAUDE.md "Do not merge your own PR" and `docs/RELEASE.md`, for this change): 0.7.0.
