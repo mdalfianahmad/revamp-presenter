@@ -85,4 +85,4 @@ git add -A && git commit -m "New qasidah master PDF" && git push -u origin qasid
 gh api repos/mdalfianahmad/revamp-presenter/pulls -f title="New qasidah master PDF" -f head=qasidah/new-master -f base=main
 ```
 
-Merge the pull request once its checks are green, then tag `main` (`docs/RELEASE.md`, step 2; you push the tag). Laptops get the new qasidahs at their next update. The installer grows or shrinks by the difference in PDF size.
+Merge the pull request once its checks are green, then press Release (`docs/RELEASE.md`, step 2). Laptops get the new qasidahs at their next update. The installer grows or shrinks by the difference in PDF size.

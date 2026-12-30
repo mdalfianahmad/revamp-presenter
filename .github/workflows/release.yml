@@ -1,0 +1,36 @@
+# The Release button (docs/RELEASE.md). Manual only: Actions, "Release", Run workflow, on main.
+# Tags the version in package.json, starts build-windows and build-macos on that tag and waits for
+# them, then checks that the update feed offers the version to both. The steps are in
+# scripts/release.sh; running it again does only what is missing, so a cancelled run loses nothing.
+#
+# A tag made with the workflow's own token does not start build-windows by itself, so it is not built twice.
+# Checked by tests/repo/us-006-workflows.test.ts and s36-release-button.test.ts.
+name: Release
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Tag, build and publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Release the version in package.json
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release.sh "$(jq -r .version package.json)" "$GITHUB_SHA"

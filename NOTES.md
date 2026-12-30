@@ -1420,3 +1420,14 @@ Decisions for Alfian (S35):
 - S35 · A redesign of the website's resources page can stop the updates. The saved list then stays, with RESOURCES-SYNC.
 - S35 · Dhiya ul Lami is in both Mawlid and Resources.
 - Alfian told this session to merge its own PR once CI is green and to release it (an exception to CLAUDE.md "Do not merge your own PR" and `docs/RELEASE.md`, for this change): 0.7.0.
+
+### Session 36: Release button
+
+Owner request (Alfian, 30 December 2026: "why do i always have to be the one to push the tag"; "yes, build the Release button"). Cloud sessions cannot push tags (the git proxy answers 403).
+
+- `.github/workflows/release.yml` (manual, `main` only) runs `scripts/release.sh`: green tests on main, tag, `build-windows.yml`, `build-macos.yml`, then the feed must offer the version to both. The two build workflows are unchanged. It does only what is missing, so pressing it again is the recovery for any failure.
+- TDD red evidence: `tests/repo/s36-release-button.test.ts` 6 failed and `us-006-workflows` 1 failed before the script and workflow existed.
+- Not closed: the workflow has not run on GitHub yet; its first real run is the next release.
+
+Decisions for Alfian (S36):
+- S36 · The version is still raised in the pull request, not by the button, so CI tests exactly what is released. Reverse: a version input that commits to main.
