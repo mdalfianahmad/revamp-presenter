@@ -1,4 +1,6 @@
-/* Host shell layout: rail 92 px, top bar 72 px (US-049-AC2 proportions, design/Main.dc.html). */
+/* Host shell layout: rail 92 px, top bar 72 px (US-049-AC2 proportions, design/Main.dc.html).
+ * The rail never needs scrolling at the smallest window (US-049-AC1): its buttons share the height
+ * there is, from the design's 64 px down to 44 px, and a short window tightens the space between them. */
 .shell { display: flex; height: 100%; min-width: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-ui); }
 .shell__main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .outlet { flex: 1; display: flex; min-height: 0; }
@@ -10,12 +12,18 @@
 .rail { width: 92px; flex-shrink: 0; box-sizing: border-box; background: var(--color-rail); border-right: 1px solid var(--color-border); display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 4px; overflow-y: auto; }
 .rail__logo { width: 48px; height: 48px; border-radius: 50%; background: var(--color-tile-cream); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; flex-shrink: 0; overflow: hidden; }
 .rail__logo img { width: 80%; height: 80%; object-fit: contain; }
-.rail__button { width: 76px; height: 64px; flex-shrink: 0; border: 0; border-radius: var(--radius-rail-button); background: transparent; color: var(--color-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 11px; cursor: pointer; }
+.rail__button { width: 76px; height: 64px; min-height: 44px; flex-shrink: 1; border: 0; border-radius: var(--radius-rail-button); background: transparent; color: var(--color-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 11px; cursor: pointer; }
 .rail__button:hover:not(:disabled) { background: var(--color-surface-hover); }
 .rail__button:focus-visible { outline: 3px solid var(--color-text); outline-offset: -3px; }
 .rail__button:disabled { color: var(--color-text-dim); cursor: default; }
-.rail__rule { width: 56px; height: 1px; background: var(--color-border); border: 0; margin: 6px 0; }
+.rail__rule { width: 56px; height: 1px; background: var(--color-border); border: 0; margin: 6px 0; flex-shrink: 0; }
 .rail__spacer { flex: 1; }
+@media (max-height: 700px) {
+  .rail { padding: 6px 0; gap: 2px; }
+  .rail__logo { width: 40px; height: 40px; margin-bottom: 4px; }
+  .rail__button { gap: 2px; }
+  .rail__rule { margin: 2px 0; }
+}
 
 .topbar { height: 72px; flex-shrink: 0; box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 0 28px; border-bottom: 1px solid var(--color-border); }
 .topbar__back { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--color-border-strong); background: transparent; color: var(--color-text); display: flex; align-items: center; justify-content: center; cursor: pointer; }
