@@ -19,6 +19,8 @@ import { QuranView } from "../quran/QuranView";
 import { SunnahView } from "../sunnah/SunnahView";
 import { ResourcesView } from "../nav/ResourcesView";
 import { QasidahView } from "../qasidah/QasidahView";
+import { MawlidView } from "../nav/MawlidView";
+import { PdfsView } from "../pdf/PdfsView";
 
 export const HOME_ROUTE_ID = "home";
 
@@ -43,6 +45,9 @@ export const routes: RouteDef[] = [
   // (`src/nav/ResourcesView.tsx`), no longer the embedded revamp.sg page.
   { id: "view:resources", component: ResourcesView },
   { id: "view:qasidah", component: QasidahView },
+  // US-058 and US-059: the Mawlid menu and the PDFs page.
+  { id: "view:mawlid", component: MawlidView },
+  { id: "view:pdfs", component: PdfsView },
 ];
 
 export function findRoute(id: string): RouteDef | undefined {

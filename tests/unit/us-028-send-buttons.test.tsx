@@ -6,7 +6,7 @@ import { describe, expect, test } from "vitest";
 import { fireEvent, waitFor } from "@testing-library/react";
 import { routes } from "../../src/app/routes";
 import { isMenu, type MenuNode, type ResourceNode } from "../../src/config/schema";
-import { RESOURCES_LIST_ID } from "../../src/config/seed";
+import { MAWLID_MENU_ID, RESOURCES_LIST_ID } from "../../src/config/seed";
 import { PRESENTING_STRINGS } from "../../src/presenting/strings";
 import { DOA_JSON, jsonPage, pageNode, renderPagesShell, TEXT_ONLY_JSON } from "./helpers/pages-shell";
 
@@ -23,7 +23,10 @@ const NO_SEND = ["home", "hub", "list", "settings"];
  * no Send (PRD US-028-AC1).
  */
 const CONTENT_S17: string[] = [];
-const NO_SEND_S17 = ["resources", "qasidah"];
+/** US-058 and US-059: Mawlid is a hub and PDFs a grid of buttons; what they open has Send. */
+const NO_SEND_S17 = ["resources", "qasidah", "mawlid", "pdfs"];
+
+const RAIL_MENUS: Record<string, string> = { [RESOURCES_LIST_ID]: "resources", [MAWLID_MENU_ID]: "mawlid" };
 
 const view = () => document.querySelector("[data-view]");
 const viewName = () => view()?.getAttribute("data-view") ?? null;
@@ -67,9 +70,9 @@ describe("US-028-AC1 Send to screen on every content view, and nowhere else", ()
     for (const path of paths(store().getState().config.resources)) {
       rail("home");
       for (const node of path) {
-        // Session 19: the Resources list is in the tree but reached from its rail entry, not from Home.
-        if (node.id === RESOURCES_LIST_ID) {
-          fireEvent.click(document.querySelector('[data-rail-entry="resources"]')!);
+        // The Resources list and the Mawlid menu are in the tree but reached from their rail entries, not from Home.
+        if (RAIL_MENUS[node.id]) {
+          fireEvent.click(document.querySelector(`[data-rail-entry="${RAIL_MENUS[node.id]}"]`)!);
           continue;
         }
         const el = document.querySelector(`.outlet [data-node-id="${node.id}"]`) as HTMLButtonElement | null;

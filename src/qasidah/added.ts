@@ -4,6 +4,9 @@
  * page ends it. The record lives in config (`qasidah.added`, in the order added); the copy lives in
  * the app-data PDF store, made with the US-016 machinery (copy first, record after). Names are
  * stored and shown exactly as typed (PRD "Text rule").
+ *
+ * US-059: PDFs uploaded on the PDFs page are the same record in the same store, in their own list
+ * (`pdf.added`). A file name is never given twice across the two lists, so an id names one PDF.
  */
 import type { AddedQasidahRecord, AppConfig } from "../config/schema";
 import type { ConfigStore } from "../config/store";
@@ -15,6 +18,22 @@ import { readablePdf } from "../pdf/readable";
 /** The id of an added qasidah: its stored file name with this prefix (never a bundled id, which has no ":"). */
 export const ADDED_ID_PREFIX = "added:";
 
+/** Which list a PDF added in the app is in. */
+export type AddedList = "qasidah" | "pdf";
+const LISTS: readonly AddedList[] = ["qasidah", "pdf"];
+
+const CODES: Record<AddedList, { add: ErrorCode; remove: ErrorCode; open: ErrorCode }> = {
+  qasidah: { add: "QASIDAH-ADD", remove: "QASIDAH-REMOVE", open: "QASIDAH-FILE" },
+  pdf: { add: "UPLOAD-ADD", remove: "UPLOAD-REMOVE", open: "UPLOAD-FILE" },
+};
+
+const stored = (config: AppConfig, list: AddedList): unknown => (config[list] as { added?: unknown } | undefined)?.added;
+
+/** Put `added` in place as the stored list (damaged entries included, hence the cast). */
+function setStored(config: AppConfig, list: AddedList, added: unknown[]): void {
+  (config as Record<AddedList, unknown>)[list] = { ...config[list], added };
+}
+
 const isStr = (v: unknown): v is string => typeof v === "string";
 
 /** True for a stored record the app can list (a damaged one is skipped, not repaired). */
@@ -25,14 +44,22 @@ function wellFormed(r: unknown): r is AddedQasidahRecord {
     (x.arabic === null || isStr(x.arabic)) && isStr(x.originalName) && isStr(x.added);
 }
 
-/** The added qasidahs, in the order added. */
-export function addedQasidahs(config: AppConfig): AddedQasidahRecord[] {
-  const list = (config.qasidah as { added?: unknown } | undefined)?.added;
-  return Array.isArray(list) ? list.filter(wellFormed) : [];
+/** The PDFs of a list, in the order added. */
+export function addedIn(config: AppConfig, list: AddedList): AddedQasidahRecord[] {
+  const records = stored(config, list);
+  return Array.isArray(records) ? records.filter(wellFormed) : [];
 }
 
-export function findAdded(config: AppConfig, id: string): AddedQasidahRecord | undefined {
-  return addedQasidahs(config).find((r) => r.id === id);
+/** The added qasidahs, in the order added. */
+export const addedQasidahs = (config: AppConfig): AddedQasidahRecord[] => addedIn(config, "qasidah");
+
+/** The record `id` in either list, with the code its view shows when its PDF cannot be opened. */
+export function findAdded(config: AppConfig, id: string): { record: AddedQasidahRecord; openCode: ErrorCode } | undefined {
+  for (const list of LISTS) {
+    const record = addedIn(config, list).find((r) => r.id === id);
+    if (record) return { record, openCode: CODES[list].open };
+  }
+  return undefined;
 }
 
 /** A name is required: at least one character that is not a space. The name is not changed. */
@@ -51,19 +78,20 @@ export type AddResult = { ok: true; record: AddedQasidahRecord } | { ok: false; 
 /**
  * Check, copy, then record. A refusal or failure leaves no record (and the store leaves no file).
  */
-export async function addQasidah(deps: { bridge: HostBridge; store: ConfigStore; logger: Logger }, req: AddRequest): Promise<AddResult> {
+export async function addQasidah(deps: { bridge: HostBridge; store: ConfigStore; logger: Logger }, req: AddRequest, into: AddedList = "qasidah"): Promise<AddResult> {
   const { bridge, store, logger } = deps;
   if (!hasName(req.transliteration)) return { ok: false, message: "" };
-  if (!(await readablePdf(req.bytes))) return { ok: false, message: logger.report("PDF-INVALID", { node: "qasidah", bytes: req.bytes.length }) };
+  if (!(await readablePdf(req.bytes))) return { ok: false, message: logger.report("PDF-INVALID", { node: into, bytes: req.bytes.length }) };
   let saved;
   try {
     // Every file a stored record names, even a damaged record or one whose file is missing.
-    const list = (store.getState().config.qasidah as { added?: unknown } | undefined)?.added;
-    const taken = (Array.isArray(list) ? list : []).flatMap((r) => (typeof r === "object" && r !== null && isStr((r as { file?: unknown }).file) ? [(r as { file: string }).file] : []));
+    const config = store.getState().config;
+    const all = LISTS.map((l) => stored(config, l)).flatMap((l): unknown[] => (Array.isArray(l) ? l : []));
+    const taken = all.flatMap((r) => (typeof r === "object" && r !== null && isStr((r as { file?: unknown }).file) ? [(r as { file: string }).file] : []));
     saved = await bridge.qasidahPdfAdd(req.bytes, taken);
   } catch (e) {
-    const code: ErrorCode = String(e).includes("PDF-INVALID") ? "PDF-INVALID" : "QASIDAH-ADD";
-    return { ok: false, message: logger.report(code, { ...detailFromError(e), node: "qasidah" }) };
+    const code: ErrorCode = String(e).includes("PDF-INVALID") ? "PDF-INVALID" : CODES[into].add;
+    return { ok: false, message: logger.report(code, { ...detailFromError(e), node: into }) };
   }
   const record: AddedQasidahRecord = {
     id: `${ADDED_ID_PREFIX}${saved.file.replace(/\.pdf$/, "")}`,
@@ -74,19 +102,19 @@ export async function addQasidah(deps: { bridge: HostBridge; store: ConfigStore;
     added: saved.picked,
   };
   const result = await store.update((c) => {
-    const list = Array.isArray(c.qasidah?.added) ? c.qasidah.added : [];
-    c.qasidah = { ...c.qasidah, added: [...list, record] };
+    const list = stored(c, into);
+    setStored(c, into, [...(Array.isArray(list) ? list : []), record]);
   });
   if (!result.ok) {
     // Nothing was recorded (read-only settings, or the save failed), so the copy is not kept either.
     // The store shows a change at once, so a failed save's record is taken back out first.
-    if (result.code !== "CONFIG-NEWER") await store.update((c) => void (c.qasidah = { ...c.qasidah, added: withoutId(c.qasidah?.added, record.id) as AddedQasidahRecord[] }));
+    if (result.code !== "CONFIG-NEWER") await store.update((c) => setStored(c, into, withoutId(stored(c, into), record.id)));
     try {
       await bridge.qasidahPdfRemove(saved.file);
     } catch (e) {
-      logger.report("QASIDAH-ADD", { ...detailFromError(e), node: "qasidah" });
+      logger.report(CODES[into].add, { ...detailFromError(e), node: into });
     }
-    return { ok: false, message: result.code === "CONFIG-NEWER" ? result.message : logger.report("QASIDAH-ADD", { cause: result.code, node: "qasidah" }) };
+    return { ok: false, message: result.code === "CONFIG-NEWER" ? result.message : logger.report(CODES[into].add, { cause: result.code, node: into }) };
   }
   return { ok: true, record };
 }
@@ -100,27 +128,29 @@ const withoutId = (list: unknown, id: string): unknown[] =>
  * A record that cannot be saved keeps the copy, and the record is put back where it was (the store
  * shows a change at once and has no undo of its own).
  */
-export async function removeQasidah(deps: { bridge: HostBridge; store: ConfigStore; logger: Logger }, record: AddedQasidahRecord): Promise<string | null> {
+export async function removeQasidah(deps: { bridge: HostBridge; store: ConfigStore; logger: Logger }, record: AddedQasidahRecord, from: AddedList = "qasidah"): Promise<string | null> {
   const { bridge, store, logger } = deps;
-  const before = store.getState().config.qasidah?.added;
-  const at = Array.isArray(before) ? before.findIndex((r) => typeof r === "object" && r !== null && r.id === record.id) : -1;
+  const before = stored(store.getState().config, from);
+  const isRecord = (r: unknown) => typeof r === "object" && r !== null && (r as { id?: unknown }).id === record.id;
+  const at = Array.isArray(before) ? before.findIndex(isRecord) : -1;
   const result = await store.update((c) => {
-    c.qasidah = { ...c.qasidah, added: withoutId(c.qasidah?.added, record.id) as AddedQasidahRecord[] };
+    setStored(c, from, withoutId(stored(c, from), record.id));
   });
   if (!result.ok) {
     if (result.code !== "CONFIG-NEWER" && at >= 0) {
       await store.update((c) => {
-        const list = Array.isArray(c.qasidah?.added) ? [...c.qasidah.added] : [];
-        if (!list.some((r) => typeof r === "object" && r !== null && r.id === record.id)) list.splice(Math.min(at, list.length), 0, before![at]);
-        c.qasidah = { ...c.qasidah, added: list };
+        const now = stored(c, from);
+        const list: unknown[] = Array.isArray(now) ? [...now] : [];
+        if (!list.some(isRecord)) list.splice(Math.min(at, list.length), 0, (before as unknown[])[at]);
+        setStored(c, from, list);
       });
     }
-    return logger.report("QASIDAH-REMOVE", { cause: result.code, node: record.id });
+    return logger.report(CODES[from].remove, { cause: result.code, node: record.id });
   }
   try {
     await bridge.qasidahPdfRemove(record.file);
   } catch (e) {
-    logger.report("QASIDAH-REMOVE", { ...detailFromError(e), node: record.id });
+    logger.report(CODES[from].remove, { ...detailFromError(e), node: record.id });
   }
   return null;
 }

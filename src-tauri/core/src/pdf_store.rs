@@ -12,8 +12,8 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-/// The three slots (PRD `pdf.slots`).
-pub const SLOTS: [&str; 3] = ["remind", "btb-zikir", "btb-dua"];
+/// The slots (PRD `pdf.slots`).
+pub const SLOTS: [&str; 4] = ["remind", "btb-zikir", "btb-dua", "hadrah-basaudan"];
 /// The folder under app data where copies live.
 pub const PDF_DIR: &str = "pdfs";
 /// Session 20 (Alfian's request, 5 December 2026): the name prefix of a qasidah PDF added in the
@@ -407,6 +407,16 @@ mod tests {
     }
 
     // No PRD criterion: Alfian's request, 5 December 2026: remove an added qasidah
+    // US-016-AC1 (30 December 2026: four slots)
+    #[test]
+    fn us_016_ac1_the_hadrah_slot_stores_and_reads_its_pdf() {
+        let store = PdfStore::new(temp_dir("hadrah-slot"));
+        let saved = store.save("hadrah-basaudan", &pdf("hadrah"), None).unwrap();
+        assert_eq!(saved, "hadrah-basaudan-1.pdf");
+        assert_eq!(store.read(&saved).unwrap(), pdf("hadrah"));
+        assert!(store.save("hadrah", &pdf("x"), None).is_err());
+    }
+
     #[test]
     fn s20_removing_an_added_qasidah_deletes_only_its_copy_and_refuses_other_names() {
         let dir = temp_dir("added-remove");

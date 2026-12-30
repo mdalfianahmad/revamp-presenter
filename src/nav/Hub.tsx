@@ -1,5 +1,5 @@
 import { useConfigState } from "../config/react";
-import { isKnownNode, isMenu, type ResourceNode } from "../config/schema";
+import { isKnownNode, isMenu, type MenuNode, type ResourceNode } from "../config/schema";
 import { viewAttrs } from "./attrs";
 import { findNode, programmeFor } from "./model";
 import { itemTag } from "./tags";
@@ -42,11 +42,14 @@ function HubTile({ node, index }: { node: ResourceNode; index: number }) {
   );
 }
 
-/** A programme hub or the CLASS submenu (US-008): one tile per child, in the programme colour. */
-export function Hub() {
+/**
+ * A programme hub, the CLASS submenu (US-008) or the Mawlid menu (US-058): one tile per child, in the
+ * programme colour. `node` is the menu (default: the node of the current navigation entry).
+ */
+export function Hub({ node: given }: { node?: MenuNode } = {}) {
   const { config } = useConfigState();
   const nav = useNav();
-  const node = nav.current.nodeId ? findNode(config.resources, nav.current.nodeId) : undefined;
+  const node = given ?? (nav.current.nodeId ? findNode(config.resources, nav.current.nodeId) : undefined);
   if (!node || !isMenu(node)) return <section className="hub" {...viewAttrs(nav.current)} />;
   const programme = programmeFor(config.resources, node.id);
   return (

@@ -22,7 +22,7 @@ const isStrList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isS
 const validSlideSources = (s: unknown, images: string[]): boolean =>
   s === undefined || (isStrList(s) && s.length === images.length && s.every((v, i) => v === images[i] || v.startsWith("data:image/")));
 
-const PDF_SLOTS = ["remind", "btb-zikir", "btb-dua"];
+const PDF_SLOTS = ["remind", "btb-zikir", "btb-dua", "hadrah-basaudan"];
 /** Session 17: the bundled PDFs a `pdf` payload may name instead of a slot. */
 const BUNDLED_PDF_SOURCES: string[] = [QASIDAH_PDF.source];
 

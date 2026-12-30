@@ -32,15 +32,15 @@ async function pick(slot: string, name: string, bytes: Uint8Array) {
 }
 
 describe("US-016 pick a slide PDF", () => {
-  test("US-016-AC1: Settings shows the three slots, each with its file name and picked date, or [choose .pdf]", async () => {
+  test("US-016-AC1: Settings shows the four slots, each with its file name and picked date, or [choose .pdf]", async () => {
     await renderPdfShell({ "btb-zikir": { file: "btb-zikir-1.pdf", bytes: fakePdf(2), originalName: "Zikir week 48.pdf", picked: "2026-11-30T09:00:00.000Z" } });
     await openSettings();
     const rows = Array.from(card().querySelectorAll<HTMLElement>("[data-pdf-slot]"));
-    expect(rows.map((r) => r.querySelector("[data-pdf-slot-label]")?.textContent)).toEqual(["REMIND slides", "BTB pre-class zikir", "BTB post-class dua"]);
+    expect(rows.map((r) => r.querySelector("[data-pdf-slot-label]")?.textContent)).toEqual(["REMIND slides", "BTB pre-class zikir", "BTB post-class dua", "Hadrah Basaudan"]);
     expect(slotRow("remind").querySelector("[data-pdf-slot-file]")?.textContent).toBe("[choose .pdf]");
     expect(slotRow("btb-dua").querySelector("[data-pdf-slot-file]")?.textContent).toBe("[choose .pdf]");
     expect(slotRow("btb-zikir").querySelector("[data-pdf-slot-file]")?.textContent).toBe("Zikir week 48.pdf · 30 Nov 2026");
-    expect(card().querySelectorAll("button")).toHaveLength(3);
+    expect(card().querySelectorAll("button")).toHaveLength(4);
     // No hidden control inside Settings; "Choose…" opens a picker filtered to PDFs.
     expect(card().querySelectorAll("input")).toHaveLength(0);
     act(() => void fireEvent.click(slotRow("btb-dua").querySelector("button")!));

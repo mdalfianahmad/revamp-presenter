@@ -6,5 +6,8 @@
  */
 export const PDF_IMAGE = { box: { width: 1280, height: 720 }, type: "image/jpeg", quality: 0.85 } as const;
 
+/** Bookmarks shown as section buttons (US-058-AC4). More than this is one bookmark a slide, not sections. */
+export const PDF_SECTIONS = { min: 2, max: 40 } as const;
+
 /** The file picker's filter; the OS dialog honouring it is a manual check (docs/MANUAL-CHECKS.md). */
 export const PDF_ACCEPT = ".pdf,application/pdf";

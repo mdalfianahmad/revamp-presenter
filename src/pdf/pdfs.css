@@ -1,0 +1,18 @@
+/* The PDFs page (US-059): the list page layout of nav.css, one large button, then rows. */
+.pdfs-view { flex: 1; padding: 28px 40px; display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow: auto; }
+.pdfs-view__head { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.pdfs-view__title { margin: 0; font-size: 36px; font-weight: 700; letter-spacing: 0.03em; }
+.pdfs-view__hint { color: var(--color-text-muted); font-size: 15px; }
+.pdfs-view__choose { flex-shrink: 0; min-height: 120px; border-radius: var(--radius-card); border: 2px dashed var(--color-border-strong); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 20px; font-weight: 600; cursor: pointer; }
+.pdfs-view__choose:hover:not(:disabled) { background: var(--color-surface-hover); }
+.pdfs-view__choose:disabled { color: var(--color-text-dim); cursor: default; }
+.pdfs-view__choose:focus-visible, .pdfs-row__open:focus-visible { outline: 3px solid var(--color-text); outline-offset: 2px; }
+.pdfs-view__error { margin: 0; color: var(--color-danger); }
+.pdfs-view__earlier { margin: 8px 0 0; font-size: 18px; }
+.pdfs-view__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pdfs-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pdfs-row__open { flex: 1 1 320px; min-width: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 16px; border-radius: var(--radius-card); border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
+.pdfs-row__open:hover { background: var(--color-surface-hover); }
+.pdfs-row__name { overflow-wrap: anywhere; min-width: 0; }
+.pdfs-row__date { flex-shrink: 0; color: var(--color-text-muted); font-size: 14px; }
+.pdfs-row__confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--color-text-soft); }

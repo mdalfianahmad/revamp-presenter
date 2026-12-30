@@ -1,13 +1,14 @@
 // Stand-in for `src/pdf/pdfjs.ts` in jsdom (no canvas there). Real pdf.js is exercised in
 // Chromium and WebKit by tests/browser/us-017-pdf.spec.ts. A fake PDF is the text
 // "%PDF-fake pages=N w=W h=H fail=K" (fail: a page whose render rejects; 0 for none).
+import type { SlideSectionRecord } from "../../../src/config/schema";
 import type { PdfDoc } from "../../../src/pdf/engine";
 
 export const opened: number[] = [];
 export const rendered: number[] = [];
 
-export function fakePdf(pages: number, options: { w?: number; h?: number; fail?: number } = {}): Uint8Array {
-  return new TextEncoder().encode(`%PDF-fake pages=${pages} w=${options.w ?? 960} h=${options.h ?? 540} fail=${options.fail ?? 0}\n%%EOF\n`);
+export function fakePdf(pages: number, options: { w?: number; h?: number; fail?: number; outline?: SlideSectionRecord[] } = {}): Uint8Array {
+  return new TextEncoder().encode(`%PDF-fake pages=${pages} w=${options.w ?? 960} h=${options.h ?? 540} fail=${options.fail ?? 0}\n${options.outline ? `outline=${JSON.stringify(options.outline)}\n` : ""}%%EOF\n`);
 }
 
 export const fakePageImage = (n: number) => `data:image/png;base64,UEFHRS${n}`;
@@ -20,6 +21,9 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfDoc> {
   opened.push(pages);
   return {
     pageCount: pages,
+    async bookmarks() {
+      return JSON.parse(/^outline=(.*)$/m.exec(text)?.[1] ?? "[]") as SlideSectionRecord[];
+    },
     async pageSize() {
       return { width: w, height: h };
     },

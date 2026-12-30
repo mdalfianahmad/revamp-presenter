@@ -270,7 +270,7 @@ const REMOTE_NAME_RULE = /^(?!-)[a-z0-9-]{1,32}(?<!-)$/;
 const MEMORY_ADDRESSES = ["192.168.1.10"];
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
-const PDF_SLOTS = ["remind", "btb-zikir", "btb-dua"];
+const PDF_SLOTS = ["remind", "btb-zikir", "btb-dua", "hadrah-basaudan"];
 
 /** Same rule as `presenter_core::pdf_store::is_pdf_header`: the file starts with "%PDF-". */
 function hasPdfHeader(bytes: Uint8Array): boolean {

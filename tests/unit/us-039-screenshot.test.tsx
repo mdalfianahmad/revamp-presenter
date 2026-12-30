@@ -48,8 +48,8 @@ function drag(from: [number, number], to: [number, number]) {
 }
 
 /**
- * Synchronisation only (orchestrator ruling E2). The shell starts listening for the rail's
- * Screenshot button in an effect, and the overlay starts listening for Esc in an effect; React can
+ * Synchronisation only (orchestrator ruling E2). The shell starts listening for the Sunnah
+ * view's Send to screen in an effect, and the overlay starts listening for Esc in an effect; React can
  * run both after the commit that draws the view or the overlay. Under full-suite load a click or an
  * Esc in that gap was lost (no overlay, or an overlay that stayed). Both are waited for through the
  * window's keydown listeners: the shell's key router (PresentingProvider, an ancestor of the
@@ -60,10 +60,20 @@ let windowListeners: { mock: { calls: unknown[][] } };
 const keydownListeners = () => windowListeners.mock.calls.filter(([type, , capture]) => type === "keydown" && capture === true).length;
 const shellListening = () => waitFor(() => expect(keydownListeners()).toBeGreaterThan(0));
 
-async function startFromRail() {
+const sendButton = () => document.querySelector('[data-view="sunnah"] [data-send-to-screen] button') as HTMLButtonElement;
+
+/** The only start (30 December 2026: the rail's Screenshot button is gone): Send to screen in the Sunnah view. */
+async function openReadySunnah() {
+  if (!sendButton()) openSunnah();
+  await waitSunnah("ready");
+  await waitFor(() => expect(sendButton().disabled).toBe(false));
+}
+
+async function startShot() {
+  await openReadySunnah();
   await shellListening();
   const before = keydownListeners();
-  fireEvent.click(railButton("screenshot"));
+  fireEvent.click(sendButton());
   await waitFor(() => expect(overlay()).not.toBeNull());
   await waitFor(() => expect(keydownListeners()).toBeGreaterThan(before));
 }
@@ -76,7 +86,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("US-039 screenshot a selected area", () => {
-  test("US-039-AC1: the rail button captures the host window first, hides the Sunnah surface, then shows the frozen image under a dimmed overlay with the hint", async () => {
+  test("US-039-AC1: Send to screen in the Sunnah view captures the host window first, hides the Sunnah surface, then shows the frozen image under a dimmed overlay with the hint", async () => {
     // At the moment of each call: was the overlay already drawn?
     const seen: string[] = [];
     const { mem } = await renderSunnahShell({
@@ -89,7 +99,7 @@ describe("US-039 screenshot a selected area", () => {
     openSunnah();
     await waitSunnah("ready");
     seen.length = 0;
-    await startFromRail();
+    await startShot();
     expect(seen).toEqual(["capture overlay=false", "visible:false overlay=false"]);
     expect(mem.sunnahSurface()!.visible).toBe(false);
     expect(hint()).toBe(HINT);
@@ -102,16 +112,18 @@ describe("US-039 screenshot a selected area", () => {
     expect(document.querySelector('[data-view="sunnah"]')).not.toBeNull();
   });
 
-  test("US-039-AC1: outside the Sunnah view there is no surface to hide; capture still comes first", async () => {
-    const { mem } = await renderSunnahShell({ memory: { capture: CAPTURE } });
-    await startFromRail();
-    expect(mem.platformCalls()).toEqual(["captureWindow"]);
-    expect(hint()).toBe(HINT);
+  test("US-039-AC1: the rail has no Screenshot button; the selection starts from the Sunnah view only", async () => {
+    await renderSunnahShell({ memory: { capture: CAPTURE } });
+    expect(railButton("screenshot")).toBeNull();
+    openSunnah();
+    await waitSunnah("ready");
+    expect(railButton("screenshot")).toBeNull();
+    expect(sendButton()).not.toBeNull();
   });
 
   test("US-039-AC2: dragging draws the selection; releasing shows Present, Copy and Cancel beside it", async () => {
     await renderSunnahShell({ memory: { capture: CAPTURE } });
-    await startFromRail();
+    await startShot();
     const o = overlay()!;
     fireEvent.mouseDown(o, { clientX: 300, clientY: 250, button: 0 });
     fireEvent.mouseMove(window, { clientX: 600, clientY: 400 });
@@ -129,7 +141,7 @@ describe("US-039 screenshot a selected area", () => {
 
   test("US-039-AC2: a quick drag whose events all arrive in one go is still seen (no event missed)", async () => {
     await renderSunnahShell({ memory: { capture: CAPTURE } });
-    await startFromRail();
+    await startShot();
     const o = overlay()!;
     const at = (type: string, x: number, y: number) => new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true });
     act(() => {
@@ -143,7 +155,7 @@ describe("US-039 screenshot a selected area", () => {
 
   test("US-039-AC2: a drag from bottom right to top left selects the same area", async () => {
     await renderSunnahShell({ memory: { capture: CAPTURE } });
-    await startFromRail();
+    await startShot();
     drag([940, 510], [300, 250]);
     expect([selection()!.style.left, selection()!.style.top, selection()!.style.width, selection()!.style.height]).toEqual(["300px", "250px", "640px", "260px"]);
   });
@@ -152,7 +164,7 @@ describe("US-039 screenshot a selected area", () => {
     const { mem } = await renderSunnahShell({ memory: { capture: CAPTURE } });
     openSunnah();
     await waitSunnah("ready");
-    await startFromRail();
+    await startShot();
     drag([300, 250], [940, 510]);
     await act(async () => void fireEvent.click(action("present")));
     await waitFor(() => expect(overlay()).toBeNull());
@@ -171,7 +183,7 @@ describe("US-039 screenshot a selected area", () => {
     await waitSunnah("ready");
     await waitFor(() => expect(mem.snapshot()).toHaveProperty("idleScreen"));
     const before = mem.snapshot();
-    await startFromRail();
+    await startShot();
     drag([10, 20], [110, 70]);
     await act(async () => void fireEvent.click(action("copy")));
     await waitFor(() => expect(overlay()).toBeNull());
@@ -188,7 +200,7 @@ describe("US-039 screenshot a selected area", () => {
     await waitSunnah("ready");
     await waitFor(() => expect(mem.snapshot()).toHaveProperty("idleScreen"));
     const before = mem.snapshot();
-    await startFromRail();
+    await startShot();
     drag([300, 250], [940, 510]);
     await act(async () => void fireEvent.click(action("cancel")));
     await waitFor(() => expect(overlay()).toBeNull());
@@ -203,12 +215,12 @@ describe("US-039 screenshot a selected area", () => {
     const { mem } = await renderSunnahShell({ memory: { capture: CAPTURE } });
     openSunnah();
     await waitSunnah("ready");
-    await startFromRail();
+    await startShot();
     drag([300, 250], [940, 510]);
     await act(async () => void fireEvent.keyDown(window, { key: "Escape" }));
     await waitFor(() => expect(overlay()).toBeNull());
     expect(mem.sunnahSurface()!.visible).toBe(true);
-    await startFromRail();
+    await startShot();
     await act(async () => void fireEvent.keyDown(window, { key: "Escape" }));
     await waitFor(() => expect(overlay()).toBeNull());
     expect(cuts).toEqual([]);
@@ -220,7 +232,7 @@ describe("US-039 screenshot a selected area", () => {
     openSunnah();
     await waitSunnah("ready");
     mem.failNextClipboardWrite();
-    await startFromRail();
+    await startShot();
     drag([300, 250], [940, 510]);
     await act(async () => void fireEvent.click(action("copy")));
     await waitFor(() => expect(overlay()).toBeNull());
@@ -232,7 +244,7 @@ describe("US-039 screenshot a selected area", () => {
 
   test("US-039-AC5: a selection smaller than 10x10 px is ignored and the hint stays; a real one afterwards works", async () => {
     await renderSunnahShell({ memory: { capture: CAPTURE } });
-    await startFromRail();
+    await startShot();
     drag([300, 250], [309, 400]);
     expect(actions()).toBeNull();
     expect(selection()).toBeNull();
@@ -249,7 +261,7 @@ describe("US-039 screenshot a selected area", () => {
     await waitFor(() => expect(mem.snapshot()).toHaveProperty("idleScreen"));
     const before = mem.snapshot();
     const publishes = mem.mutations.length;
-    await startFromRail();
+    await startShot();
     drag([300, 250], [940, 510]);
     expect(mem.snapshot()).toEqual(before);
     expect(mem.mutations.length).toBe(publishes);
@@ -269,7 +281,7 @@ describe("US-039 screenshot a selected area", () => {
     await waitFor(() => expect(mem.snapshot()).toHaveProperty("idleScreen"));
     const before = mem.snapshot();
     const callsBefore = mem.platformCalls().length;
-    fireEvent.click(railButton("screenshot"));
+    fireEvent.click(sendButton());
     await waitFor(() => expect(shotMessage()).toBe(CAPTURE_FAILED));
     expect(overlay()).toBeNull();
     expect(mem.platformCalls().slice(callsBefore)).toEqual(["captureWindow"]);
@@ -280,16 +292,17 @@ describe("US-039 screenshot a selected area", () => {
 
   test("US-039-AC7: the same message when the bridge rejects with something else (any capture failure)", async () => {
     await renderSunnahShell({ override: () => ({ captureWindow: () => Promise.reject("xcap: no window") }) });
+    await openReadySunnah();
     await shellListening();
-    fireEvent.click(railButton("screenshot"));
+    fireEvent.click(sendButton());
     await waitFor(() => expect(shotMessage()).toBe(CAPTURE_FAILED));
     expect(overlay()).toBeNull();
   });
 
   test("US-039-AC1: a second start while one runs is ignored (one capture, one overlay)", async () => {
     const { mem } = await renderSunnahShell({ memory: { capture: CAPTURE } });
-    await startFromRail();
-    fireEvent.click(railButton("screenshot"));
+    await startShot();
+    fireEvent.click(sendButton());
     await act(async () => undefined);
     expect(mem.platformCalls().filter((c) => c === "captureWindow")).toHaveLength(1);
     expect(document.querySelectorAll("[data-shot-overlay]")).toHaveLength(1);

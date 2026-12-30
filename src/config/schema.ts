@@ -5,7 +5,7 @@
 
 export type Programme = "revamp" | "relite" | "btb";
 export type IdleScreen = "none" | "revamp" | "relite" | "btb";
-export type PdfSlot = "remind" | "btb-zikir" | "btb-dua";
+export type PdfSlot = "remind" | "btb-zikir" | "btb-dua" | "hadrah-basaudan";
 
 export interface NodeBase {
   id: string;
@@ -22,6 +22,22 @@ export interface MenuNode extends NodeBase {
    */
   layout?: "hub" | "list";
   children: ResourceNode[];
+  /** US-060: the website page this list follows. Only the Resources list has it. */
+  site?: ResourceSite;
+}
+
+/** US-060: which part of a website's library page a list follows. */
+export interface ResourceSite {
+  url: string;
+  /** The page's categories to read, each with the id of the section menu that shows it. */
+  sections: { category: string; id: string }[];
+  /** Page addresses never added. */
+  exclude: string[];
+  /**
+   * The site's pages at the last read: label by address. It tells a change made on the site from one
+   * made in Settings. Kept here so "Restore default list" clears it with the list it describes.
+   */
+  known?: Record<string, string>;
 }
 
 export interface PageNode extends NodeBase {
@@ -78,9 +94,9 @@ export interface VerseRef {
   ayah: number;
 }
 
-/** A rail entry added by session 17: the view it opens and its label. */
+/** A rail entry below Sunnah: the view it opens and its label. */
 export interface RailEntry {
-  view: "resources" | "qasidah";
+  view: "resources" | "qasidah" | "mawlid" | "pdfs";
   label: string;
 }
 
@@ -112,7 +128,8 @@ export interface AppConfig {
     lastSurah?: number;
     [k: string]: unknown;
   };
-  pdf: { slots: Partial<Record<PdfSlot, PdfSlotRecord>>; [k: string]: unknown };
+  /** `added` (US-059): PDFs uploaded on the PDFs page, in the order added. Same record and store as `qasidah.added`. */
+  pdf: { slots: Partial<Record<PdfSlot, PdfSlotRecord>>; added: AddedQasidahRecord[]; [k: string]: unknown };
   sunnah: { url: string; hideSelectors: string[]; allowedHosts: string[]; [k: string]: unknown };
   /** Session 17: rail entries below Sunnah, in order, with their labels. Unknown views are not shown. */
   rail: { entries: RailEntry[]; [k: string]: unknown };
@@ -120,7 +137,7 @@ export interface AppConfig {
   /** Session 20: qasidahs added in the app, in the order added (after the bundled ones in the grid). */
   qasidah: { added: AddedQasidahRecord[]; [k: string]: unknown };
   /**
-   * Session 24: sections of slides pages, by page address: each a label and the slide (1-based)
+   * Session 24: sections of slides pages, by page address (US-058: or `pdf:<slot>` for a slot's PDF): each a label and the slide (1-based)
    * it starts at. Read through `sectionsFor` (`src/slides/sections.ts`), which drops unusable entries.
    */
   slides: { sections: Record<string, SlideSectionRecord[]>; [k: string]: unknown };

@@ -52,21 +52,21 @@ describe("US-010 Back, breadcrumb and rail", () => {
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 
-  test("US-010-AC3: the rail shows logo, Home, Present, Black, Screenshot, Quran, Sunnah, then Settings, top to bottom", async () => {
+  test("US-010-AC3: the rail shows logo, Home, Present, Black, Quran, Sunnah, then Settings, top to bottom", async () => {
     await renderShell();
-    expect(railOrder()).toEqual(["logo", "home", "present", "black", "screenshot", "quran", "sunnah", "settings"]);
+    expect(railOrder()).toEqual(["logo", "home", "present", "black", "quran", "sunnah", "settings"]);
     const labels = Array.from(document.querySelectorAll("[data-rail] ")).slice(1).map((e) => e.textContent);
-    expect(labels).toEqual(["Home", "Present", "Black", "Screenshot", "Quran", "Sunnah", "Settings"]);
+    expect(labels).toEqual(["Home", "Present", "Black", "Quran", "Sunnah", "Settings"]);
     expect(document.querySelector('[data-rail="logo"] img')?.getAttribute("src")).toContain("revamp");
   });
 
-  test("US-010-AC3: as amended (4 December 2026), the rail shows logo, Home, Present, Black, Screenshot, Quran, Sunnah, Resources, Qasidah, then Settings, top to bottom, with the labels from config", async () => {
+  test("US-010-AC3: as amended (4 and 30 December 2026), the rail shows logo, Home, Present, Black, Quran, Sunnah, Resources, Qasidah, Mawlid, PDFs, then Settings, top to bottom, with the labels from config", async () => {
     await renderShell();
     // The amended entries carry `data-rail-entry`; the PRD rail of the first version keeps `data-rail`.
     const all = Array.from(document.querySelectorAll("[data-rail], [data-rail-entry]"));
     const ids = all.map((e) => e.getAttribute("data-rail") ?? `entry:${e.getAttribute("data-rail-entry")}`);
-    expect(ids).toEqual(["logo", "home", "present", "black", "screenshot", "quran", "sunnah", "entry:resources", "entry:qasidah", "settings"]);
-    expect(all.slice(1).map((e) => e.textContent)).toEqual(["Home", "Present", "Black", "Screenshot", "Quran", "Sunnah", "Resources", "Qasidah", "Settings"]);
+    expect(ids).toEqual(["logo", "home", "present", "black", "quran", "sunnah", "entry:resources", "entry:qasidah", "entry:mawlid", "entry:pdfs", "settings"]);
+    expect(all.slice(1).map((e) => e.textContent)).toEqual(["Home", "Present", "Black", "Quran", "Sunnah", "Resources", "Qasidah", "Mawlid", "PDFs", "Settings"]);
   });
 
   test("US-010-AC3: the rail Home button goes to Home from anywhere", async () => {
