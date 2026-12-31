@@ -1448,7 +1448,7 @@ Owner request (Alfian, 31 December 2026): add the qasidahs missing against revam
 - `site.format: "links"` is the second page layout (`src/resources/parse.ts`). A followed list inside another (Ramadan in Resources) is skipped by the outer list's merge.
 - Compared by name on 31 December 2026: 49 qasidahs on /qasaid, 42 in the bundled PDF, 7 not. The 42 are `IN_BUNDLED_PDF` in the seed, because the spellings differ too much to match by rule.
 - The search now ignores hyphens ("al i'tiraf" did not find "Al-I'tiraf").
-- Older tests amended for the longer lists: s19 (3 files), s22, us-002, us-028, us-053, us-058-AC1, us-060-AC6 (its fake site now also serves the Ramadan page). No assertion was removed.
+- Older tests amended for the longer lists: s19 (3 files), s22, us-002, us-028, us-053, us-058-AC1, us-060-AC6 (its fake site now also serves the Ramadan page), and the Rust `s17_resources_surface` (found by CI: it cannot run in this sandbox). No assertion was removed.
 - TDD red evidence: `us-061-website-lists` 19 of 20 failed before the code.
 - Checked against the live pages: each list equals its page; the madaih page gives 82 slides, Muwadda' (Tarim version) opens as text.
 - Not closed: the real app (`docs/MANUAL-CHECKS.md` "From session 38").
