@@ -1439,3 +1439,10 @@ Owner request (Alfian, 30 December 2026: "i dont want to have to scroll the nav 
 - `src/app/shell/shell.css`: rail buttons share the height there is, 64 px (design) down to 44 px; at 700 px high or less the logo and gaps tighten. Fits at the 1024x600 minimum. US-049-AC1 amended.
 - `overflow-y: auto` stays as a safety net. Another rail entry must keep the US-049-AC1 size tests green.
 - TDD red evidence: 5 of the 6 new sizes failed before the CSS. Version 0.7.1.
+
+### User guide update (Alfian's request, 31 December 2026)
+
+- `docs/guide/` now matches 0.7.1: Install (QR code), the layout after Send (S34), Mawlid, PDFs, Resources from the website. The PDF is 6 A4 pages. This closes the "old layout" and "old rail" notes of S34 and S35.
+- The QR code opens `releases/latest`, never a file: installer names carry the version, so a file link would go stale at each release. `render.mjs` derives the link from the updater address in `src-tauri/tauri.conf.json` and reads the finished code back; a wrong code stops the render.
+- Reprint only when a screen changes, not at each release.
+- In a cloud session, set `CHROMIUM_PATH=/opt/pw-browsers/chromium` for both scripts.
