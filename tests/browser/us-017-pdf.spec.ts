@@ -12,6 +12,7 @@ async function pickAndOpen(page: Page, file: string, viewport = { width: 1280, h
   await page.setViewportSize(viewport);
   await page.goto("/");
   await page.locator('[data-rail="settings"]').click();
+  await page.locator('[data-tab="pdfs"]').click();
   const chooser = page.waitForEvent("filechooser");
   await page.locator('[data-pdf-slot="remind"] button').click();
   await (await chooser).setFiles(`${FIXTURES}/${file}`);
@@ -123,6 +124,7 @@ test("US-017-AC3: Send to screen sends kind pdf with the slot, the page shown an
 test("US-016-AC3: a file that is not a PDF is refused in the bundle and the slot keeps [choose .pdf]", async ({ page }) => {
   await page.goto("/");
   await page.locator('[data-rail="settings"]').click();
+  await page.locator('[data-tab="pdfs"]').click();
   const chooser = page.waitForEvent("filechooser");
   await page.locator('[data-pdf-slot="remind"] button').click();
   await (await chooser).setFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7 this is not really a pdf") });

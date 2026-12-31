@@ -1,6 +1,8 @@
 // Settings on the production bundle (Chromium and WebKit): AC6 (never on the audience display) and
 // AC7 (every control reachable by scrolling at a 1024x600 host window).
 import { test, expect } from "../harness/fixtures";
+import { SETTINGS_TABS } from "../../src/settings/screen/strings";
+import { openTab } from "../harness/tabs";
 import type { Page } from "@playwright/test";
 
 async function openSettings(page: Page) {
@@ -15,27 +17,33 @@ test("US-040-AC7: at 1024x600 every Settings control can be scrolled into view a
   await page.setViewportSize({ width: 1024, height: 600 });
   await openSettings(page);
   const controls = page.locator('[data-view="settings"] :is(input, select, button, textarea, a[href])');
-  const count = await controls.count();
-  expect(count).toBeGreaterThan(30); // display card, every resource row, About
-  const unreachable: string[] = [];
-  for (let i = 0; i < count; i++) {
-    const el = controls.nth(i);
-    await el.scrollIntoViewIfNeeded();
-    const result = await el.evaluate((node) => {
-      const box = node.getBoundingClientRect();
-      const inViewport = box.top >= 0 && box.left >= 0 && box.bottom <= window.innerHeight && box.right <= window.innerWidth && box.width > 0 && box.height > 0;
-      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-      const label = node.getAttribute("data-field") ?? node.getAttribute("aria-label") ?? node.textContent?.slice(0, 30) ?? node.tagName;
-      return { label, inViewport, reachable: hit !== null && (hit === node || node.contains(hit) || hit.contains(node)) };
-    });
-    if (!result.inViewport || !result.reachable) unreachable.push(`${i}: ${result.label} ${JSON.stringify(result)}`);
-  }
-  expect(unreachable).toEqual([]);
-  // The Display card's four controls are among them.
+  // The Display card's four controls are on the first tab.
   for (const name of ["present-to", "fallback", "idle-screen", "text-size"]) {
     await expect(page.locator(`[data-card="display"] [data-field="${name}"]`)).toHaveCount(1);
   }
+  const unreachable: string[] = [];
+  let seen = 0;
+  for (const tab of SETTINGS_TABS) {
+    await openTab(page, tab.id);
+    const count = await controls.count();
+    seen += count;
+    for (let i = 0; i < count; i++) {
+      const el = controls.nth(i);
+      await el.scrollIntoViewIfNeeded();
+      const result = await el.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const inViewport = box.top >= 0 && box.left >= 0 && box.bottom <= window.innerHeight && box.right <= window.innerWidth && box.width > 0 && box.height > 0;
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        const label = node.getAttribute("data-field") ?? node.getAttribute("aria-label") ?? node.textContent?.slice(0, 30) ?? node.tagName;
+        return { label, inViewport, reachable: hit !== null && (hit === node || node.contains(hit) || hit.contains(node)) };
+      });
+      if (!result.inViewport || !result.reachable) unreachable.push(`${tab.id} ${i}: ${result.label} ${JSON.stringify(result)}`);
+    }
+  }
+  expect(seen).toBeGreaterThan(30); // display card, every resource row, About
+  expect(unreachable).toEqual([]);
   // The page itself does not scroll sideways, and the Settings area is what scrolls.
+  await openTab(page, "links");
   const overflow = await page.evaluate(() => ({
     pageScrollsSideways: document.documentElement.scrollWidth > window.innerWidth,
     settingsScrolls: (() => {
@@ -50,6 +58,7 @@ test("US-040-AC7: at 1024x600 every Settings control can be scrolled into view a
 test("US-040-AC7: the last control of the Settings screen is reachable by scrolling the Settings area alone", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 600 });
   await openSettings(page);
+  await openTab(page, "links");
   const last = page.locator('[data-view="settings"] :is(input, select, button)').last();
   const before = await last.boundingBox();
   expect(before!.y + before!.height).toBeGreaterThan(600); // not visible before scrolling

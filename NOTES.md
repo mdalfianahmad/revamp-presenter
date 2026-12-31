@@ -1460,3 +1460,24 @@ Decisions for Alfian (S38):
 - S38 · The Website tab holds only the update card; Resource links and Prepare for offline stay in General. Reverse: give those cards `tab: "website"` in `src/settings/registry.ts`.
 - S38 · Version 0.8.0, ready for the Release button.
 - Gate run (S38): lint and typecheck 0, build and build:contract 0, Vitest unit project all passed (1269), Playwright Chromium 268 passed / 1 skipped (installed browser named in a config not committed; one s19 count amended and rerun), coverage 357/383 (the 26 uncovered are `[manual]`), data checksums OK. Pending CI: WebKit, `us-044-version` (GTK libraries missing here, as on main), Rust.
+
+### Session 39 (US-064, US-062-AC4/AC5, US-063-AC1/AC5, US-058-AC8, US-049-AC5): tabs, Ramadan intentions, madaih sections
+
+Owner request (Alfian, 31 December 2026): Resources and Settings in tabs, a Ramadan tab with all the intentions, Mawlid out of Resources, the madaih in sections, the Quran controls away from the rail. Branch `claude/epic-heisenberg-sfb1zr` from origin/main 21321b6 (base confirmed equal).
+
+- Tabs: `src/nav/TabRow.tsx` draws them, `src/nav/tabs.ts` derives them from the list, the open one is `params.tab` of the nav entry (so Back returns to it). Another list gets tabs with `<List tabbed>`. A Settings card names its `tab` in `src/settings/registry.ts`.
+- `site.format: "headings"` is the third page layout: revamp.sg/ramadan-gems, links under headings. Its "Doa" heading (21 links) is not followed; to add it, a list with `sections: [{category: "Doa", ...}]`. One of its links is on revamp.sg without www and would be skipped.
+- Madaih sections were read from the title slides (1, 6, 55, 64, 75 of 82) on 31 December 2026; they need an edit if the deck changes.
+- The PDF view had no padding either; fixed with the Quran view.
+- Config version 7. Older tests amended for the tabs (which tab to open first) and for the shorter list; `s22-resources-edit.spec.ts` removed (it tested the Mawlid section), its remaining claim is in the unit test.
+- TDD red evidence: `us-064-tabs` failed to import `src/nav/tabs.ts`. The US-049-AC5 browser test was written after the CSS.
+
+Decisions for Alfian (S39):
+- S39 · "Intentions" (gatherings, tadarus) stays its own tab, as on the website; the Ramadan ones are on the Ramadan tab.
+- S39 · The website's "Intentions for After Ramadan" is included with the three for Ramadan.
+- S39 · Pressing Resources in the rail opens the first tab; only Back keeps the tab.
+- S39 · Prepare for offline is on the Website tab. Reverse: its `tab` in the registry.
+- S39 · Version 0.9.0, ready for the Release button. The user guide's pictures still show the old screens.
+
+Gate (S39): Vitest 1286 of 1287, typecheck, lint, build and Chromium browser tests (271 passed, 1 skipped) in the sandbox. Pending CI: `us-044-version` (needs GTK), WebKit, and the Rust real-window tests. No new uncovered criteria. `data/**` unchanged, checksums OK.
+Small windows (1024x600 while live): the first Quran spacing left the verse list 58 px; the controls and footer are tighter there and it is now 168 px (the test needs 120).

@@ -13,6 +13,7 @@ async function turnOn(page: Page) {
   await page.goto("/");
   await page.locator('[data-view="home"]').waitFor();
   await page.locator('[data-rail="settings"]').click();
+  await page.locator('[data-tab="tablets"]').click();
   await page.locator(`${CARD} [data-field="remote-enabled"]`).check();
   await page.locator(`${CARD} svg[data-qr]`).scrollIntoViewIfNeeded();
 }
@@ -40,6 +41,7 @@ test("US-057-AC3: drawn in the app with no request; dark on white; at least 240 
   await page.goto("/");
   await page.locator('[data-view="home"]').waitFor();
   await page.locator('[data-rail="settings"]').click();
+  await page.locator('[data-tab="tablets"]').click();
   const requests: string[] = [];
   page.on("request", (r) => requests.push(r.url()));
   await page.locator(`${CARD} [data-field="remote-enabled"]`).check();

@@ -6,10 +6,12 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { DATA_FILES, TANZIL_URL } from "../../src/quran/files";
 import { repoBytes } from "./helpers/quran-data";
 import { renderQuranShell } from "./helpers/quran-shell";
+import { openTabId } from "./helpers/tabs";
 
 async function openAbout() {
   const shell = await renderQuranShell();
   fireEvent.click(document.querySelector('[data-rail="settings"]')!);
+  openTabId("about");
   const card = document.querySelector('[data-settings-card="about"]');
   expect(card).not.toBeNull();
   return { shell, card: card! };

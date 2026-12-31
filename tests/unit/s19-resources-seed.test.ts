@@ -21,11 +21,9 @@ const SITE_BASE = "https://www.revamp.sg/";
 const INCLUDED = ["dua", "calendar"];
 /**
  * Session 22, Alfian's request of 5 December 2026: "Add mawlid diyaul lami to resources, remove the
- * memorisation excercises from resources". The site's "Mawlid" category (`data-category="mawlid"`),
- * which the site places between our two sections, and the site's own "Memorisation" cards (the
- * Popular cards typed "Memorisation"): the two Interactive Learning Guides.
+ * memorisation excercises from resources": the site's own "Memorisation" cards (the Popular cards
+ * typed "Memorisation"), the two Interactive Learning Guides.
  */
-const MAWLID = "mawlid";
 const MEMORISATION_TYPE = "Memorisation";
 
 interface Item { label: string; url: string }
@@ -66,22 +64,9 @@ function memorisationUrls(): string[] {
     .map((a) => new URL(a.getAttribute("href")!, SITE_BASE).href);
 }
 
-/** Session 22: the site's Mawlid category: its heading and its one card (no subgroup on the site). */
-function siteMawlid(): ListSection {
-  const section = doc().querySelector(`section.rr-category[data-category="${MAWLID}"]`)!;
-  return {
-    label: section.querySelector(".rr-category-title")!.textContent!,
-    items: Array.from(section.querySelectorAll("a.rr-collection")).map((a) => ({
-      label: a.querySelector("h3")!.textContent!,
-      url: new URL(a.getAttribute("href")!, SITE_BASE).href,
-    })),
-    groups: [],
-  };
-}
-
 /**
- * Session 22: the expected Resources list, from the site page: Du'ā` & Ażkār without the
- * memorisation exercises, then Mawlid, then Islamic Seasons (the site's order).
+ * The expected Resources list, from the site page: Du'ā` & Ażkār without the memorisation exercises,
+ * then Islamic Seasons. Mawlid left again (US-064-AC4, Alfian, 31 December 2026).
  */
 function expectedSections(): ListSection[] {
   const removed = memorisationUrls();
@@ -90,7 +75,7 @@ function expectedSections(): ListSection[] {
     items: [] as Item[],
     groups: s.groups.map((g) => ({ label: g.label, items: g.items.filter((i) => !removed.includes(i.url)) })),
   }));
-  return [dua, siteMawlid(), seasons];
+  return [dua, seasons];
 }
 
 /** Every link of the page outside the expected list (Popular, Qasidah, Audio, Notes, PDF, More, the removed guides). */
@@ -122,8 +107,7 @@ function seededSections(): ListSection[] {
       items: section.children.filter((n) => !isMenu(n)).map(asItem),
       // US-062: a group that follows a page of its own is checked in us-061-website-lists.test.tsx.
       groups: section.children.filter(isMenu).filter((g) => !g.site).map((group) => {
-        if (group.children.some(isMenu)) throw new Error(`${group.id} has a group inside it`);
-        return { label: group.label, items: group.children.map(asItem) };
+        return { label: group.label, items: group.children.filter((n) => !isMenu(n)).map(asItem) };
       }),
     };
   });
@@ -131,7 +115,7 @@ function seededSections(): ListSection[] {
 
 /** Every item of the list, in the order the list shows them (a section's own items before its subgroups). */
 const seededItems = () =>
-  resourcesNode().children.flatMap((s) => (isMenu(s) ? [...s.children.filter((n) => !isMenu(n)), ...s.children.filter(isMenu).filter((g) => !g.site).flatMap((g) => g.children)] : []));
+  resourcesNode().children.flatMap((s) => (isMenu(s) ? [...s.children.filter((n) => !isMenu(n)), ...s.children.filter(isMenu).filter((g) => !g.site).flatMap((g) => g.children.filter((n) => !isMenu(n)))] : []));
 
 describe("No PRD criterion: Alfian's request, 5 December 2026: the Resources list seed", () => {
   test("No PRD criterion: Alfian's request, 5 December 2026: the site fixture holds the two sections (33 items, 9 subgroups), so the comparison below is not empty", () => {
@@ -141,11 +125,11 @@ describe("No PRD criterion: Alfian's request, 5 December 2026: the Resources lis
     expect(site.flatMap((s) => s.groups.flatMap((g) => g.items))).toHaveLength(33);
   });
 
-  test("No PRD criterion: Alfian's request, 5 December 2026: the seeded Resources list is exactly the site's Du'ā` & Ażkār (without the two memorisation guides), Mawlid and Islamic Seasons sections: 3 sections, 9 subgroups, 32 items, labels and links as on the site, in site order", () => {
+  test("No PRD criterion: Alfian's request, 5 December 2026: the seeded Resources list is exactly the site's Du'ā` & Ażkār (without the two memorisation guides) and Islamic Seasons sections: 2 sections, 9 subgroups, 31 items, labels and links as on the site, in site order", () => {
     expect(seededSections()).toEqual(expectedSections());
-    expect(resourcesNode().children).toHaveLength(3);
+    expect(resourcesNode().children).toHaveLength(2);
     expect(resourcesNode().children.flatMap((s) => (isMenu(s) ? s.children.filter(isMenu).filter((g) => !g.site) : []))).toHaveLength(9);
-    expect(seededItems()).toHaveLength(32);
+    expect(seededItems()).toHaveLength(31);
   });
 
   test("No PRD criterion: Alfian's request, 5 December 2026: every Resources item is a page with render auto on www.revamp.sg", () => {

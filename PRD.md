@@ -18,6 +18,8 @@ Amended 31 December 2026 (Alfian, session 38): qasidahs from the website (US-061
 
 Amended 14 December 2026 (Alfian: "get the remote update done for both windows and mac"): macOS installs updates in the app like Windows. US-046-AC7 changed, the `[manual]` US-046-AC8 added, and the macOS line of 8.6, marked in place.
 
+Amended 31 December 2026 (Alfian, session 39): Resources and Settings in tabs (US-064, US-063-AC1, AC5), Mawlid out of Resources (US-064-AC4), a Ramadan tab with the website's intentions (US-062-AC4, AC5), sections for the madaih (US-058-AC8), space around the Quran and PDF views (US-049-AC5); the "Shared contracts" that carry them, marked in place.
+
 How sessions read this file: read "Story index" and "Shared contracts" in section 10, then only the feature area named in the session brief. Do not read the whole file.
 
 ## 1. Product overview
@@ -398,6 +400,7 @@ Decision (Alfian, 12 December 2026): area K is built by three sessions run one a
 | US-061 | Qasidahs from the website | L. Rail menus and the website list |
 | US-062 | Ramadan qasidahs in Resources | L. Rail menus and the website list |
 | US-063 | Update from the website | L. Rail menus and the website list |
+| US-064 | Resources in tabs | L. Rail menus and the website list |
 
 ### Shared contracts
 
@@ -426,7 +429,7 @@ Only things used by more than one area. Names are fixed. Sessions do not rename 
 | `quran` | `mode` (`surah` \| `juz`), `surah` (1..114, when mode is `surah`) | Quran view |
 | `pdf` | `slot` (`remind` \| `btb-zikir` \| `btb-dua` \| `hadrah-basaudan` (amended 30 December 2026, Alfian)) | PDF slide view |
 
-Seed tree: Home → REVAMP (READ list, REMIND pdf, CLASS hub with 2 pages), RELITE (NOR list, RECHARGE page), BTB (2 pdf items). READ and NOR lists hold the 11 items in the brief; item 7 is `quran` juz for READ and `quran` surah 67 for NOR. Seed URLs are on `https://www.revamp.sg`. Home also holds the Resources list, a `menu` with `id` `resources` and `layout` `list`, after BTB: three sections ("Du'ā` & Ażkār", "Mawlid", "Islamic Seasons") holding nine subgroups and 32 `page` items (the "Mawlid" section holds its one item directly, as the site has no subgroup for it; the two Interactive Learning Guides are not included) (amended 5 December 2026, Alfian), labels and links copied from `https://www.revamp.sg/resources`. Home shows only the three programme buttons; the rail Resources entry opens this list (amended 5 December 2026, Alfian). Home also holds the Mawlid menu, `id` `mawlid`, `layout` `hub`, opened by its rail entry only: Dhiya ul Lami (`page`) and Hadrah Basaudan (`pdf`). The Resources list may carry `site` (`{url, sections: [{category, id}], exclude[], known?}`: the web page it follows, which of the page's categories go to which section, addresses left out, and address to label at the last read) (amended 30 December 2026, Alfian). Any list may carry `site`, also one inside another; `format` `links` reads a page that is a plain list of links, and `idPrefix` starts the ids of pages found there. Home also holds the list `qasidah-site` (website qasidahs the bundled PDF lacks, shown in the Qasidah view) and Resources the group `res-ramadan-qasaid`, after Ramaḍān (amended 31 December 2026, Alfian).
+Seed tree: Home → REVAMP (READ list, REMIND pdf, CLASS hub with 2 pages), RELITE (NOR list, RECHARGE page), BTB (2 pdf items). READ and NOR lists hold the 11 items in the brief; item 7 is `quran` juz for READ and `quran` surah 67 for NOR. Seed URLs are on `https://www.revamp.sg`. Home also holds the Resources list, a `menu` with `id` `resources` and `layout` `list`, after BTB: (since 31 December 2026 without "Mawlid", US-064-AC4) three sections ("Du'ā` & Ażkār", "Mawlid", "Islamic Seasons") holding nine subgroups and 32 `page` items (the "Mawlid" section holds its one item directly, as the site has no subgroup for it; the two Interactive Learning Guides are not included) (amended 5 December 2026, Alfian), labels and links copied from `https://www.revamp.sg/resources`. Home shows only the three programme buttons; the rail Resources entry opens this list (amended 5 December 2026, Alfian). Home also holds the Mawlid menu, `id` `mawlid`, `layout` `hub`, opened by its rail entry only: Dhiya ul Lami (`page`) and Hadrah Basaudan (`pdf`). The Resources list may carry `site` (`{url, sections: [{category, id}], exclude[], known?}`: the web page it follows, which of the page's categories go to which section, addresses left out, and address to label at the last read) (amended 30 December 2026, Alfian). Any list may carry `site`, also one inside another; `format` `links` reads a page that is a plain list of links, `headings` a page of links under headings (each heading is a category; amended 31 December 2026, session 39), and `idPrefix` starts the ids of pages found there. Home also holds the list `qasidah-site` (website qasidahs the bundled PDF lacks, shown in the Qasidah view) and Resources the group `res-ramadan-qasaid`, after Ramaḍān (amended 31 December 2026, Alfian).
 
 **Content kinds (what can be live).**
 
@@ -588,6 +591,7 @@ As the host, I want every control reachable on a small laptop, so that display s
 - `US-049-AC2` — At 1280×800 the layout matches the design artboard proportions (rail 92 px, top bar 72 px).
 - `US-049-AC3` — At 1920×1080 content areas grow; text lines in the text view stay at or under 780 px wide.
 - `US-049-AC4` — The host window cannot be resized below 1024×600.
+- `US-049-AC5` — The Quran and PDF views keep 40 px from the rail and the right edge (the Quran view 20 px in a window up to 1100 px wide or 700 px high), and the Quran controls and title are centred over the verses (added 31 December 2026, Alfian).
 
 ### C. Resource pages
 
@@ -1171,12 +1175,13 @@ Added 30 December 2026 (Alfian).
 As the host, I want the mawlid recitations in one rail menu, each split into its parts, so that I can go straight to the part being recited.
 
 - `US-058-AC1` — Rail Mawlid opens a hub with "Dhiya ul Lami", "Hadrah Basaudan" and "Madā'iḥ Ramaḍāniyyah" (the website's madaih page) (amended 31 December 2026, Alfian).
-- `US-058-AC2` — Dhiya ul Lami opens the same page as in Resources, with its sections.
+- `US-058-AC2` — Dhiya ul Lami opens the same page as RECHARGE, with its sections (amended 31 December 2026: it left Resources).
 - `US-058-AC3` — Hadrah Basaudan opens the PDF chosen for its slot, or, with none chosen, the one packed with the app; Settings then shows "Comes with the app" for the slot. If the packed PDF cannot be read the view shows `PDF-MISSING` and Send is unavailable.
 - `US-058-AC4` — A PDF's own top-level bookmarks are shown as section buttons above its slide; a button goes to its section's first page. When the only top-level bookmark holds others, those are the sections. With fewer than 2 or more than 40 sections there are no buttons.
 - `US-058-AC5` — Sections written in the config for a slot are used in place of the PDF's bookmarks.
 - `US-058-AC6` — A config file of version 4 gains the two rail entries, the Mawlid menu and `site`; every other value is kept.
 - `US-058-AC7` — A config file of version 5 gains the madaih in its Mawlid menu, unless that menu is gone or already has the page.
+- `US-058-AC8` — The madaih page has its five parts as section buttons: Madā'iḥ, Witriyyah, Fazzāziyyah, Qawāfī, Yā Khoyro Man Dufinat, each at the slide with that title (added 31 December 2026, Alfian).
 
 #### US-059 · PDFs page
 
@@ -1215,15 +1220,29 @@ As the host, I want the qasidahs that are on revamp.sg but not in the bundled PD
 
 As the host, I want the Ramadan qasidahs together in Resources, so that I find them in the season.
 
-- `US-062-AC1` — Resources, Islamic Seasons has the group "Qasidahs for Ramaḍān" after Ramaḍān, with the pages of revamp.sg/ramadhan-qasaid in its order.
+- `US-062-AC1` — The Ramaḍān tab of Resources has the group "Qasidahs for Ramaḍān" (amended 31 December 2026, Alfian), with the pages of revamp.sg/ramadhan-qasaid in its order.
 - `US-062-AC2` — Reading the Resources page does not change this group.
 - `US-062-AC3` — Opening Resources reads the Ramadan page too, by the rules of US-060.
+- `US-062-AC4` — The Ramaḍān tab holds Ramaḍān Gems, then "Intentions for Ramaḍān" with the website's four intentions, then the qasidahs (added 31 December 2026, Alfian).
+- `US-062-AC5` — The intentions follow the "Intentions" heading of revamp.sg/ramadan-gems, by the rules of US-060; without that heading nothing changes.
 
 #### US-063 · Update from the website
 
 As the maintainer, I want one button that reads the website, so that I can see what is new without opening each view.
 
-- `US-063-AC1` — Settings has two tabs: General (the cards there were; Settings opens on it) and Website (this card).
+- `US-063-AC1` — Settings has a tab per subject: Display (Settings opens on it), Tablets, Slide PDFs, Resource links, Website (this card and Prepare for offline) and About. Every card is on one tab (amended 31 December 2026, Alfian).
 - `US-063-AC2` — "Check the website now" reads every page a list follows, saves what changed and names what was added, renamed and removed, by list. With no change it says so.
 - `US-063-AC3` — A page that cannot be read is named with `RESOURCES-SYNC`; the other lists are still updated.
 - `US-063-AC4` — The button is off while reading and when the settings are read-only.
+- `US-063-AC5` — "Open Settings" on a PDF item with no PDF opens the Slide PDFs tab.
+
+#### US-064 · Resources in tabs
+
+As the host, I want each kind of resource on its own tab, so that I do not scroll one long list.
+
+- `US-064-AC1` — Resources shows one tab per group (Du'ā`, Ażkār & Wird, and so on), all in sight, and only the open tab's items. A group inside a group is a heading.
+- `US-064-AC2` — Back from an item returns to the tab it was opened from. The rail entry opens the first tab.
+- `US-064-AC3` — Items directly in a section, or in the list, have a tab with that section's or list's name, so none is hidden.
+- `US-064-AC4` — Mawlid is not in Resources; its rail entry has it.
+- `US-064-AC5` — A config file of version 6 gets this list and the madaih sections; every edited label and link is kept.
+

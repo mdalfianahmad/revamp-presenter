@@ -148,8 +148,8 @@ fn eval(app: &mut App<Wry>, window: &WebviewWindow<Wry>, js: &str) -> Option<Str
 const HOST_FIND_LINK: &str = r#"(() => {
   const a = document.querySelector('[data-card="about"] [data-credit="text"] a');
   if (a) return a.getAttribute("href");
-  const rail = document.querySelector('[data-rail="settings"]');
-  if (rail) rail.click();
+  const next = document.querySelector('[data-tab="about"]') || document.querySelector('[data-rail="settings"]');
+  if (next) next.click();
   return "";
 })()"#;
 

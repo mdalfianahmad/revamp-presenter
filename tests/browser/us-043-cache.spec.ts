@@ -44,6 +44,7 @@ test("US-043-AC5: with the network blocked and a prepared cache, all 9 slides di
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await page.locator('[data-rail="settings"]').click();
+  await page.locator('[data-tab="website"]').click();
   await page.locator("[data-offline-prepare]").click();
   await expect(page.locator("[data-offline-summary]")).toBeVisible();
   await expect(page.locator('[data-offline-summary] [data-item-status="saved"]')).not.toHaveCount(0);

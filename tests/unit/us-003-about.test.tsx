@@ -3,12 +3,14 @@
 // [manual] (docs/MANUAL-CHECKS.md); these tests cover what the host shows and logs.
 import { describe, expect, test } from "vitest";
 import { act, press, renderShell, screen } from "./helpers/render-shell";
+import { openTabId } from "./helpers/tabs";
 
 const LOG_OPEN = "The log folder could not be opened. Code LOG-OPEN.";
 
 async function openAbout(options: Parameters<typeof renderShell>[0] = {}) {
   const shell = await renderShell(options);
   press(document.querySelector('[data-rail="settings"]'));
+  openTabId("about");
   const card = document.querySelector('[data-settings-card="about"]');
   expect(card, "About card is on the Settings screen").not.toBeNull();
   expect(screen.queryByRole("button", { name: "Open log folder" }), "Open log folder button").not.toBeNull();

@@ -123,6 +123,7 @@ test("US-043-AC3: with a prepared cache and the network gone, READ item 9 still 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await page.locator('[data-rail="settings"]').click();
+  await page.locator('[data-tab="website"]').click();
   await page.locator("[data-offline-prepare]").click();
   await expect(page.locator("[data-offline-summary]")).toBeVisible();
   await expect(page.locator('[data-offline-summary] [data-item-status="saved"]')).not.toHaveCount(0);

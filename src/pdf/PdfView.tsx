@@ -31,6 +31,7 @@ import { findAdded } from "../qasidah/added";
 import { sectionsFor } from "../slides/sections";
 import { PDF_SECTIONS } from "./limits";
 import { PDF_STRINGS as S } from "./strings";
+import { PDF_SETTINGS_TAB } from "../settings/screen/strings";
 import "./pdf.css";
 
 type Shown = { status: "loading" } | { status: "error"; code: "PDF-NONE" | "PDF-MISSING"; message: string } | { status: "ready"; doc: PdfDoc };
@@ -270,7 +271,7 @@ function SlotPdfView() {
             {shown.message}
           </p>
           {shown.code === "PDF-NONE" && (
-            <button type="button" className="pdf-view__settings" onClick={() => nav.openRail("settings")}>
+            <button type="button" className="pdf-view__settings" onClick={() => nav.openRail("settings", PDF_SETTINGS_TAB)}>
               {S.openSettings}
             </button>
           )}

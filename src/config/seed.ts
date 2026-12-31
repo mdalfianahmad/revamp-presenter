@@ -10,7 +10,7 @@ import type { AppConfig, MenuNode, PageNode, QuranNode, RailEntry, ResourceNode,
 import { defaultRemote } from "../settings/cards/tablets/rules";
 
 /** The newest `configVersion` this app writes and understands. */
-export const CONFIG_VERSION = 6;
+export const CONFIG_VERSION = 7;
 
 /**
  * Session 23: the host of the frame sunnah.com's bot check ("verifying you are not a bot",
@@ -56,8 +56,8 @@ function itinerary(prefix: string, seventh: ResourceNode): ResourceNode[] {
  * with `render: auto`, like the itinerary pages. A menu inside a list is shown as a heading.
  *
  * Session 22 (Alfian, 5 December 2026: "Add mawlid diyaul lami to resources, remove the memorisation
- * excercises from resources"): the two Interactive Learning Guides are removed, and the site's
- * "Mawlid" category (between the two sections on the site, one card, no subgroup) is a section.
+ * excercises from resources"): the two Interactive Learning Guides are removed. The Mawlid section
+ * added then left again on 31 December 2026 (US-064-AC4): it has its own rail entry.
  */
 export const RESOURCES_LIST_ID = "resources";
 
@@ -70,7 +70,6 @@ export function resourcesSite(): ResourceSite {
     url: `${SITE}/resources`,
     sections: [
       { category: "dua", id: "res-dua-azkar" },
-      { category: "mawlid", id: "res-mawlid" },
       { category: "calendar", id: "res-seasons" },
     ],
     // Session 22: Alfian removed the memorisation exercises from the list.
@@ -80,7 +79,8 @@ export function resourcesSite(): ResourceSite {
 
 export const QASIDAH_LIST_ID = "qasidah-site";
 export const RAMADAN_LIST_ID = "res-ramadan-qasaid";
-/** The section and the group of Resources the Ramadan qasidahs are shown in and after. */
+export const RAMADAN_INTENTIONS_ID = "res-ramadan-intentions";
+/** The section of Resources with the seasons, and its Ramadan group. */
 export const SEASONS_SECTION_ID = "res-seasons";
 export const RAMADAN_GROUP_ID = "res-ramadan";
 
@@ -123,6 +123,28 @@ export function qasidahSiteList(): MenuNode {
       page("qas-muwadda-sg", "Muwadda’ Muwadda’ Ya Ramadan (Singapore version)", "muwadda-sg"),
       page("qas-qasidah-ya-tawwab-tub-alayna", "Ya Tawwab Tub ‘Alayna", "qasidah-ya-tawwab-tub-alayna"),
       page("qas-qasidah-yallah-lana-bil-qabul", "Yallah Lana Bil Qabul", "qasidah-yallah-lana-bil-qabul"),
+    ],
+  };
+}
+
+/** US-062-AC4 (Alfian, 31 December 2026): the intentions on the website's Ramadan Gems page. */
+export function ramadanIntentionsList(): MenuNode {
+  return {
+    id: RAMADAN_INTENTIONS_ID,
+    label: "Intentions for Ramaḍān",
+    type: "menu",
+    site: {
+      url: `${SITE}/ramadan-gems`,
+      format: "headings",
+      idPrefix: "int",
+      sections: [{ category: "Intentions", id: RAMADAN_INTENTIONS_ID }],
+      exclude: [],
+    },
+    children: [
+      page("int-ramadan-intentions-habib-abu-bakar", "The Intentions for Ramadan by Habib Abu Bakar Al-Adni", "ramadan-intentions-habib-abu-bakar"),
+      page("int-ramadan-intentions-habib-umar", "The Intentions for Ramadan by Habib Umar Bin Hafiz", "ramadan-intentions-habib-umar"),
+      page("int-ramadan-intentions-habib-ali", "The Intentions for Ramadan by Habib Ali Al-Jifri", "ramadan-intentions-habib-ali"),
+      page("int-intentions-after-ramadan", "The Intentions for After Ramadan by Habib Umar Bin Hafiz", "intentions-after-ramadan"),
     ],
   };
 }
@@ -232,9 +254,6 @@ function resourcesList(): MenuNode {
           resource("Tahlīl", "tahlil"),
         ]),
       ]),
-      group("res-mawlid", "Mawlid", [
-        resource("Mawlid Ad-Ḍiyā`ul-Lāmi'", "ad-diya-ul-lami"),
-      ]),
       group(SEASONS_SECTION_ID, "Islamic Seasons", [
         group("res-muharram", "Muḥarram", [
           resource("Du'ā` at the Beginning of the New Year", "doa-at-the-beginning-of-the-new-year"),
@@ -245,8 +264,9 @@ function resourcesList(): MenuNode {
         ]),
         group(RAMADAN_GROUP_ID, "Ramaḍān", [
           resource("Ramaḍān Gems", "ramadan-gems"),
+          ramadanIntentionsList(),
+          ramadanQasidahList(),
         ]),
-        ramadanQasidahList(),
         group("res-zulhijjah", "Żulḥijjah", [
           resource("Ażkār for the First Ten Days of Żulḥijjah", "azkar-for-the-first-ten-days-of-zul-hijjah"),
           resource("Takbīr of Eid", "takbir-of-eid"),
@@ -328,7 +348,7 @@ export function seedResources(): MenuNode {
   };
 }
 
-/** Session 24: the Mawlid page (Resources and RECHARGE both open it); its sections are seeded below. */
+/** Session 24: the Mawlid page (the Mawlid menu and RECHARGE both open it); its sections are seeded below. */
 const MAWLID_URL = `${SITE}/ad-diya-ul-lami`;
 
 /**
@@ -350,6 +370,20 @@ function mawlidSections(): SlideSectionRecord[] {
   ];
 }
 
+/**
+ * US-058-AC8: the madaih's parts: the slides that carry a coloured title, read from the page's 82
+ * slides on 31 December 2026. They change with the deck, as above.
+ */
+function madaihSections(): SlideSectionRecord[] {
+  return [
+    { label: "Madā'iḥ", slide: 1 },
+    { label: "Witriyyah", slide: 6 },
+    { label: "Fazzāziyyah", slide: 55 },
+    { label: "Qawāfī", slide: 64 },
+    { label: "Yā Khoyro Man Dufinat", slide: 75 },
+  ];
+}
+
 /** Defaults for every key other areas read (PRD "Config file"). A fresh copy on every call. */
 export function seedConfig(): AppConfig {
   return {
@@ -364,7 +398,7 @@ export function seedConfig(): AppConfig {
     updates: { checkOnStart: true },
     rail: { entries: railEntries() },
     qasidah: { added: [] },
-    slides: { sections: { [MAWLID_URL]: mawlidSections() } },
+    slides: { sections: { [MAWLID_URL]: mawlidSections(), [madaihPage().url]: madaihSections() } },
     remote: defaultRemote(),
   };
 }

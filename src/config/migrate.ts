@@ -17,11 +17,13 @@
  *      Resources list follows, each added only when the file does not have it.
  * - 6 (US-061, US-062): the website's qasidahs, Resources' Ramadan qasidahs and the Mawlid
  *      menu's madaih, added likewise.
+ * - 7 (US-062, US-064): Resources loses its Mawlid section, and its Ramadan group holds the
+ *      website's intentions and the Ramadan qasidahs. The madaih sections come from `normalize`.
  */
 import { isSurahNumber, type AppConfig, type VerseRef } from "./schema";
 import {
-  CONFIG_VERSION, MADAIH_ID, MAWLID_MENU_ID, QASIDAH_LIST_ID, RAMADAN_GROUP_ID, RAMADAN_LIST_ID, RESOURCES_LIST_ID, SEASONS_SECTION_ID, SUNNAH_CHECK_HOST,
-  madaihPage, mawlidMenu, qasidahSiteList, railEntries, ramadanQasidahList, resourcesSite, seedConfig, seedResources,
+  CONFIG_VERSION, MADAIH_ID, MAWLID_MENU_ID, QASIDAH_LIST_ID, RAMADAN_GROUP_ID, RAMADAN_INTENTIONS_ID, RAMADAN_LIST_ID, RESOURCES_LIST_ID, SEASONS_SECTION_ID, SUNNAH_CHECK_HOST,
+  madaihPage, mawlidMenu, qasidahSiteList, railEntries, ramadanIntentionsList, ramadanQasidahList, resourcesSite, seedConfig, seedResources,
 } from "./seed";
 import { defaultRemote } from "../settings/cards/tablets/rules";
 
@@ -51,6 +53,27 @@ function rawNode(node: unknown, id: string): Json | undefined {
   }
   return undefined;
 }
+
+/** The node that directly holds the node `id`, at or below `node`. */
+function rawParent(node: unknown, id: string): { children: unknown[] } | undefined {
+  if (!isObject(node) || !Array.isArray(node.children)) return undefined;
+  if (node.children.some((n) => isObject(n) && n.id === id)) return node as { children: unknown[] };
+  for (const child of node.children) {
+    const hit = rawParent(child, id);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+/** Take the node `id` out of the tree; undefined when it is not there. */
+function takeNode(root: unknown, id: string): unknown {
+  const parent = rawParent(root, id);
+  if (!parent) return undefined;
+  return parent.children.splice(parent.children.findIndex((n) => isObject(n) && n.id === id), 1)[0];
+}
+
+/** The section of Resources that versions up to 6 had. */
+const OLD_MAWLID_SECTION_ID = "res-mawlid";
 
 const STEPS: { from: number; up: (c: Json) => void }[] = [
   {
@@ -108,6 +131,22 @@ const STEPS: { from: number; up: (c: Json) => void }[] = [
       if (!home) return;
       const after = home.findIndex((n) => isObject(n) && n.id === RAMADAN_GROUP_ID);
       home.splice(after === -1 ? home.length : after + 1, 0, ramadanQasidahList());
+    },
+  },
+  {
+    from: 6,
+    up: (c) => {
+      const list = rawNode(c.resources, RESOURCES_LIST_ID);
+      if (!list) return;
+      takeNode(list, OLD_MAWLID_SECTION_ID);
+      if (isObject(list.site) && Array.isArray(list.site.sections)) {
+        list.site.sections = list.site.sections.filter((s: unknown) => !(isObject(s) && s.id === OLD_MAWLID_SECTION_ID));
+      }
+      const ramadan = rawNode(list, RAMADAN_GROUP_ID);
+      if (!ramadan || !Array.isArray(ramadan.children)) return;
+      const qasidahs = takeNode(list, RAMADAN_LIST_ID);
+      if (!rawNode(list, RAMADAN_INTENTIONS_ID)) ramadan.children.push(ramadanIntentionsList());
+      if (qasidahs) ramadan.children.push(qasidahs);
     },
   },
 ];

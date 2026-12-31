@@ -5,6 +5,7 @@ async function openSettings(page: Page) {
   await page.goto("/");
   await page.locator('[data-view="home"]').waitFor();
   await page.locator('[data-rail="settings"]').click();
+  await page.locator('[data-tab="links"]').click();
   await expect(page.locator('[data-view="settings"]')).toBeVisible();
   await expect(page.locator("[data-resource-list]")).toBeVisible();
 }
@@ -50,5 +51,6 @@ test("US-041-AC3: in the built app a bad link shows the message and keeps the ol
   await expect(row).toContainText("Enter a full link starting with https://");
   await page.locator('[data-rail="home"]').click();
   await page.locator('[data-rail="settings"]').click();
+  await page.locator('[data-tab="links"]').click();
   await expect(page.locator('[data-resource-list] [data-node-id="recharge"] input[data-field="url"]')).toHaveValue(before);
 });

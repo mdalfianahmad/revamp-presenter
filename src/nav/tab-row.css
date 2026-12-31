@@ -1,0 +1,6 @@
+/* Tabs wrap to a second row rather than scroll, so every tab is always in sight. */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+.tabs__tab { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--color-text-muted); font: inherit; font-size: 15px; cursor: pointer; }
+.tabs__tab:hover { background: var(--color-surface-hover); }
+.tabs__tab[aria-selected="true"] { background: var(--color-surface); border-color: var(--color-border-strong); color: var(--color-text); font-weight: 700; }
+.tabs__tab:focus-visible { outline: 3px solid var(--color-text); outline-offset: 2px; }

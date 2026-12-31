@@ -8,7 +8,7 @@
 import { test, expect } from "../harness/fixtures";
 import { serveContentImages, servePage } from "../harness/pages";
 import type { MenuNode, PageNode } from "../../src/config/schema";
-import { RESOURCES_LIST_ID, seedConfig } from "../../src/config/seed";
+import { MAWLID_MENU_ID, seedConfig } from "../../src/config/seed";
 import { findNode } from "../../src/nav/model";
 import { HOST_MIN_WINDOW } from "../../src/presenting/limits";
 import { CONTENT_IMAGE_HOST } from "../../src/pages/url";
@@ -17,8 +17,7 @@ const MAWLID_URL = "https://www.revamp.sg/ad-diya-ul-lami";
 const images = Array.from({ length: 130 }, (_, i) => `https://${CONTENT_IMAGE_HOST}/content/v1/x/Slide${i + 1}.PNG`);
 const body = JSON.stringify({ mainContent: images.map((u) => `<img src="${u}">`).join(""), collection: { title: "Mawlid" } });
 const LABELS = ["Opening Doa", "Muqaddimah", "Quranic Verses", "Fasal 1", "Fasal 2", "Fasal 3", "Fasal 4", "Mahallul Qiyam", "Closing Doa"];
-const item = () =>
-  ((findNode(seedConfig().resources, RESOURCES_LIST_ID) as MenuNode).children as MenuNode[]).flatMap((s) => s.children).find((n) => (n as PageNode).url === MAWLID_URL) as PageNode;
+const item = () => (findNode(seedConfig().resources, MAWLID_MENU_ID) as MenuNode).children.find((n) => (n as PageNode).url === MAWLID_URL) as PageNode;
 
 for (const size of [{ w: 1280, h: 800 }, { w: HOST_MIN_WINDOW.width, h: HOST_MIN_WINDOW.height }]) {
   test(`at ${size.w}x${size.h} the Mawlid shows its sections and each goes to its first slide`, async ({ page }) => {
@@ -26,8 +25,8 @@ for (const size of [{ w: 1280, h: 800 }, { w: HOST_MIN_WINDOW.width, h: HOST_MIN
     await serveContentImages(page);
     await page.setViewportSize({ width: size.w, height: size.h });
     await page.goto("/");
-    await page.locator('[data-rail-entry="resources"]').click();
-    await page.locator(`.outlet [data-view="resources"] .list-row[data-node-id="${item().id}"]`).click();
+    await page.locator('[data-rail-entry="mawlid"]').click();
+    await page.locator(`.outlet .hub-tile[data-node-id="${item().id}"]`).click();
     const counter = page.locator("[data-slide-counter]");
     await expect(counter).toHaveText("1 / 130");
     const chips = page.locator("[data-slide-sections] [data-slide-section]");

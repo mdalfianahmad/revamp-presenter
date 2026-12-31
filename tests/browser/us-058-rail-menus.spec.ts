@@ -27,6 +27,7 @@ const live = (page: Page) => page.evaluate(() => (window as unknown as { __REVAM
 test("US-058-AC4: at 1024x600 the Hadrah PDF's own bookmarks are its section buttons, and each goes to its page", async ({ page, consoleErrors }) => {
   await open(page);
   await page.locator('[data-rail="settings"]').click();
+  await page.locator('[data-tab="pdfs"]').click();
   await choose(page, '[data-pdf-slot="hadrah-basaudan"] button');
   await expect(page.locator('[data-pdf-slot="hadrah-basaudan"] [data-pdf-slot-file]')).toContainText("bookmarks.pdf", { timeout: 20_000 });
   await page.locator('[data-rail-entry="mawlid"]').click();

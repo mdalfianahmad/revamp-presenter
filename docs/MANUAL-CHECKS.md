@@ -291,3 +291,13 @@ On the event laptop, installed over the version before, with internet and the bi
 3. Mawlid. Pass if the third tile is the madaih and it opens 82 slides.
 4. Settings, Website, "Check the website now". Pass if it answers within a few seconds. Then add a test link to revamp.sg/qasaid and press it again: pass if the test page is named under Added. Remove the link and press again: pass if it is named under Removed.
 5. Turn Wi-Fi off and press it. Pass if each list is named with RESOURCES-SYNC and nothing disappears.
+
+## From session 39 (tabs, Ramadan intentions, madaih sections)
+
+On the event laptop, installed over the version before, with internet and the big screen connected.
+
+1. Resources. Pass if there is one tab per group, no Mawlid, and your own edits are still there. Open an item on the Żulḥijjah tab and press Back: pass if that tab is still open.
+2. Ramaḍān tab. Pass if the four intentions are there, each opens as text and can be sent.
+3. Mawlid, Madā'iḥ. Pass if five section buttons show and each goes to its title slide.
+4. Quran, and any PDF. Pass if nothing touches the rail and the Quran controls are in the middle.
+5. Settings. Pass if every tab opens. With no REMIND PDF chosen, open REMIND and press the Settings button: pass if Slide PDFs opens.

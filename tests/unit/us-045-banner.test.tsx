@@ -8,6 +8,7 @@ import { render } from "@testing-library/react";
 import { userMessage } from "../../src/log/errors";
 import { UPDATE_STRINGS } from "../../src/updates/strings";
 import { banner, bannerButton, feedFile, renderUpdatesShell, RUNNING, settle } from "./helpers/updates-shell";
+import { openTabId } from "./helpers/tabs";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -15,6 +16,7 @@ afterEach(() => {
 
 const openAbout = async () => {
   fireEvent.click(document.querySelector('[data-rail="settings"]')!);
+  openTabId("about");
   await waitFor(() => expect(document.querySelector('[data-card="about"]')).not.toBeNull());
   return document.querySelector<HTMLElement>('[data-card="about"]')!;
 };

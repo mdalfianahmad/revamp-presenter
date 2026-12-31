@@ -10,6 +10,7 @@ import { extractPage } from "../../src/pages/extract";
 import { jsonUrl } from "../../src/pages/url";
 import { FIXED_CLOCK } from "./helpers/render-shell";
 import { createMemoryBridge } from "../../src/platform/memory";
+import { openTabId } from "./helpers/tabs";
 
 process.env.TZ = "UTC";
 
@@ -29,6 +30,7 @@ const itemRows = (status: string) => Array.from(card().querySelectorAll(`[data-i
 
 async function openSettings() {
   fireEvent.click(document.querySelector('[data-rail="settings"]')!);
+  openTabId("website");
   await waitFor(() => expect(document.querySelector('[data-card="offline"]')).not.toBeNull());
 }
 

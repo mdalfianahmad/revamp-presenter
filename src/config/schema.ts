@@ -31,9 +31,10 @@ export interface ResourceSite {
   url: string;
   /**
    * How the page is laid out (`src/resources/parse.ts`): `library` (the default), the Resources page
-   * with its categories, or `links` (US-061), a page whose text is a list of links.
+   * with its categories, `links` (US-061), a page whose text is a list of links, or `headings`
+   * (US-062), a page of links under headings, whose categories are the headings as written.
    */
-  format?: "library" | "links";
+  format?: "library" | "links" | "headings";
   /** Start of the ids given to pages found on the site; different for each list. Default `res`. */
   idPrefix?: string;
   /** The page's categories to read, each with the id of the section menu that shows it. */

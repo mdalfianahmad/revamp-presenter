@@ -6,7 +6,7 @@ import { describe, expect, test, vi } from "vitest";
 import { act, fireEvent, waitFor } from "@testing-library/react";
 import { migrate, normalize } from "../../src/config/migrate";
 import { isMenu, type MenuNode, type PageNode, type ResourceNode } from "../../src/config/schema";
-import { CONFIG_VERSION, MADAIH_ID, MAWLID_MENU_ID, QASIDAH_LIST_ID, RAMADAN_LIST_ID, RESOURCES_LIST_ID, seedConfig, seedResources } from "../../src/config/seed";
+import { CONFIG_VERSION, MADAIH_ID, MAWLID_MENU_ID, QASIDAH_LIST_ID, RAMADAN_GROUP_ID, RAMADAN_INTENTIONS_ID, RAMADAN_LIST_ID, RESOURCES_LIST_ID, seedConfig, seedResources } from "../../src/config/seed";
 import { findNode, flattenTree } from "../../src/nav/model";
 import { pageTargets } from "../../src/offline/controller";
 import index from "../../src/qasidah/qasidah-index.json";
@@ -19,6 +19,7 @@ vi.mock("../../src/pdf/pdfjs", () => import("./helpers/fake-pdf"));
 const LIBRARY = read("tests/fixtures/revamp/resources-library.html");
 const QASAID = read("tests/fixtures/revamp/qasaid-list.html");
 const RAMADAN = read("tests/fixtures/revamp/ramadhan-qasaid-list.html");
+const GEMS = read("tests/fixtures/revamp/ramadan-gems-index.html");
 const list = (id: string, root: ResourceNode = seedResources()) => findNode(root, id) as MenuNode;
 const urlOf = (id: string) => list(id).site!.url;
 const labels = (n: MenuNode) => n.children.map((c) => c.label);
@@ -35,6 +36,7 @@ const site = (over: Partial<Record<"library" | "qasaid" | "ramadan", string>> = 
   [urlOf(RESOURCES_LIST_ID)]: page(over.library ?? LIBRARY),
   [urlOf(QASIDAH_LIST_ID)]: page(over.qasaid ?? QASAID),
   [urlOf(RAMADAN_LIST_ID)]: page(over.ramadan ?? RAMADAN),
+  [urlOf(RAMADAN_INTENTIONS_ID)]: page(GEMS),
 });
 const click = (selector: string) => {
   const el = document.querySelector(selector);
@@ -132,13 +134,13 @@ describe("US-061 Qasidahs from the website", () => {
 });
 
 describe("US-062 Ramadan qasidahs in Resources", () => {
-  test("US-062-AC1: Resources, Islamic Seasons has a group of the site's eight Ramadan qasidahs, after Ramaḍān", async () => {
-    const seasons = list("res-seasons");
-    expect(seasons.children.findIndex((c) => c.id === RAMADAN_LIST_ID)).toBe(seasons.children.findIndex((c) => c.id === "res-ramadan") + 1);
+  test("US-062-AC1: Resources, Islamic Seasons has a Ramaḍān group whose last part is the site's eight Ramadan qasidahs", async () => {
+    expect(list(RAMADAN_GROUP_ID).children.map((c) => c.id)).toEqual(["res-ramadan-gems", RAMADAN_INTENTIONS_ID, RAMADAN_LIST_ID]);
     expect(list(RAMADAN_LIST_ID).children).toHaveLength(8);
     expect(merged(list(RAMADAN_LIST_ID), RAMADAN).children).toEqual(list(RAMADAN_LIST_ID).children);
     await renderPagesShell({ pages: site() });
     click('[data-rail-entry="resources"]');
+    click(`[data-tab="${RAMADAN_GROUP_ID}"]`);
     const group = document.querySelector(`[data-list-group="${RAMADAN_LIST_ID}"]`)!;
     expect(Array.from(group.querySelectorAll(".list-row"), (r) => r.getAttribute("data-label"))).toEqual(labels(list(RAMADAN_LIST_ID)));
   });
@@ -152,6 +154,7 @@ describe("US-062 Ramadan qasidahs in Resources", () => {
   test("US-062-AC3: opening Resources reads the Ramadan page too; a new one appears in its group", async () => {
     await renderPagesShell({ pages: site({ ramadan: addLink(RAMADAN, "qasidah-new", "New One") }) });
     click('[data-rail-entry="resources"]');
+    click(`[data-tab="${RAMADAN_GROUP_ID}"]`);
     await waitFor(() => expect(document.querySelector(`[data-list-group="${RAMADAN_LIST_ID}"] [data-label="New One"]`)).not.toBeNull());
     expect(document.querySelector("[data-resources-stale]")).toBeNull();
   });
@@ -164,7 +167,8 @@ describe("US-061 and US-062 on installed laptops", () => {
     const root = c.resources as MenuNode;
     root.children = root.children.filter((n) => n.id !== QASIDAH_LIST_ID);
     const seasons = list("res-seasons", root);
-    seasons.children = seasons.children.filter((n) => n.id !== RAMADAN_LIST_ID);
+    const ramadan = list(RAMADAN_GROUP_ID, seasons);
+    ramadan.children = ramadan.children.filter((n) => !isMenu(n));
     list("res-tahlil", root).label = "My name";
     const mawlid = list(MAWLID_MENU_ID, root);
     mawlid.children = mawlid.children.filter((n) => n.id !== MADAIH_ID);
@@ -209,27 +213,27 @@ describe("US-061 and US-062 on installed laptops", () => {
     Object.assign(list(QASIDAH_LIST_ID, root), merged(list(QASIDAH_LIST_ID, root), html));
     const ids = flattenTree(root).map((x) => x.node.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(flattenTree(root).filter((x) => isMenu(x.node) && x.node.site)).toHaveLength(3);
+    expect(flattenTree(root).filter((x) => isMenu(x.node) && x.node.site)).toHaveLength(4);
   });
 });
 
 describe("US-063 Update from the website", () => {
   const openTab = async () => {
     click('[data-rail="settings"]');
-    click('[data-settings-tab="website"]');
+    click('[data-tab="website"]');
     await waitFor(() => expect(document.querySelector("[data-website-update]")).not.toBeNull());
   };
   const report = () => document.querySelector("[data-website-result]")?.textContent ?? "";
 
-  test("US-063-AC1: Settings opens on its cards; the website tab shows only the update card", async () => {
+  test("US-063-AC1: Settings opens on its cards; the website tab shows the update card and Prepare for offline", async () => {
     await renderPagesShell({ pages: site() });
     click('[data-rail="settings"]');
-    expect(document.querySelector('[data-settings-tab="general"]')!.getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector('[data-tab="display"]')!.getAttribute("aria-selected")).toBe("true");
     expect(document.querySelector('[data-settings-card="display"]')).not.toBeNull();
     expect(document.querySelector("[data-website-update]")).toBeNull();
-    click('[data-settings-tab="website"]');
-    expect(document.querySelector('[data-settings-tab="website"]')!.getAttribute("aria-selected")).toBe("true");
-    expect(Array.from(document.querySelectorAll("[data-settings-card]"), (c) => c.getAttribute("data-settings-card"))).toEqual(["website"]);
+    click('[data-tab="website"]');
+    expect(document.querySelector('[data-tab="website"]')!.getAttribute("aria-selected")).toBe("true");
+    expect(Array.from(document.querySelectorAll("[data-settings-card]"), (c) => c.getAttribute("data-settings-card"))).toEqual(["website", "offline"]);
   });
 
   test("US-063-AC2: the button reads every followed page, saves what changed and lists it by name", async () => {
@@ -277,6 +281,6 @@ describe("US-063 Update from the website", () => {
     expect(button.disabled).toBe(true);
     act(() => void fireEvent.click(button));
     await waitFor(() => expect(button.disabled).toBe(false));
-    expect(mem.fetchCalls()).toHaveLength(3);
+    expect(mem.fetchCalls()).toHaveLength(4);
   });
 });

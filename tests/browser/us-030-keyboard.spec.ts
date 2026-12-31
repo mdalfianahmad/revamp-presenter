@@ -18,6 +18,7 @@ async function openSettingsLive(page: Page) {
   await page.goto("/");
   await page.locator("[data-control-bar]").waitFor();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.locator('[data-tab="links"]').click();
   const list = page.locator(".res-list");
   await list.waitFor();
   // Give the list the scroll focus without focusing a field: click its scrollbar gutter area.

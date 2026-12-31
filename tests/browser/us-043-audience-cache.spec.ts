@@ -92,6 +92,7 @@ test("US-043-AC5: audience window: with the network blocked and a prepared cache
   const item = await seedHost(page, images);
   await page.goto("/");
   await page.locator('[data-rail="settings"]').click();
+  await page.locator('[data-tab="website"]').click();
   await page.locator("[data-offline-prepare]").click();
   await expect(page.locator("[data-offline-summary]")).toBeVisible();
   await expect(page.locator("[data-offline-last]")).toContainText("9 images");
