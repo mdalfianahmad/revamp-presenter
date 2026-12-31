@@ -9,6 +9,7 @@ import { isMenu, type MenuNode, type ResourceNode } from "../../src/config/schem
 import { MAWLID_MENU_ID, QASIDAH_LIST_ID, RESOURCES_LIST_ID } from "../../src/config/seed";
 import { PRESENTING_STRINGS } from "../../src/presenting/strings";
 import { DOA_JSON, jsonPage, pageNode, renderPagesShell, TEXT_ONLY_JSON } from "./helpers/pages-shell";
+import { findOnTabs } from "./helpers/tabs";
 
 const SLIDES_URL = "https://www.example.test/slides";
 const TEXT_URL = "https://www.example.test/text";
@@ -75,7 +76,9 @@ describe("US-028-AC1 Send to screen on every content view, and nowhere else", ()
           fireEvent.click(document.querySelector(`[data-rail-entry="${RAIL_MENUS[node.id]}"]`)!);
           continue;
         }
-        const el = document.querySelector(`.outlet [data-node-id="${node.id}"]`) as HTMLButtonElement | null;
+        // US-064: the sections of Resources are its tabs, not places of their own.
+        if (path[0].id === RESOURCES_LIST_ID && isMenu(node)) continue;
+        const el = findOnTabs(`.outlet button[data-node-id="${node.id}"]`);
         expect(el, path.map((n) => n.id).join(" > ")).not.toBeNull();
         fireEvent.click(el!);
       }

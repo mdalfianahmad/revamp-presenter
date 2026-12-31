@@ -15,6 +15,7 @@ async function settings(page: Page) {
   await page.goto("/");
   await page.locator('[data-view="home"]').waitFor();
   await page.locator('[data-rail="settings"]').click();
+  await page.locator('[data-tab="tablets"]').click();
   await page.locator(CARD).scrollIntoViewIfNeeded();
 }
 

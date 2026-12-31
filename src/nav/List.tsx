@@ -3,6 +3,8 @@ import { isKnownNode, isMenu, type MenuNode, type ResourceNode } from "../config
 import { viewAttrs } from "./attrs";
 import { findNode, programmeFor } from "./model";
 import { NAV_STRINGS } from "./strings";
+import { TabRow } from "./TabRow";
+import { openTab, tabsOf } from "./tabs";
 import { itemTag } from "./tags";
 import { useFoundKind } from "../pages/found";
 import { useNav } from "./NavProvider";
@@ -73,13 +75,29 @@ function Items({ nodes, depth }: { nodes: ResourceNode[]; depth: number }) {
   );
 }
 
+/** The list's groups as tabs, and the open one's items; groups inside it are headings. */
+function TabbedItems({ list }: { list: MenuNode }) {
+  const nav = useNav();
+  const tabs = tabsOf(list);
+  const open = openTab(tabs, nav.current);
+  if (!open) return null;
+  return (
+    <>
+      <TabRow label={list.label} tabs={tabs} selected={open.id} onSelect={nav.selectTab} />
+      <div key={open.id} className="list__panel" role="tabpanel" aria-label={open.label} data-tab-panel={open.id}>
+        <Items nodes={open.nodes} depth={0} />
+      </div>
+    </>
+  );
+}
+
 /**
  * A numbered list of a menu's items: an itinerary (READ, NOR, US-009), or session 19's Resources
  * list, whose sections and subgroups are menus shown as headings. `node` is the menu (default: the
  * node of the current navigation entry); `hint` the line beside the title; `note` a
- * line under it (US-060: the website could not be read).
+ * line under it (US-060: the website could not be read); `tabbed` one tab per group (US-064).
  */
-export function List({ node: given, hint = NAV_STRINGS.itineraryHint, note = null }: { node?: MenuNode; hint?: string; note?: string | null } = {}) {
+export function List({ node: given, hint = NAV_STRINGS.itineraryHint, note = null, tabbed = false }: { node?: MenuNode; hint?: string; note?: string | null; tabbed?: boolean } = {}) {
   const { config } = useConfigState();
   const nav = useNav();
   const node = given ?? (nav.current.nodeId ? findNode(config.resources, nav.current.nodeId) : undefined);
@@ -95,7 +113,7 @@ export function List({ node: given, hint = NAV_STRINGS.itineraryHint, note = nul
           {note}
         </p>
       )}
-      <Items nodes={node.children} depth={0} />
+      {tabbed ? <TabbedItems list={node} /> : <Items nodes={node.children} depth={0} />}
     </section>
   );
 }

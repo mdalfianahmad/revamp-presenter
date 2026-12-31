@@ -146,3 +146,40 @@ test("US-049-AC3: at 1920x1080 content areas grow and text lines stay at or unde
   await page.setViewportSize({ width: 1280, height: 800 });
   expect((await page.locator(".outlet").boundingBox())!.width).toBe(1280 - 92);
 });
+
+// Alfian, 31 December 2026: the Quran controls sat against the rail. The PDF view had the same fault.
+for (const [width, height, space] of [[1024, 600, 20], [1280, 800, 40], [1920, 1080, 40]] as const) {
+  test(`US-049-AC5: at ${width}x${height} the Quran view keeps ${space} px and the PDF view 40 px from the rail and the edge, and the Quran controls are centred`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const inside = (root: string) =>
+      page.locator(root).evaluate((el) => {
+        const outer = el.getBoundingClientRect();
+        const kids = Array.from(el.querySelectorAll("button, input, h1, p, li")).map((k) => k.getBoundingClientRect()).filter((r) => r.width > 0);
+        return { left: Math.min(...kids.map((r) => r.left)) - outer.left, right: outer.right - Math.max(...kids.map((r) => r.right)) };
+      });
+    await page.locator('[data-rail="quran"]').click();
+    await page.locator("[data-verse-list] li").first().waitFor();
+    const quran = await inside(".quran-view");
+    expect(quran.left).toBeGreaterThanOrEqual(space);
+    expect(quran.right).toBeGreaterThanOrEqual(space);
+    for (const row of [".quran-view__inputs", ".quran-view__title"]) {
+      const off = await page.locator(row).evaluate((el) => {
+        const view = el.closest(".quran-view")!.getBoundingClientRect();
+        // One line of the row: its first and last items at the same height.
+        const kids = Array.from(el.children).map((k) => k.getBoundingClientRect());
+        const line = kids.filter((r) => r.top < kids[0].bottom);
+        return Math.abs(Math.min(...line.map((r) => r.left)) + Math.max(...line.map((r) => r.right)) - (view.left + view.right)) / 2;
+      });
+      expect(off, row).toBeLessThanOrEqual(2);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.locator('[data-rail="home"]').click();
+    await page.getByRole("button", { name: "REVAMP", exact: true }).click();
+    await page.getByRole("button", { name: "REMIND", exact: true }).click();
+    await page.locator(".pdf-view__settings").waitFor();
+    const pdf = await inside(".pdf-view");
+    expect(pdf.left).toBeGreaterThanOrEqual(40);
+    expect(pdf.right).toBeGreaterThanOrEqual(40);
+  });
+}

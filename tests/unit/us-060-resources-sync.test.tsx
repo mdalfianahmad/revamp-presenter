@@ -4,15 +4,18 @@
 import { describe, expect, test } from "vitest";
 import { act, fireEvent, waitFor } from "@testing-library/react";
 import { isMenu, type AppConfig, type MenuNode, type PageNode, type ResourceNode } from "../../src/config/schema";
-import { RAMADAN_LIST_ID, RESOURCES_LIST_ID, seedConfig } from "../../src/config/seed";
+import { RAMADAN_INTENTIONS_ID, RAMADAN_LIST_ID, RESOURCES_LIST_ID, seedConfig } from "../../src/config/seed";
 import { findNode, flattenTree } from "../../src/nav/model";
 import { mergeLibrary } from "../../src/resources/merge";
 import { parseLibrary } from "../../src/resources/parse";
 import { read, renderPagesShell } from "./helpers/pages-shell";
+import { onEachTab, openTabId } from "./helpers/tabs";
 
 const HTML = read("tests/fixtures/revamp/resources-library.html");
 // US-062: Resources also holds the Ramadan group, read from its own page when the view opens.
 const RAMADAN = read("tests/fixtures/revamp/ramadhan-qasaid-list.html");
+const GEMS = read("tests/fixtures/revamp/ramadan-gems-index.html");
+const siteUrl = (id: string) => (findNode(seedConfig().resources, id) as MenuNode).site!.url;
 const listOf = (c: AppConfig) => findNode(c.resources, RESOURCES_LIST_ID) as MenuNode;
 const seedList = () => listOf(seedConfig());
 const URL_OF = seedList().site!.url;
@@ -99,8 +102,9 @@ describe("US-060 the Resources list follows the website", () => {
   });
 
   test("US-060-AC6: opening Resources shows the saved list, reads the site and shows and saves what is new", async () => {
-    const { mem } = await renderPagesShell({ pages: { [(findNode(seedConfig().resources, RAMADAN_LIST_ID) as MenuNode).site!.url]: page(RAMADAN), [URL_OF]: page(after("tahlil", card("ratib", "Rātib"))) } });
+    const { mem } = await renderPagesShell({ pages: { [siteUrl(RAMADAN_LIST_ID)]: page(RAMADAN), [siteUrl(RAMADAN_INTENTIONS_ID)]: page(GEMS), [URL_OF]: page(after("tahlil", card("ratib", "Rātib"))) } });
     act(() => void fireEvent.click(document.querySelector('[data-rail-entry="resources"]')!));
+    openTabId("res-guides");
     expect(document.querySelector('[data-node-id="res-tahlil"]')).not.toBeNull();
     await waitFor(() => expect(document.querySelector('[data-node-id="res-ratib"]')).not.toBeNull());
     await waitFor(() => expect(mem.files()["config.json"]).toContain("res-ratib"));
@@ -111,12 +115,13 @@ describe("US-060 the Resources list follows the website", () => {
     await renderPagesShell();
     act(() => void fireEvent.click(document.querySelector('[data-rail-entry="resources"]')!));
     await waitFor(() => expect(document.querySelector("[data-resources-stale]")?.textContent).toContain("RESOURCES-SYNC"));
-    expect(document.querySelectorAll(".list-row")).toHaveLength(pages(seedList()).length);
+    expect(onEachTab(() => Array.from(document.querySelectorAll(".list-row")))).toHaveLength(pages(seedList()).length);
   });
 
   test("US-060-AC7: Prepare for offline reads the site first, so a new page is saved too", async () => {
     const { mem } = await renderPagesShell({ pages: { [URL_OF]: page(after("tahlil", card("ratib", "Rātib"))) } });
     act(() => void fireEvent.click(document.querySelector('[data-rail="settings"]')!));
+    openTabId("website");
     await waitFor(() => expect(document.querySelector("[data-offline-prepare]")).not.toBeNull());
     act(() => void fireEvent.click(document.querySelector("[data-offline-prepare]")!));
     await waitFor(() => expect(mem.fetchCalls().some((u) => u.includes("/ratib"))).toBe(true));

@@ -29,7 +29,10 @@ export type NavAction =
   | { type: "open"; node: ResourceNode; config: AppConfig }
   | { type: "home" }
   | { type: "back" }
-  | { type: "rail"; target: RailView; config: AppConfig }
+  /** `tab` (US-063-AC5): the tab the view opens on. */
+  | { type: "rail"; target: RailView; config: AppConfig; tab?: string }
+  /** US-064: choose a tab of the current view. Kept in its entry, so Back returns to it. */
+  | { type: "tab"; tab: string }
   /** Session 17: open an entry that is not a config node (a qasidah's slides) on top of the path. */
   | { type: "push"; entry: NavEntry };
 
@@ -60,13 +63,13 @@ export function entryForNode(node: ResourceNode, config: AppConfig): NavEntry | 
   }
 }
 
-function railEntry(target: RailView, config: AppConfig): NavEntry {
+function railEntry(target: RailView, config: AppConfig, tab?: string): NavEntry {
   if (target === "quran") {
     const last = config.quran.lastSurah;
     const surah = isSurahNumber(last) ? last : SURAH_MIN;
     return { view: "quran", params: { mode: "surah", surah } };
   }
-  return { view: target };
+  return tab === undefined ? { view: target } : { view: target, params: { tab } };
 }
 
 export function navReducer(state: NavState, action: NavAction): NavState {
@@ -80,7 +83,11 @@ export function navReducer(state: NavState, action: NavAction): NavState {
     case "back":
       return state.stack.length > 1 ? { stack: state.stack.slice(0, -1) } : state;
     case "rail":
-      return { stack: [HOME_ENTRY, railEntry(action.target, action.config)] };
+      return { stack: [HOME_ENTRY, railEntry(action.target, action.config, action.tab)] };
+    case "tab": {
+      const entry = currentEntry(state);
+      return { stack: [...state.stack.slice(0, -1), { ...entry, params: { ...entry.params, tab: action.tab } }] };
+    }
     case "push":
       return { stack: [...state.stack, action.entry] };
   }

@@ -1,5 +1,5 @@
 /**
- * Settings card "Update from revamp.sg" (US-063), alone on the Website tab: reads every list that
+ * Settings card "Update from revamp.sg" (US-063): reads every list that
  * follows a website page and says, by name, what was added, renamed or removed.
  */
 import { useState } from "react";

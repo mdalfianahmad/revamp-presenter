@@ -9,6 +9,7 @@ async function openCard(page: Page) {
   await page.goto("/");
   await page.locator('[data-view="home"]').waitFor();
   await page.locator('[data-rail="settings"]').click();
+  await page.locator('[data-tab="tablets"]').click();
   await expect(page.locator('[data-card="tablets"]')).toBeAttached();
 }
 
@@ -28,9 +29,6 @@ test("US-053-AC7: at a 1024x600 host window the Tablet displays card and every c
   await page.setViewportSize({ width: 1024, height: 600 });
   await openCard(page);
   const card = '[data-card="tablets"]';
-  // Below the first screenful: it is reached by scrolling the Settings area.
-  const top = await page.locator(card).evaluate((n) => n.getBoundingClientRect().top);
-  expect(top).toBeGreaterThan(600);
   for (const f of ["remote-enabled", "remote-port", "remote-name"]) expect(await reachable(page, `${card} [data-field="${f}"]`), f).toBe(true);
   await page.locator(`${card} [data-field="remote-enabled"]`).check();
   await expect(page.locator(`${card} [data-address]`).first()).toBeVisible();

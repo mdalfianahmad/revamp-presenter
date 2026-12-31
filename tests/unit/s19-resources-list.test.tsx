@@ -14,6 +14,7 @@ import { sanitizePageHtml } from "../../src/pages/sanitize";
 import { DOA_JSON, jsonPage, read, renderPagesShell } from "./helpers/pages-shell";
 import { renderOfflineShell } from "./helpers/offline-shell";
 import { CHALLENGE, SEED_SUNNAH } from "./helpers/sunnah-shell";
+import { findOnTabs, onEachTab, openTabId } from "./helpers/tabs";
 
 process.env.TZ = "UTC";
 
@@ -29,9 +30,10 @@ function seededList(): MenuNode {
   return node;
 }
 const sections = () => seededList().children as MenuNode[];
-// Session 22 (ruling F): a section may hold its own items (Mawlid) before its subgroups.
 const groups = () => sections().flatMap((s) => s.children.filter(isMenu));
-const items = () => sections().flatMap((s) => [...s.children.filter((n) => !isMenu(n)), ...s.children.filter(isMenu).flatMap((g) => g.children)]) as PageNode[];
+/** A group's pages in the order shown: its own, then those of the groups inside it (US-062). */
+const pagesIn = (g: MenuNode): PageNode[] => [...g.children.filter((n) => !isMenu(n)), ...g.children.filter(isMenu).flatMap(pagesIn)] as PageNode[];
+const items = () => groups().flatMap(pagesIn);
 /** The seeded Resources item whose link ends with `/slug`. */
 const bySlug = (slug: string) => items().find((n) => n.url.endsWith(`/${slug}`))!;
 
@@ -39,7 +41,9 @@ const entry = () => document.querySelector('[data-rail-entry="resources"]') as H
 const openResources = () => act(() => fireEvent.click(entry()));
 const view = () => document.querySelector<HTMLElement>('.outlet [data-view="resources"]');
 const rows = () => Array.from(view()?.querySelectorAll<HTMLElement>(".list-row") ?? []);
-const row = (node: ResourceNode) => view()!.querySelector<HTMLElement>(`.list-row[data-node-id="${node.id}"]`)!;
+/** Its row, on whichever tab it is (US-064). */
+const row = (node: ResourceNode) => findOnTabs(`.outlet [data-view="resources"] .list-row[data-node-id="${node.id}"]`)!;
+const allLabels = () => onEachTab(() => rows().map((r) => r.getAttribute("data-label")));
 const crumbs = () => Array.from(document.querySelectorAll("[data-crumb]")).map((c) => c.textContent);
 const state = () => document.querySelector("[data-page-state]")?.getAttribute("data-page-state");
 const textBody = () => document.querySelector<HTMLElement>("[data-text-body]");
@@ -60,27 +64,16 @@ afterEach(() => {
 });
 
 describe(`${TITLE}: Resources as a native list`, () => {
-  test(`${TITLE}: the Resources rail entry opens the list: three section headings (session 22), subgroup headings beneath them (nine, ten since US-062) and the items in site order`, async () => {
+  test(`${TITLE}: the Resources rail entry opens the list: a tab per subgroup (US-064; headings before) and the items in site order`, async () => {
     await renderPagesShell();
     openResources();
     await waitFor(() => expect(view()).not.toBeNull());
     expect(crumbs()).toEqual(["Home", "Resources"]);
-    const sectionEls = Array.from(view()!.querySelectorAll<HTMLElement>('[data-list-group][data-group-depth="1"]'));
-    expect(sectionEls.map((s) => s.querySelector(":scope > [data-group-title]")!.textContent)).toEqual(sections().map((s) => s.label));
-    expect(sectionEls.map((s) => s.querySelector(":scope > [data-group-title]")!.tagName)).toEqual(["H2", "H2", "H2"]);
-    const groupEls = Array.from(view()!.querySelectorAll<HTMLElement>('[data-list-group][data-group-depth="2"]'));
-    expect(groupEls.map((g) => g.querySelector(":scope > [data-group-title]")!.textContent)).toEqual(groups().map((g) => g.label));
-    expect(groupEls.every((g) => g.querySelector(":scope > [data-group-title]")!.tagName === "H3")).toBe(true);
-    // Each subgroup sits inside its own section.
-    for (const [i, section] of sections().entries()) {
-      const inside = Array.from(sectionEls[i].querySelectorAll('[data-group-depth="2"] > [data-group-title]')).map((h) => h.textContent);
-      expect(inside).toEqual(section.children.filter(isMenu).map((g) => g.label));
-    }
-    expect(rows().map((r) => r.getAttribute("data-label"))).toEqual(items().map((n) => n.label));
+    expect(Array.from(view()!.querySelectorAll('[role="tab"]')).map((t) => t.textContent)).toEqual(groups().map((g) => g.label));
     // Rows are numbered within their subgroup, with a tag, like the itinerary rows.
-    const first = groupEls[0].querySelectorAll("[data-row-number]");
-    expect(Array.from(first).map((n) => n.textContent)).toEqual(groups()[0].children.map((_, i) => String(i + 1)));
-    expect(rows().every((r) => r.querySelector("[data-row-tag]")?.textContent === "Page")).toBe(true);
+    expect(Array.from(view()!.querySelectorAll("[data-row-number]")).map((n) => n.textContent)).toEqual(groups()[0].children.map((_, i) => String(i + 1)));
+    expect(allLabels()).toEqual(items().map((n) => n.label));
+    expect(onEachTab(() => rows().map((r) => r.querySelector("[data-row-tag]")?.textContent)).every((t) => t === "Page")).toBe(true);
     // A list has no Send (US-028-AC1: lists have none).
     expect(document.querySelectorAll(".outlet [data-send-to-screen]")).toHaveLength(0);
   });
@@ -103,7 +96,7 @@ describe(`${TITLE}: Resources as a native list`, () => {
     const { mem } = await renderPagesShell({ pages: jsonPage(item.url, DOA_JSON) });
     openResources();
     await waitFor(() => expect(view()).not.toBeNull());
-    act(() => fireEvent.click(row(item)));
+    fireEvent.click(row(item));
     await waitFor(() => expect(state()).toBe("slides"));
     expect(crumbs()).toEqual(["Home", "Resources", item.label]);
     await sendMounted();
@@ -121,7 +114,7 @@ describe(`${TITLE}: Resources as a native list`, () => {
     const { mem } = await renderPagesShell({ pages: jsonPage(item.url, SAYYIDUL_JSON) });
     openResources();
     await waitFor(() => expect(view()).not.toBeNull());
-    act(() => fireEvent.click(row(item)));
+    fireEvent.click(row(item));
     await waitFor(() => expect(state()).toBe("text"));
     expect(textBody()!.querySelector("h2")!.textContent).toBe(storedArabic());
     await sendMounted();
@@ -140,7 +133,7 @@ describe(`${TITLE}: Resources as a native list`, () => {
     });
     openResources();
     await waitFor(() => expect(view()).not.toBeNull());
-    act(() => fireEvent.click(row(item)));
+    fireEvent.click(row(item));
     await waitFor(() => expect(document.querySelector("[data-saved-copy]")?.textContent).toContain("Saved copy from"));
     expect(state()).toBe("text");
     await sendMounted();
@@ -171,6 +164,7 @@ describe(`${TITLE}: Resources as a native list`, () => {
     await waitFor(() => expect(document.querySelector('[data-view="resources"] [data-resources-missing]')).not.toBeNull());
     expect(rows()).toHaveLength(0);
     act(() => fireEvent.click(document.querySelector('[data-rail="settings"]')!));
+    openTabId("links");
     await waitFor(() => expect(screen.getByRole("button", { name: "Restore default list" })).toBeTruthy());
     act(() => fireEvent.click(screen.getByRole("button", { name: "Restore default list" })));
     await act(async () => {
@@ -178,7 +172,8 @@ describe(`${TITLE}: Resources as a native list`, () => {
     });
     expect(document.querySelector(`[data-resource-list] [data-node-id="${RESOURCES_LIST_ID}"]`)).not.toBeNull();
     openResources();
-    await waitFor(() => expect(rows()).toHaveLength(items().length));
+    await waitFor(() => expect(view()?.querySelector(".list-row")).not.toBeNull());
+    expect(allLabels()).toHaveLength(items().length);
     expect(document.querySelector("[data-resources-missing]")).toBeNull();
   });
 });

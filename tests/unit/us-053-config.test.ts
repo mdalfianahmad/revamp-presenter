@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { createMemoryBridge } from "../../src/platform/memory";
 import { loadConfigStore } from "../../src/config/store";
 import { migrate } from "../../src/config/migrate";
-import { CONFIG_VERSION, MAWLID_MENU_ID, QASIDAH_LIST_ID, seedConfig } from "../../src/config/seed";
+import { CONFIG_VERSION, MAWLID_MENU_ID, QASIDAH_LIST_ID, madaihPage, seedConfig } from "../../src/config/seed";
 import { createLogger } from "../../src/log/report";
 
 const FIXTURE = readFileSync("tests/fixtures/config/v3-before-remote.json", "utf8");
@@ -15,10 +15,11 @@ const FIXED = { now: () => new Date("2026-12-13T10:00:00.000Z") };
 /** PRD "Shared contracts", Tablet displays: the defaults, written out here, not read from the code. */
 const DEFAULTS = { enabled: false, port: 8317, name: "revamp" };
 
-/** The config without what versions 5 and 6 add (US-058 to US-062; checked in their own tests). */
+/** The config without what versions 5 to 7 add (US-058 to US-064; checked in their own tests). */
 function withoutLater(config: Record<string, unknown>) {
-  const c = structuredClone(config) as { pdf?: { added?: unknown }; rail?: { entries: { view: string }[] }; resources: { children: { id: string; site?: unknown }[] } } & Record<string, unknown>;
+  const c = structuredClone(config) as { pdf?: { added?: unknown }; slides?: { sections: Record<string, unknown> }; rail?: { entries: { view: string }[] }; resources: { children: { id: string; site?: unknown }[] } } & Record<string, unknown>;
   delete c.pdf?.added;
+  delete c.slides?.sections[madaihPage().url];
   if (c.rail) c.rail.entries = c.rail.entries.filter((e) => e.view !== "mawlid" && e.view !== "pdfs");
   c.resources.children = c.resources.children.filter((n) => n.id !== MAWLID_MENU_ID && n.id !== QASIDAH_LIST_ID);
   for (const n of c.resources.children) delete n.site;

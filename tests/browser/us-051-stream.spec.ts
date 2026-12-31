@@ -121,6 +121,7 @@ test("US-051-AC4: for a fixture PDF of 3 pages no event carries image bytes, and
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await page.locator('[data-rail="settings"]').click();
+  await page.locator('[data-tab="pdfs"]').click();
   const chooser = page.waitForEvent("filechooser");
   await page.locator('[data-pdf-slot="remind"] button').click();
   await (await chooser).setFiles("tests/fixtures/remote/three-pages.pdf");

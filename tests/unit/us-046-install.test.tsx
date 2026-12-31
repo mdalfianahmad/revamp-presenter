@@ -7,11 +7,13 @@ import { userMessage } from "../../src/log/errors";
 import { UPDATE_STRINGS } from "../../src/updates/strings";
 import { liveState, view } from "./helpers/presenting";
 import { banner, bannerButton, feedFile, renderUpdatesShell, settle } from "./helpers/updates-shell";
+import { openTabId } from "./helpers/tabs";
 
 const NEWER = { text: feedFile("1.4.1") };
 const installButton = () => bannerButton(UPDATE_STRINGS.install) as HTMLButtonElement | null;
 const about = async () => {
   fireEvent.click(document.querySelector('[data-rail="settings"]')!);
+  openTabId("about");
   await waitFor(() => expect(document.querySelector("[data-app-version]")).not.toBeNull());
   return document.querySelector("[data-app-version]")!.textContent;
 };

@@ -5,6 +5,9 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
+  padding: 22px 40px;
+  overflow: auto;
+  box-sizing: border-box;
 }
 .pdf-view__title {
   margin: 0;
@@ -37,6 +40,7 @@
 }
 /* Session 34: in the side panel. */
 .outlet--live-main .pdf-view {
+  padding: 0;
   gap: 10px;
 }
 .outlet--live-main .pdf-view__title {

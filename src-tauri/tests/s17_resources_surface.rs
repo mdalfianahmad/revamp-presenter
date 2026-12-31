@@ -165,19 +165,18 @@ fn setup() -> (App<Wry>, Ctx) {
     (app, Ctx { root })
 }
 
-/// Session 19: the Resources rail entry opens the native list (sections, subgroups, 40 pages since US-062) in the
+/// Session 19: the Resources rail entry opens the native list (one tab per group since US-064) in the
 /// host page itself; no embedded surface is added to the host window, and leaving adds none either.
 fn s19_resources_the_rail_entry_opens_the_native_list_and_no_embedded_surface(app: &mut App<Wry>) {
     assert_eq!(host_webview_count(app), 1, "only the host page before the Resources view opens");
     eval_host(app, r#"(document.querySelector('[data-rail-entry="resources"]').click(), "clicked")"#);
     let counts = wait_host(
         app,
-        r#"(() => { const v = document.querySelector('.outlet [data-view="resources"]'); if (!v) return ""; return [v.querySelectorAll("h2[data-group-title]").length, v.querySelectorAll("h3[data-group-title]").length, v.querySelectorAll(".list-row").length].join(","); })()"#,
+        r#"(() => { const v = document.querySelector('.outlet [data-view="resources"]'); if (!v) return ""; return [v.querySelectorAll('[role="tab"]').length, v.querySelectorAll(".list-row").length].join(","); })()"#,
         "the Resources list",
     );
-    // Session 22 (ruling F): Mawlid section added, the two memorisation guides removed.
-    // US-062: the group of 8 Ramadan qasidahs added.
-    assert_eq!(counts, "3,10,40", "three sections, ten subgroups, 40 items");
+    // US-064: nine groups as tabs, the first (16 du'as) open.
+    assert_eq!(counts, "9,16", "nine tabs, 16 items on the first");
     pump(app, Duration::from_millis(500));
     assert_eq!(host_webview_count(app), 1, "no child webview is added for Resources");
     assert!(app.get_webview(SUNNAH_LABEL).is_none(), "no embedded surface exists");

@@ -11,6 +11,7 @@ import { PACKAGED_PDFS } from "../../src/pdf/packaged";
 import { fakePdf } from "./helpers/fake-pdf";
 import { renderPdfShell } from "./helpers/pdf-shell";
 import { renderShell } from "./helpers/render-shell";
+import { openTabId } from "./helpers/tabs";
 
 vi.mock("../../src/pdf/pdfjs", () => import("./helpers/fake-pdf"));
 
@@ -52,6 +53,7 @@ describe("US-058 Mawlid menu", () => {
     act(() => void fireEvent.click(document.querySelector("[data-send-to-screen] button")!));
     await waitFor(() => expect(mem.snapshot()).toMatchObject({ live: { kind: "pdf", payload: { slot: "hadrah-basaudan", pageCount: 8 } } }));
     act(() => void fireEvent.click(document.querySelector('[data-rail="settings"]')!));
+    openTabId("pdfs");
     const row = document.querySelector('[data-pdf-slot="hadrah-basaudan"]')!;
     expect(row.querySelector("[data-pdf-slot-label]")!.textContent).toBe("Hadrah Basaudan");
     expect(row.querySelector("[data-pdf-slot-file]")!.textContent).toBe("Comes with the app");

@@ -15,6 +15,7 @@ import { configText, FIXED_CLOCK } from "./render-shell";
 import { registerFixtureViews, resetFixtures } from "./presenting-shell";
 import { report, LAPTOP, PROJECTOR } from "./displays";
 import { settle } from "./displays-shell";
+import { openTabId } from "./tabs";
 
 export interface TabletsShellOptions {
   monitors?: MonitorReport;
@@ -45,6 +46,7 @@ export async function renderTabletsShell(options: TabletsShellOptions = {}) {
 /** Open Settings from the rail and return the Tablet displays card. */
 export async function openTabletsCard(): Promise<HTMLElement> {
   fireEvent.click(document.querySelector('[data-rail="settings"]')!);
+  openTabId("tablets");
   const card = await waitFor(() => {
     const c = document.querySelector<HTMLElement>('[data-card="tablets"]');
     expect(c).not.toBeNull();

@@ -12,6 +12,7 @@ import { judgeFeed } from "../../src/updates/feed";
 import { UPDATE_STRINGS } from "../../src/updates/strings";
 import { liveState, view } from "./helpers/presenting";
 import { banner, bannerButton, feedFile, renderUpdatesShell, RUNNING, settle } from "./helpers/updates-shell";
+import { openTabId } from "./helpers/tabs";
 
 const MAC = "darwin-aarch64";
 const WINDOWS = "windows-x86_64";
@@ -30,6 +31,7 @@ const installButton = () => bannerButton(UPDATE_STRINGS.install) as HTMLButtonEl
 const updateLines = (lines: string[]) => lines.filter((l) => l.includes("UPDATE-"));
 const openAbout = async () => {
   fireEvent.click(document.querySelector('[data-rail="settings"]')!);
+  openTabId("about");
   await waitFor(() => expect(document.querySelector('[data-card="about"]')).not.toBeNull());
   return document.querySelector<HTMLElement>('[data-card="about"]')!;
 };

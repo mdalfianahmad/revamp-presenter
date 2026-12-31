@@ -1,7 +1,7 @@
 /**
  * The Resources view (session 19, Alfian's request of 5 December 2026), opened by the Resources rail
  * entry: the resource tree's Resources list (`RESOURCES_LIST_ID`), shown like the READ and NOR
- * itineraries, with its sections and subgroups as headings. Every item is a `page` node, so it opens
+ * itineraries, with a tab per subgroup (US-064). Every item is a `page` node, so it opens
  * in the page view (slides or text, US-011-AC4), is sendable, cached and edited like any other page.
  *
  * A config saved before session 19 has no such list (config migrations keep stored values); the view
@@ -35,5 +35,5 @@ export function ResourcesView() {
       </section>
     );
   }
-  return <List node={node} hint={NAV_STRINGS.resourcesHint} note={stale} />;
+  return <List node={node} hint={NAV_STRINGS.resourcesHint} note={stale} tabbed />;
 }

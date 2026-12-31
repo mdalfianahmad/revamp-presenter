@@ -1,8 +1,9 @@
-import { useState } from "react";
 import { useNav } from "../../nav/NavProvider";
 import { viewAttrs } from "../../nav/attrs";
+import { TabRow } from "../../nav/TabRow";
+import { openTab } from "../../nav/tabs";
 import { orderedSettingsCards } from "../registry";
-import { SETTINGS_STRINGS, SETTINGS_TABS, type SettingsTab } from "./strings";
+import { SETTINGS_STRINGS, SETTINGS_TABS } from "./strings";
 import "./settings.css";
 
 /**
@@ -10,16 +11,12 @@ import "./settings.css";
  * open tab (US-063), in registry order, in a scrollable two-column grid. Each card renders its own panel.
  */
 export function SettingsScreen() {
-  const { current } = useNav();
-  const [tab, setTab] = useState<SettingsTab>(SETTINGS_TABS[0].id);
+  const nav = useNav();
+  const tab = (openTab(SETTINGS_TABS, nav.current) ?? SETTINGS_TABS[0]).id;
   return (
-    <section className="settings" {...viewAttrs(current)}>
-      <div className="settings__tabs" role="tablist" aria-label={SETTINGS_STRINGS.tabs}>
-        {SETTINGS_TABS.map(({ id, label }) => (
-          <button key={id} type="button" role="tab" className="settings__tab" aria-selected={id === tab} data-settings-tab={id} onClick={() => setTab(id)}>
-            {label}
-          </button>
-        ))}
+    <section className="settings" {...viewAttrs(nav.current)}>
+      <div className="settings__tabs">
+        <TabRow label={SETTINGS_STRINGS.tabs} tabs={SETTINGS_TABS} selected={tab} onSelect={nav.selectTab} />
       </div>
       {orderedSettingsCards(tab).map(({ id, component: Card }) => (
         <div key={id} className="settings__slot" data-settings-card={id}>

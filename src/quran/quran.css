@@ -1,10 +1,26 @@
-/* Quran view (design/Main.dc.html "quran" section). */
+/* Quran view (design/Main.dc.html "quran" section). US-049-AC5: one centred column with the other
+   views' padding; the controls and the title are centred over the verses. */
 .quran-view {
+  --quran-column: 1200px;
+  padding: 22px 40px;
+  box-sizing: border-box;
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+.quran-view > * {
+  width: 100%;
+  max-width: var(--quran-column);
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+.quran-view__bar,
+.quran-view__inputs,
+.quran-view__matches,
+.quran-view__title {
+  justify-content: center;
 }
 .quran-view__bar,
 .quran-view__inputs,
@@ -74,12 +90,12 @@
 }
 .quran-view__inline-error,
 .quran-view__error {
-  margin: 0;
+  margin-block: 0;
   font-size: 14px;
   color: var(--color-danger);
 }
 .quran-view__title {
-  margin: 0;
+  margin-block: 0;
   display: flex;
   gap: 14px;
   align-items: baseline;
@@ -94,7 +110,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  margin: 0;
+  margin-block: 0;
   padding: 0;
   list-style: none;
   display: flex;
@@ -186,6 +202,7 @@
 }
 /* Session 34: in the side panel the whole view scrolls, so the verse list keeps room under the wrapped controls. */
 .outlet--live-main .quran-view {
+  padding: 0;
   flex: 1 0 auto;
 }
 .outlet--live-main .quran-view__list {
@@ -194,4 +211,25 @@
 .outlet--live-main .quran-view__input {
   flex: 1 1 160px;
   min-width: 0;
+}
+/* A small laptop: less space around, so the verses keep room beside the live preview (US-049-AC1). */
+@media (max-width: 1100px), (max-height: 700px) {
+  .quran-view {
+    gap: 8px;
+    padding: 10px 20px;
+  }
+  .quran-view__bar,
+  .quran-view__inputs,
+  .quran-view__footer {
+    gap: 8px;
+  }
+  .quran-view__chips {
+    gap: 6px;
+  }
+  .quran-view__chip {
+    padding-inline: 12px;
+  }
+  .quran-view__footer {
+    padding: 8px 12px;
+  }
 }

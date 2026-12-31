@@ -6,6 +6,7 @@ import type { AppConfig } from "../../src/config/schema";
 import type { MemoryBridge } from "../../src/platform/memory";
 import { fakePageImage, fakePdf } from "./helpers/fake-pdf";
 import { counter, openPdfItem, renderPdfShell, settle } from "./helpers/pdf-shell";
+import { openTabId } from "./helpers/tabs";
 
 vi.mock("../../src/pdf/pdfjs", () => import("./helpers/fake-pdf"));
 
@@ -15,6 +16,7 @@ const slotRow = (slot: string) => card().querySelector<HTMLElement>(`[data-pdf-s
 
 async function openSettings() {
   fireEvent.click(document.querySelector('[data-rail="settings"]')!);
+  openTabId("pdfs");
   await waitFor(() => expect(document.querySelector('[data-card="pdf"]')).not.toBeNull());
 }
 

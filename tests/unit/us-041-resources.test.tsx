@@ -4,12 +4,14 @@ import { act, fireEvent, press, renderShell, screen, viewName } from "./helpers/
 import { flattenTree } from "../../src/nav/model";
 import { seedConfig, seedResources } from "../../src/config/seed";
 import type { AppConfig } from "../../src/config/schema";
+import { openTabId } from "./helpers/tabs";
 
 const URL_MESSAGE = "Enter a full link starting with https://";
 
 async function openEditor(options: Parameters<typeof renderShell>[0] = {}) {
   const shell = await renderShell(options);
   press(document.querySelector('[data-rail="settings"]'));
+  openTabId("links");
   expect(viewName()).toBe("settings");
   expect(document.querySelector("[data-resource-list]"), "the resource list on the Settings screen").not.toBeNull();
   return shell;
