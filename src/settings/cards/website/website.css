@@ -1,0 +1,6 @@
+.website-card__hint { margin: 0; color: var(--color-text-muted); font-size: 14px; }
+.website-card__result { display: flex; flex-direction: column; gap: 14px; }
+.website-card__result p, .website-card__result h3, .website-card__result ul { margin: 0; }
+.website-card__result h3 { font-size: 15px; }
+.website-card__result h4 { margin: 6px 0 2px; font-size: 13px; color: var(--color-text-muted); font-weight: 400; }
+.website-card__result ul { padding-left: 20px; }

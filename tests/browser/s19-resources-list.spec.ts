@@ -41,11 +41,11 @@ async function openResources(page: Page) {
 
 const view = (page: Page) => page.locator('.outlet [data-view="resources"]');
 
-test(`${TITLE}: the Resources rail entry shows the list with its three section headings (session 22), nine subgroup headings and 32 items, and no embedded page`, async ({ page }) => {
+test(`${TITLE}: the Resources rail entry shows the list with its three section headings (session 22), its subgroup headings (ten since US-062) and 40 items, and no embedded page`, async ({ page }) => {
   await openResources(page);
   await expect(view(page).locator('[data-group-depth="1"] > h2[data-group-title]')).toHaveText(sections().map((s) => s.label));
   await expect(view(page).locator('[data-group-depth="2"] > h3[data-group-title]')).toHaveText(groups().map((g) => g.label));
-  await expect(view(page).locator(".list-row")).toHaveCount(32);
+  await expect(view(page).locator(".list-row")).toHaveCount(40);
   expect(await view(page).locator(".list-row").evaluateAll((rows) => rows.map((r) => r.getAttribute("data-label")))).toEqual(items().map((n) => n.label));
   // Headings and the first and last rows are on screen or reachable by scrolling the list.
   await expect(view(page).locator("h2[data-group-title]").first()).toBeVisible();

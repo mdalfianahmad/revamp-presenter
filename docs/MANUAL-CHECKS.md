@@ -281,3 +281,13 @@ On the event laptop, installed over the version before (its settings must be kep
 ## From session 37 (the rail fits the window)
 
 1. On the event laptop, make the app window as small as it goes, then maximise it. Pass if every rail button from Home to Settings shows both times, with no scrolling.
+
+## From session 38 (qasidahs and madaih from the website, the Website tab)
+
+On the event laptop, installed over the version before, with internet and the big screen connected.
+
+1. Qasidah: search "itiraf". Pass if Al-I'tiraf shows, tagged Website, opens as slides and can be sent. Do the same with "tarim version": pass if it opens as text.
+2. Resources, Islamic Seasons. Pass if "Qasidahs for Ramaḍān" is there with 8 items and your own edits in Resources are still there.
+3. Mawlid. Pass if the third tile is the madaih and it opens 82 slides.
+4. Settings, Website, "Check the website now". Pass if it answers within a few seconds. Then add a test link to revamp.sg/qasaid and press it again: pass if the test page is named under Added. Remove the link and press again: pass if it is named under Removed.
+5. Turn Wi-Fi off and press it. Pass if each list is named with RESOURCES-SYNC and nothing disappears.

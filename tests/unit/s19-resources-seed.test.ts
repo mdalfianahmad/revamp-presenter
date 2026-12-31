@@ -120,7 +120,8 @@ function seededSections(): ListSection[] {
     return {
       label: section.label,
       items: section.children.filter((n) => !isMenu(n)).map(asItem),
-      groups: section.children.filter(isMenu).map((group) => {
+      // US-062: a group that follows a page of its own is checked in us-061-website-lists.test.tsx.
+      groups: section.children.filter(isMenu).filter((g) => !g.site).map((group) => {
         if (group.children.some(isMenu)) throw new Error(`${group.id} has a group inside it`);
         return { label: group.label, items: group.children.map(asItem) };
       }),
@@ -130,7 +131,7 @@ function seededSections(): ListSection[] {
 
 /** Every item of the list, in the order the list shows them (a section's own items before its subgroups). */
 const seededItems = () =>
-  resourcesNode().children.flatMap((s) => (isMenu(s) ? [...s.children.filter((n) => !isMenu(n)), ...s.children.filter(isMenu).flatMap((g) => g.children)] : []));
+  resourcesNode().children.flatMap((s) => (isMenu(s) ? [...s.children.filter((n) => !isMenu(n)), ...s.children.filter(isMenu).filter((g) => !g.site).flatMap((g) => g.children)] : []));
 
 describe("No PRD criterion: Alfian's request, 5 December 2026: the Resources list seed", () => {
   test("No PRD criterion: Alfian's request, 5 December 2026: the site fixture holds the two sections (33 items, 9 subgroups), so the comparison below is not empty", () => {
@@ -143,7 +144,7 @@ describe("No PRD criterion: Alfian's request, 5 December 2026: the Resources lis
   test("No PRD criterion: Alfian's request, 5 December 2026: the seeded Resources list is exactly the site's Du'ā` & Ażkār (without the two memorisation guides), Mawlid and Islamic Seasons sections: 3 sections, 9 subgroups, 32 items, labels and links as on the site, in site order", () => {
     expect(seededSections()).toEqual(expectedSections());
     expect(resourcesNode().children).toHaveLength(3);
-    expect(resourcesNode().children.flatMap((s) => (isMenu(s) ? s.children.filter(isMenu) : []))).toHaveLength(9);
+    expect(resourcesNode().children.flatMap((s) => (isMenu(s) ? s.children.filter(isMenu).filter((g) => !g.site) : []))).toHaveLength(9);
     expect(seededItems()).toHaveLength(32);
   });
 

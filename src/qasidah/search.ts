@@ -4,7 +4,8 @@
  *
  * Key: Unicode NFD, every combining mark dropped (Latin diacritics; Arabic harakat, shadda, sukun,
  * superscript alef and the hamza that NFD splits off its seat), lower case, the apostrophe and
- * backtick variants the site's transliterations use dropped, the tatweel dropped, and every space
+ * backtick variants the site's transliterations use dropped, hyphens dropped (US-061: the site writes
+ * "Al-Kholiq", the bundled PDF "Al Khaliq"), the tatweel dropped, and every space
  * dropped (some stored Arabic names keep a stray space from the PDF's text layer).
  */
 
@@ -12,11 +13,12 @@
 const APOSTROPHES = /['`´ʹʻʼʽʾʿˈˊˋ‘’‛′]/gu;
 const MARKS = /\p{M}/gu;
 const TATWEEL = /ـ/gu;
+const HYPHENS = /[-‐‑–]/gu;
 const SPACES = /\s+/gu;
 
 /** The derived key `text` is matched on. A new string; `text` is not changed. */
 export function searchKey(text: string): string {
-  return text.normalize("NFD").replace(MARKS, "").toLowerCase().replace(APOSTROPHES, "").replace(TATWEEL, "").replace(SPACES, "");
+  return text.normalize("NFD").replace(MARKS, "").toLowerCase().replace(APOSTROPHES, "").replace(HYPHENS, "").replace(TATWEEL, "").replace(SPACES, "");
 }
 
 /** What a qasidah is searched by: its names as stored. */

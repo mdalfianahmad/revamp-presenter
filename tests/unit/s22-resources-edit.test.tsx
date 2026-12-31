@@ -113,7 +113,7 @@ describe(`${TITLE}: Resources edits (Mawlid added, memorisation guides removed)`
       },
     });
     openResources();
-    await waitFor(() => expect(rows()).toHaveLength(33));
+    await waitFor(() => expect(rows()).toHaveLength(41));
     expect(sectionTitles()).toEqual(["Du'ā` & Ażkār", "Islamic Seasons"]);
     act(() => fireEvent.click(document.querySelector('[data-rail="settings"]')!));
     await waitFor(() => expect(screen.getByRole("button", { name: "Restore default list" })).toBeTruthy());
@@ -123,7 +123,7 @@ describe(`${TITLE}: Resources edits (Mawlid added, memorisation guides removed)`
     });
     openResources();
     await waitFor(() => expect(rows()).toHaveLength(listPages().length));
-    expect(rows()).toHaveLength(32);
+    expect(rows()).toHaveLength(40);
     expect(sectionTitles()).toEqual(sections().map((s) => s.label));
     expect(rows().map((r) => r.getAttribute("data-label"))).toEqual(listPages().map((n) => n.label));
     expect(row(mawlidItem())).not.toBeNull();

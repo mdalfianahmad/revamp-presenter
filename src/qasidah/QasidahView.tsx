@@ -9,15 +9,20 @@
  * live (`./search.ts`: a derived key for matching, never shown); "Add qasidah" adds one from a PDF
  * (`./AddQasidah.tsx`). Added qasidahs follow the bundled ones in the order added, tagged, each with
  * Remove (asked once, as the app's other destructive actions) and opening their own PDF at page 1.
+ *
+ * US-061: between the two come the website's qasidahs the bundled PDF lacks (config list
+ * `QASIDAH_LIST_ID`), tagged; each opens its page, as slides or as text. Opening the view reads the site.
  */
 import { useState } from "react";
 import { useHostBridge } from "../app/shell/bridge-context";
 import { useConfigState, useConfigStore } from "../config/react";
-import type { AddedQasidahRecord } from "../config/schema";
+import { isMenu, type AddedQasidahRecord, type AppConfig, type PageNode } from "../config/schema";
+import { QASIDAH_LIST_ID } from "../config/seed";
 import { useLogger } from "../log/react";
 import { viewAttrs } from "../nav/attrs";
-import { railEntryLabel } from "../nav/model";
+import { findNode, railEntryLabel } from "../nav/model";
 import { useNav } from "../nav/NavProvider";
+import { useWebsiteLists } from "../resources/react";
 import { fillMessage } from "../slides/strings";
 import { AddQasidah } from "./AddQasidah";
 import { addedQasidahs, removeQasidah } from "./added";
@@ -32,6 +37,12 @@ export const qasidahParams = (q: QasidahEntry) => ({ source: QASIDAH_PDF.source,
 
 /** Session 20: what the PDF view reads to open an added qasidah (its own PDF, from page 1). */
 export const addedQasidahParams = (r: AddedQasidahRecord) => ({ added: r.id });
+
+/** US-061: the qasidah pages of the website list, in its order. */
+function sitePages(config: AppConfig): PageNode[] {
+  const list = findNode(config.resources, QASIDAH_LIST_ID);
+  return list && isMenu(list) ? list.children.filter((n): n is PageNode => n.type === "page") : [];
+}
 
 function Names({ arabic, transliteration }: { arabic: string | null; transliteration: string }) {
   return (
@@ -103,6 +114,8 @@ export function QasidahView() {
   const [removeError, setRemoveError] = useState<string | null>(null);
   const title = railEntryLabel("qasidah", config) ?? "";
   const bundled = QASIDAHS.filter((q) => matchesQuery(q, query));
+  const site = sitePages(config).filter((n) => matchesQuery({ transliteration: n.label, arabic: null }, query));
+  const stale = useWebsiteLists(QASIDAH_LIST_ID);
   const added = addedQasidahs(config).filter((r) => matchesQuery(r, query));
   return (
     <section className="qasidah-view" {...viewAttrs(nav.current)}>
@@ -129,6 +142,11 @@ export function QasidahView() {
         </div>
       </div>
       {adding && <AddQasidah onClose={() => setAdding(false)} />}
+      {stale !== null && (
+        <p role="status" className="qasidah-view__hint" data-qasidah-stale>
+          {stale}
+        </p>
+      )}
       {removeError && (
         <p role="alert" className="qasidah-add__error" data-qasidah-remove-error>
           {removeError}
@@ -147,11 +165,19 @@ export function QasidahView() {
             <Names arabic={q.arabic} transliteration={q.transliteration} />
           </button>
         ))}
+        {site.map((n) => (
+          <button key={n.id} type="button" className="qasidah-tile" data-qasidah-page={n.id} data-node-id={n.id} onClick={() => nav.open(n)}>
+            <Names arabic={null} transliteration={n.label} />
+            <span className="list-row__tag qasidah-tile__tag" data-qasidah-tag>
+              {S.siteTag}
+            </span>
+          </button>
+        ))}
         {added.map((r) => (
           <AddedTile key={r.id} record={r} onRemoveError={setRemoveError} />
         ))}
       </div>
-      {bundled.length + added.length === 0 && (
+      {bundled.length + site.length + added.length === 0 && (
         <p className="qasidah-view__none" data-qasidah-no-match>
           {S.noMatch}
         </p>

@@ -10,7 +10,7 @@ import type { AppConfig, MenuNode, PageNode, QuranNode, RailEntry, ResourceNode,
 import { defaultRemote } from "../settings/cards/tablets/rules";
 
 /** The newest `configVersion` this app writes and understands. */
-export const CONFIG_VERSION = 5;
+export const CONFIG_VERSION = 6;
 
 /**
  * Session 23: the host of the frame sunnah.com's bot check ("verifying you are not a bot",
@@ -78,7 +78,89 @@ export function resourcesSite(): ResourceSite {
   };
 }
 
+export const QASIDAH_LIST_ID = "qasidah-site";
+export const RAMADAN_LIST_ID = "res-ramadan-qasaid";
+/** The section and the group of Resources the Ramadan qasidahs are shown in and after. */
+export const SEASONS_SECTION_ID = "res-seasons";
+export const RAMADAN_GROUP_ID = "res-ramadan";
+
+/**
+ * US-061: the website's qasidahs that the bundled PDF already has (its spelling can differ), so they
+ * are not listed twice. A release whose PDF gains one adds it here; installed laptops then drop it
+ * at their next read (`src/resources/merge.ts` reads this list too, not only the saved copy).
+ */
+const IN_BUNDLED_PDF = [
+  "alaika-bi-taqwallah", "al-kholiq", "al-madad", "ala-yallah-bi-nazroh", "alhamdulillah-wa-shukrulillah",
+  "allah-aghisna", "annabi-sollu-alaih", "assalamu-alaika", "assalamu-alaika-zainal-anbiya", "atainaka",
+  "bushro-lana", "ishfa-lana", "kekasih-kita-nabi-muhammad", "law-kana-baynana", "man-ana-lawlakum",
+  "mawlana-ya-mawlana", "medley-mawla-ya-solli", "medley-tabassam", "qad-kafani", "qad-kafani-allahu-allahu-allah",
+  "qad-kafani-shay-lillah-ya-shaykh-abdullah", "qad-tammamallah", "qamarun", "muhammadiyyah", "qul-ya-azim",
+  "rahman-ya-rahman", "rahmatun-lil-alamin", "robbi-kholaq-toha-min-nur", "solawat-badriyah",
+  "solatun-bissalamil-mubin", "solatun-wa-taslimun", "sollu-ala-nuri-ahmad", "tola-al-badru-alaina",
+  "tholama-ashku-ghoromi", "ya-alimal-hal", "ya-arhamar-rohimin", "ya-badrotim", "ya-hanana", "ya-imamar-rusli",
+  "ya-rabbanaqbalna-fi-laylatil-ghufron", "ya-robbi-bil-mustofa", "ya-toybah",
+];
+
+/** US-061 (Alfian, 31 December 2026): the website's qasidahs the bundled PDF lacks; shown in the Qasidah view. */
+export function qasidahSiteList(): MenuNode {
+  return {
+    id: QASIDAH_LIST_ID,
+    label: "Qasidahs from the website",
+    type: "menu",
+    layout: "list",
+    site: {
+      url: `${SITE}/qasaid`,
+      format: "links",
+      idPrefix: "qas",
+      sections: [{ category: "links", id: QASIDAH_LIST_ID }],
+      exclude: [`${SITE}/ramadhan-qasaid`, ...IN_BUNDLED_PDF.map((slug) => `${SITE}/qasidah-${slug}`)],
+    },
+    children: [
+      page("qas-qasidah-al-itiraf", "Al-I‘tiraf", "qasidah-al-itiraf"),
+      page("qas-qasidah-layalil-qadri", "Layalil Qadri ‘Udi Fi Su’udi", "qasidah-layalil-qadri"),
+      page("qas-qasidah-marhaban-ya-shahra-ramadan", "Marhaban Ya Shahra Ramadan", "qasidah-marhaban-ya-shahra-ramadan"),
+      page("qas-muwadda-tarim", "Muwadda’ Muwadda’ Ya Ramadan (Tarim version)", "muwadda-tarim"),
+      page("qas-muwadda-sg", "Muwadda’ Muwadda’ Ya Ramadan (Singapore version)", "muwadda-sg"),
+      page("qas-qasidah-ya-tawwab-tub-alayna", "Ya Tawwab Tub ‘Alayna", "qasidah-ya-tawwab-tub-alayna"),
+      page("qas-qasidah-yallah-lana-bil-qabul", "Yallah Lana Bil Qabul", "qasidah-yallah-lana-bil-qabul"),
+    ],
+  };
+}
+
+/** US-062 (Alfian, 31 December 2026): the website's Ramadan qasidahs, a group of the Resources list. */
+export function ramadanQasidahList(): MenuNode {
+  return {
+    id: RAMADAN_LIST_ID,
+    label: "Qasidahs for Ramaḍān",
+    type: "menu",
+    site: {
+      url: `${SITE}/ramadhan-qasaid`,
+      format: "links",
+      idPrefix: "ram",
+      sections: [{ category: "links", id: RAMADAN_LIST_ID }],
+      exclude: [],
+    },
+    children: [
+      page("ram-qasidah-marhaban-ya-shahra-ramadan", "Marhaban Ya Shahra Ramadan", "qasidah-marhaban-ya-shahra-ramadan"),
+      page("ram-qasidah-ya-tawwab-tub-alayna", "Ya Tawwab Tub ‘Alayna", "qasidah-ya-tawwab-tub-alayna"),
+      page("ram-qasidah-yallah-lana-bil-qabul", "Yallah Lana Bil Qabul", "qasidah-yallah-lana-bil-qabul"),
+      page("ram-qasidah-mawlana-ya-mawlana", "Mawlana Mawlana", "qasidah-mawlana-ya-mawlana"),
+      page("ram-qasidah-layalil-qadri", "Layalil Qadri ‘Udi Fi Su‘udi", "qasidah-layalil-qadri"),
+      page("ram-qasidah-ya-rabbanaqbalna-fi-laylatil-ghufron", "Ya Rabbanaqbalna Fi Laylatil Ghufron", "qasidah-ya-rabbanaqbalna-fi-laylatil-ghufron"),
+      page("ram-muwadda-tarim", "Muwadda’ Muwadda’ Ya Ramadan (Tarim version)", "muwadda-tarim"),
+      page("ram-muwadda-sg", "Muwadda’ Muwadda’ Ya Ramadan (Singapore version)", "muwadda-sg"),
+    ],
+  };
+}
+
 export const MAWLID_MENU_ID = "mawlid";
+
+export const MADAIH_ID = "mawlid-madaih";
+
+/** US-058-AC7 (Alfian, 31 December 2026): the Ramadan praises, a page the site's Resources page does not link. */
+export function madaihPage(): PageNode {
+  return page(MADAIH_ID, "Madā'iḥ Ramaḍāniyyah", "madaih");
+}
 
 /** US-058 (Alfian, 30 December 2026): the hub the Mawlid rail entry opens. */
 export function mawlidMenu(): MenuNode {
@@ -90,6 +172,7 @@ export function mawlidMenu(): MenuNode {
     children: [
       page("mawlid-dhiya", "Dhiya ul Lami", "ad-diya-ul-lami"),
       { id: "mawlid-hadrah", label: "Hadrah Basaudan", type: "pdf", slot: "hadrah-basaudan" },
+      madaihPage(),
     ],
   };
 }
@@ -152,7 +235,7 @@ function resourcesList(): MenuNode {
       group("res-mawlid", "Mawlid", [
         resource("Mawlid Ad-Ḍiyā`ul-Lāmi'", "ad-diya-ul-lami"),
       ]),
-      group("res-seasons", "Islamic Seasons", [
+      group(SEASONS_SECTION_ID, "Islamic Seasons", [
         group("res-muharram", "Muḥarram", [
           resource("Du'ā` at the Beginning of the New Year", "doa-at-the-beginning-of-the-new-year"),
           resource("Du'ā` at the End of the Year", "doa-at-the-end-of-the-year"),
@@ -160,9 +243,10 @@ function resourcesList(): MenuNode {
         group("res-shaban", "Sha'bān", [
           resource("Du'ā` of Niṣfu Sha'bān", "doa-of-nisfu-shaban"),
         ]),
-        group("res-ramadan", "Ramaḍān", [
+        group(RAMADAN_GROUP_ID, "Ramaḍān", [
           resource("Ramaḍān Gems", "ramadan-gems"),
         ]),
+        ramadanQasidahList(),
         group("res-zulhijjah", "Żulḥijjah", [
           resource("Ażkār for the First Ten Days of Żulḥijjah", "azkar-for-the-first-ten-days-of-zul-hijjah"),
           resource("Takbīr of Eid", "takbir-of-eid"),
@@ -239,6 +323,7 @@ export function seedResources(): MenuNode {
       },
       resourcesList(),
       mawlidMenu(),
+      qasidahSiteList(),
     ],
   };
 }

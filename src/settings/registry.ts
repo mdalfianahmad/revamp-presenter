@@ -16,10 +16,14 @@ import { DisplayCard } from "./cards/display/DisplayCard";
 import { ResourcesCard } from "./cards/resources/ResourcesCard";
 import { OfflineCard } from "./cards/offline/OfflineCard";
 import { TabletsCard } from "./cards/tablets/TabletsCard";
+import { WebsiteCard } from "./cards/website/WebsiteCard";
+import { SETTINGS_TABS, type SettingsTab } from "./screen/strings";
 
 export interface SettingsCardDef {
   id: string;
   order: number;
+  /** US-063: the Settings tab the card is on. Default: the first. */
+  tab?: SettingsTab;
   component: ComponentType;
 }
 
@@ -34,10 +38,13 @@ export const settingsCards: SettingsCardDef[] = [
   { id: "offline", order: 400, component: OfflineCard },
   // Session 28: Tablet displays.
   { id: "tablets", order: 500, component: TabletsCard },
+  // US-063: update from the website, on its own tab.
+  { id: "website", order: 100, component: WebsiteCard, tab: "website" },
 ];
 
-export function orderedSettingsCards(): SettingsCardDef[] {
+export function orderedSettingsCards(tab: SettingsTab): SettingsCardDef[] {
   return settingsCards
+    .filter((card) => (card.tab ?? SETTINGS_TABS[0].id) === tab)
     .map((card, i) => ({ card, i }))
     .sort((a, b) => a.card.order - b.card.order || a.i - b.i)
     .map(({ card }) => card);

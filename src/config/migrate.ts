@@ -15,9 +15,14 @@
  *      The step adds that one key and touches nothing else.
  * - 5 (US-058 to US-060): the Mawlid and PDFs rail entries, the Mawlid menu, and the website page the
  *      Resources list follows, each added only when the file does not have it.
+ * - 6 (US-061, US-062): the website's qasidahs, Resources' Ramadan qasidahs and the Mawlid
+ *      menu's madaih, added likewise.
  */
 import { isSurahNumber, type AppConfig, type VerseRef } from "./schema";
-import { CONFIG_VERSION, MAWLID_MENU_ID, RESOURCES_LIST_ID, SUNNAH_CHECK_HOST, mawlidMenu, railEntries, resourcesSite, seedConfig, seedResources } from "./seed";
+import {
+  CONFIG_VERSION, MADAIH_ID, MAWLID_MENU_ID, QASIDAH_LIST_ID, RAMADAN_GROUP_ID, RAMADAN_LIST_ID, RESOURCES_LIST_ID, SEASONS_SECTION_ID, SUNNAH_CHECK_HOST,
+  madaihPage, mawlidMenu, qasidahSiteList, railEntries, ramadanQasidahList, resourcesSite, seedConfig, seedResources,
+} from "./seed";
 import { defaultRemote } from "../settings/cards/tablets/rules";
 
 type Json = Record<string, unknown>;
@@ -33,6 +38,18 @@ function parseVerseText(text: unknown): VerseRef | null {
   const ayah = Number(text.slice(at + 1));
   if (!isSurahNumber(surah) || !Number.isInteger(ayah) || ayah < 1) return null;
   return { surah, ayah };
+}
+
+/** The node `id` at or below `node` in a parsed file, whose shape is not checked yet. */
+function rawNode(node: unknown, id: string): Json | undefined {
+  if (!isObject(node)) return undefined;
+  if (node.id === id) return node;
+  if (!Array.isArray(node.children)) return undefined;
+  for (const child of node.children) {
+    const hit = rawNode(child, id);
+    if (hit) return hit;
+  }
+  return undefined;
 }
 
 const STEPS: { from: number; up: (c: Json) => void }[] = [
@@ -72,6 +89,25 @@ const STEPS: { from: number; up: (c: Json) => void }[] = [
         if (list && list.site === undefined) list.site = resourcesSite();
         if (!nodes.some((n) => isObject(n) && n.id === MAWLID_MENU_ID)) nodes.push(mawlidMenu());
       }
+    },
+  },
+  {
+    from: 5,
+    up: (c) => {
+      const root = c.resources;
+      if (!isObject(root) || !Array.isArray(root.children)) return;
+      if (!rawNode(root, QASIDAH_LIST_ID)) root.children.push(qasidahSiteList());
+      const mawlid = rawNode(root, MAWLID_MENU_ID)?.children;
+      const madaih = madaihPage();
+      if (Array.isArray(mawlid) && !rawNode(root, MADAIH_ID) && !mawlid.some((n) => isObject(n) && n.url === madaih.url)) mawlid.push(madaih);
+      const list = rawNode(root, RESOURCES_LIST_ID);
+      if (!list || rawNode(root, RAMADAN_LIST_ID)) return;
+      // In its section after the Ramaḍān group; a file without them has it at the end of what there is.
+      const section = rawNode(list, SEASONS_SECTION_ID);
+      const home = [section, list].find((n) => Array.isArray(n?.children))?.children as unknown[] | undefined;
+      if (!home) return;
+      const after = home.findIndex((n) => isObject(n) && n.id === RAMADAN_GROUP_ID);
+      home.splice(after === -1 ? home.length : after + 1, 0, ramadanQasidahList());
     },
   },
 ];

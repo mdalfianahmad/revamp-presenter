@@ -27,10 +27,10 @@ const tile = (label: string) => act(() => void fireEvent.click(document.querySel
 const slot = (outline?: typeof FASALS) => ({ "hadrah-basaudan": { file: "hadrah-basaudan-1.pdf", bytes: fakePdf(8, { outline }) } });
 
 describe("US-058 Mawlid menu", () => {
-  test("US-058-AC1: the rail Mawlid entry opens a hub with Dhiya ul Lami and Hadrah Basaudan", async () => {
+  test("US-058-AC1: the rail Mawlid entry opens a hub with Dhiya ul Lami, Hadrah Basaudan and the Ramadan madaih", async () => {
     await renderShell();
     open();
-    expect(tiles()).toEqual(["Dhiya ul Lami", "Hadrah Basaudan"]);
+    expect(tiles()).toEqual(["Dhiya ul Lami", "Hadrah Basaudan", "Madā'iḥ Ramaḍāniyyah"]);
     expect(crumbs()).toEqual(["Home", "Mawlid"]);
   });
 
