@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Revamp Presenter: quick guide</title>
-<!-- Text and layout of the user guide. Pictures: capture.mjs. Output files: render.mjs. -->
+<!-- Text and layout of the user guide. Pictures: capture.mjs. Output files and the install QR code: render.mjs. -->
 <link rel="stylesheet" href="../../node_modules/@fontsource/dm-sans/400.css">
 <link rel="stylesheet" href="../../node_modules/@fontsource/dm-sans/500.css">
 <link rel="stylesheet" href="../../node_modules/@fontsource/dm-sans/700.css">
@@ -40,6 +40,8 @@ li:has(.rail) { align-items:center; }
 li.top { align-items:start; }
 .note { background:#f0e8da; border-radius:12px; padding:17px 24px; }
 .warn { background:var(--brand); color:#fff; border-radius:12px; padding:22px 28px; font-size:27px; }
+.qr svg { display:block; width:270px; height:270px; border-radius:12px; }
+.link { color:var(--brand); font-weight:700; text-decoration:none; }
 .small { font-size:20px; color:var(--soft); margin-top:8px; }
 .tablet { border:16px solid var(--ink); border-radius:26px; background:#000; }
 .tablet img { width:100%; border-radius:8px; }
@@ -51,6 +53,19 @@ li.top { align-items:start; }
   <section>
     <h1>Revamp Presenter</h1>
     <p class="lead">How to run the screen at a session. You browse on the laptop. The audience sees only what you <b>send to the screen</b>.</p>
+  </section>
+
+  <section>
+    <h2>Install the app</h2>
+    <div class="cols" style="grid-template-columns:270px 1fr">
+      <a class="qr" data-install-qr></a>
+      <ol style="align-content:start">
+        <li><span class="n">1</span><span>On the laptop, open this link. Or scan the code with a phone and send it to the laptop.<br><a class="link" data-install-link></a></span></li>
+        <li><span class="n">2</span><span>Under “Assets”, click one file. <b>Windows:</b> the one ending in <b>setup.exe</b>. <b>Mac</b> (M1 or newer): the one ending in <b>.dmg</b>.</span></li>
+        <li><span class="n">3</span><span>Open it. <b>Windows</b> shows a blue warning: click <b>More info</b>, then <b>Run anyway</b>. <b>Mac:</b> drag the app to Applications. If it will not open: System Settings, Privacy &amp; Security, <b>Open Anyway</b>.</span></li>
+      </ol>
+    </div>
+    <p class="note gap"><b>Already installed?</b> You do not need the code. When the app says a new version is available, click <b>Install and restart</b>.</p>
   </section>
 
   <section>
@@ -67,7 +82,9 @@ li.top { align-items:start; }
     </ol>
     <p class="note gap"><b>REMIND and both BTB items need your own PDF first.</b> Go to Settings, find “Your slide PDFs” and click Choose…</p>
   </section>
+</div></div>
 
+<div class="sheet"><div class="flow">
   <section>
     <h2>Send, black, stop</h2>
     <div class="cols" style="grid-template-columns:430px 1fr">
@@ -81,19 +98,21 @@ li.top { align-items:start; }
     <img class="shot gap" src="shots/bar.png" alt="">
     <p class="small">This bar shows at the top whenever something is live. Black and Stop are also in the bar on the left.</p>
   </section>
+
+  <section>
+    <h2>Left is the audience. Right is only you.</h2>
+    <img class="shot" src="shots/two-places.png" alt="">
+    <p class="small">The app looks like this after you press Send to screen.</p>
+    <div class="cols three gap">
+      <div><h3><span class="n">A</span>&ensp;Live: what they see</h3>Move the audience with the arrows in the <b>top bar</b>, your keyboard or a clicker.</div>
+      <div><h3><span class="n">B</span>&ensp;Your slides: private</h3>Scroll and click any numbered slide to look ahead. The audience does <b>not</b> move.</div>
+      <div><h3><span class="n">C</span>&ensp;Jump there</h3>Press <b>Send to screen</b> to put the slide you clicked in front of the audience.</div>
+    </div>
+    <p class="note gap"><b>Want your side bigger?</b> Click <b>Make browsing large</b>. Opening another page does this by itself, and the audience still sees what is live.</p>
+  </section>
 </div></div>
 
 <div class="sheet"><div class="flow">
-  <section>
-    <h2>The preview is the audience. The main area is only you.</h2>
-    <img class="shot" src="shots/two-places.png" alt="">
-    <div class="cols gap">
-      <div><h3><span class="n">A</span>&ensp;Main area: private</h3>Moving slides here does <b>not</b> move the audience. Use it to look ahead. Here, you are on slide 5.</div>
-      <div><h3><span class="n">B</span>&ensp;Live preview: what they see</h3>The audience is still on slide 2. Move them with the arrows in the <b>top bar</b>, your keyboard or a clicker.</div>
-    </div>
-    <p class="warn gap">Want the audience on the slide in your main area? Press <b>Send to screen</b>.</p>
-  </section>
-
   <section>
     <h2>Next and previous</h2>
     <img class="shot" src="shots/bar-page.png" alt="">
@@ -104,15 +123,38 @@ li.top { align-items:start; }
     </div>
     <p class="note gap"><b>Keys or clicker not working?</b> Check that the top bar says “Keyboard: on”. Then click an empty part of the app, so you are not typing in a search box.</p>
   </section>
+
+  <section>
+    <h2>Pages without slides: scroll the live picture</h2>
+    <div class="cols" style="grid-template-columns:640px 1fr">
+      <img class="shot" src="shots/scroll.png" alt="">
+      <div style="align-self:center">Some resources are one long page of text. Put your mouse <b>over the live picture on the left</b> and scroll, or press <span style="white-space:nowrap"><span class="key">↑</span> <span class="key">↓</span>.</span><br><br>Scrolling the right side moves only your own view.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Present a last-minute PDF</h2>
+    <img class="shot" src="shots/pdfs.png" alt="">
+    <ol class="gap">
+      <li><span class="n">1</span><span>Click <img class="rail" src="shots/rail-pdfs.png" alt="PDFs"> in the bar on the left.</span></li>
+      <li><span class="n">2</span><span>Click <b>Choose a PDF…</b> and pick the file. It opens at once. Press <b>Send to screen</b>.</span></li>
+    </ol>
+    <p class="note gap">It stays under “Earlier PDFs” for next time. A PowerPoint file must be saved as a PDF first.</p>
+  </section>
 </div></div>
 
 <div class="sheet"><div class="flow">
   <section>
-    <h2>Pages without slides: scroll inside the preview</h2>
-    <div class="cols" style="grid-template-columns:640px 1fr">
-      <img class="shot" src="shots/scroll.png" alt="">
-      <div style="align-self:center">Some resources are one long page of text. Put your mouse <b>over the preview on the right</b> and scroll, or press <span style="white-space:nowrap"><span class="key">↑</span> <span class="key">↓</span>.</span><br><br>Scrolling the main area moves only your own view.</div>
+    <h2>Mawlid</h2>
+    <div class="cols">
+      <img class="shot" src="shots/mawlid.png" alt="">
+      <img class="shot" src="shots/mawlid-parts.png" alt="">
     </div>
+    <ol class="gap">
+      <li><span class="n">1</span><span>Click <img class="rail" src="shots/rail-mawlid.png" alt="Mawlid"> in the bar on the left.</span></li>
+      <li><span class="n">2</span><span>Click Dhiya ul Lami or Hadrah Basaudan. Hadrah works without internet. Dhiya ul Lami needs it the first time.</span></li>
+      <li><span class="n">3</span><span>Click the part being recited. Press <b>Send to screen</b>.</span></li>
+    </ol>
   </section>
 
   <section>
@@ -167,7 +209,12 @@ li.top { align-items:start; }
       <li><span class="n">4</span><span>Drag a box around the hadith.</span></li>
       <li><span class="n">5</span><span>Click <b>Present</b>. The audience sees only what is in the box.</span></li>
     </ol>
-    <p class="note gap">It is sent as a picture, so it cannot scroll. For a long hadith, send it in parts.</p>
+    <p class="note gap">It is sent as a picture, so it cannot scroll. For a long hadith, send it in parts. To browse for the next one, click <b>Make browsing large</b>.</p>
+  </section>
+
+  <section>
+    <h2>Other du‘a and azkar</h2>
+    <p>Click <img class="rail" src="shots/rail-resources.png" alt="Resources"> on the left. The list follows <b>revamp.sg/resources</b>: pages added on the website appear here by themselves when the laptop has internet.</p>
   </section>
 </div></div>
 

@@ -5,7 +5,7 @@
  * A changed button or screen: run this again, then render.mjs. The layout is guide.html.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
@@ -18,6 +18,7 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 const SITE = "https://www.revamp.sg";
 const SLIDES = { slug: "doa-after-azan", label: "Azan and doa after Azan" };
 const TEXT = { slug: "sayyidul-istighfar", label: "Doa Sayyidul Istighfar 3x" };
+const PACKED_HADRAH = "assets/hadrah/Hadrah_Basaudan.pdf";
 const SUNNAH = "https://sunnah.com";
 
 const curl = (url) => execFileSync("curl", ["-sfL", "--max-time", "40", url], { maxBuffer: 1 << 28 });
@@ -35,6 +36,7 @@ const images = new Map();
 
 async function open(size = { width: 1280, height: 800 }) {
   const context = await browser.newContext({ viewport: size, deviceScaleFactor: 2 });
+  context.setDefaultTimeout(20_000);
   const page = await context.newPage();
   await page.addInitScript((t) => { window.__REVAMP_MEMORY_PAGES__ = t; }, pages);
   await page.route("https://images.squarespace-cdn.com/**", (route) => {
@@ -64,7 +66,7 @@ async function shoot(page, name, { rings = [], clip, pad = 0 } = {}) {
       ring.style.cssText = `position:fixed;z-index:99999;pointer-events:none;box-sizing:border-box;left:${x - 5}px;top:${y - 5}px;width:${width + 10}px;height:${height + 10}px;border:4px solid #ffc53d;border-radius:12px;box-shadow:0 0 0 2px rgba(0,0,0,.55)`;
       document.body.append(ring);
       if (n === undefined) continue;
-      const at = { right: [x + width - 8, y - 20], left: [x - 24, y - 20], after: [x + width + 12, y + height / 2 - 16], before: [x - 44, y + height / 2 - 16] }[side];
+      const at = { right: [x + width - 8, y - 20], left: [x - 24, y - 20], after: [x + width + 12, y + height / 2 - 16], before: [x - 44, y + height / 2 - 16], inside: [x + 8, y + 8] }[side];
       const badge = document.createElement("div");
       badge.className = "guide-mark";
       badge.textContent = n;
@@ -89,6 +91,12 @@ async function openRead(page, label) {
   await page.locator('.hub-tile[data-label="READ"]').click();
   await page.locator(`[data-view="list"] [data-label="${label}"]`).click();
 }
+/** Press a button that opens the file dialog, and choose a file in it. */
+async function choose(page, button, file) {
+  const chooser = page.waitForEvent("filechooser");
+  await page.locator(button).click();
+  await (await chooser).setFiles(file);
+}
 const SEND = "[data-send-to-screen] button";
 
 const shots = {
@@ -100,7 +108,7 @@ const shots = {
     await page.locator('.hub-tile[data-label="READ"]').click();
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.mouse.move(700, 780);
-    await shoot(page, "list", { clip: { x: 92, y: 88, width: 1188, height: 250 }, rings: [{ sel: `[data-label="${SLIDES.label}"]`, n: 3 }] });
+    await shoot(page, "list", { clip: { x: 92, y: 88, width: 1188, height: 212 }, rings: [{ sel: `[data-label="${SLIDES.label}"]`, n: 3 }] });
   },
   async slides() {
     const page = await open();
@@ -114,9 +122,10 @@ const shots = {
     await shoot(page, "audience", { clip: "[data-live-panel] [data-preview]" });
     await shoot(page, "bar", { clip: "[data-control-bar]", rings: [{ sel: "[data-control-bar] [data-black-control]" }, { sel: ".control-bar__button--stop" }] });
     await shoot(page, "bar-page", { clip: "[data-control-bar]", rings: [{ sel: '[data-control-bar] [aria-label="Previous"]' }, { sel: '[data-control-bar] [aria-label="Next"]' }, { sel: "[data-keyboard-toggle]" }] });
-    for (let i = 0; i < 3; i++) await page.locator('.slide-viewer__step[aria-label="Next slide"]').click();
+    // After Send the live preview is large and the slides are numbered thumbnails beside it (US-032-AC5, AC8).
+    await page.locator('[data-thumb-index="4"]').click();
     await page.waitForTimeout(2500);
-    await shoot(page, "two-places", { clip: { x: 92, y: 0, width: 1188, height: 800 }, rings: [{ sel: "[data-slide-stage]", n: "A" }, { sel: ".slide-viewer__step", n: "A", side: "left" }, { sel: ".slide-viewer__step >> nth=1" }, { sel: "[data-live-panel] [data-preview]", n: "B", side: "left" }, { sel: '[data-control-bar] [aria-label="Previous"]', n: "B", side: "before" }, { sel: '[data-control-bar] [aria-label="Next"]' }] });
+    await shoot(page, "two-places", { clip: { x: 92, y: 0, width: 1188, height: 730 }, rings: [{ sel: "[data-live-panel] [data-preview]", n: "A", side: "inside" }, { sel: '[data-control-bar] [aria-label="Previous"]', n: "A", side: "before" }, { sel: '[data-control-bar] [aria-label="Next"]' }, { sel: "[data-thumb-strip]", n: "B", side: "left" }, { sel: SEND, n: "C", side: "left" }] });
   },
   async text() {
     const page = await open();
@@ -128,24 +137,47 @@ const shots = {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(0, 200);
     await page.waitForTimeout(800);
-    await shoot(page, "scroll", { clip: { x: 92, y: 0, width: 1188, height: 560 }, rings: [{ sel: "[data-live-panel] [data-preview]" }] });
+    await shoot(page, "scroll", { clip: { x: 92, y: 0, width: 1188, height: 650 }, rings: [{ sel: "[data-live-panel] [data-preview]" }] });
   },
   async qasidah() {
     const page = await open();
     await page.locator('[data-rail-entry="qasidah"]').click();
     await page.locator("[data-qasidah-grid]").waitFor();
-    for (const id of ["present", "black", "quran", "sunnah", "settings"]) await shoot(page, `rail-${id}`, { clip: `[data-rail="${id}"]` });
-    await shoot(page, "rail-qasidah", { clip: '[data-rail-entry="qasidah"]' });
+    for (const id of ["quran", "sunnah", "settings"]) await shoot(page, `rail-${id}`, { clip: `[data-rail="${id}"]` });
+    for (const id of ["qasidah", "mawlid", "pdfs", "resources"]) await shoot(page, `rail-${id}`, { clip: `[data-rail-entry="${id}"]` });
     await page.locator("[data-qasidah-search]").fill("ahmad");
     await shoot(page, "qasidah", { clip: { x: 92, y: 76, width: 1188, height: 230 }, rings: [{ sel: "[data-qasidah-search]", n: 2, side: "left" }, { sel: "[data-qasidah-id]", n: 3 }] });
     await page.locator("[data-qasidah-search]").fill("");
     await page.locator("[data-qasidah-add-open]").click();
-    await page.locator("[data-qasidah-add-file]").setInputFiles({ name: "my-qasidah.pdf", mimeType: "application/pdf", buffer: (await import("node:fs")).readFileSync(join(ROOT, "tests/fixtures/pdf/four-three.pdf")) });
+    await page.locator("[data-qasidah-add-file]").setInputFiles({ name: "my-qasidah.pdf", mimeType: "application/pdf", buffer: readFileSync(join(ROOT, "tests/fixtures/pdf/four-three.pdf")) });
     await page.locator("[data-qasidah-add-name]").fill("My Qasidah");
     await shoot(page, "qasidah-add", { clip: "[data-qasidah-add-form]", pad: 10, rings: [{ sel: "[data-qasidah-add-file]", n: 2, side: "left" }, { sel: "[data-qasidah-add-name]", n: 3, side: "left" }, { sel: "[data-qasidah-add-submit]", n: 4 }] });
     await page.locator("[data-qasidah-add-submit]").click();
     const tile = page.locator("[data-qasidah-added]");
     await tile.waitFor({ timeout: 10000 });
+  },
+  async mawlid() {
+    const page = await open();
+    // The browser build has no packed PDF, so the same file is chosen in Settings first.
+    await page.locator('[data-rail="settings"]').click();
+    await choose(page, '[data-pdf-slot="hadrah-basaudan"] button', join(ROOT, PACKED_HADRAH));
+    await page.locator('[data-pdf-slot="hadrah-basaudan"] [data-pdf-slot-file]', { hasText: ".pdf" }).waitFor();
+    await page.locator('[data-rail-entry="mawlid"]').click();
+    await shoot(page, "mawlid", { clip: ".outlet", rings: [{ sel: '.hub-tile[data-label="Hadrah Basaudan"]', n: 2 }] });
+    await page.locator('.hub-tile[data-label="Hadrah Basaudan"]').click();
+    await page.locator('[data-pdf-state="ready"]').waitFor();
+    await page.locator("[data-slide-section]").nth(2).click();
+    await page.waitForTimeout(2500);
+    await shoot(page, "mawlid-parts", { clip: { x: 80, y: 60, width: 1200, height: 740 }, rings: [{ sel: '[data-slide-section][aria-current="true"]', n: 3 }] });
+  },
+  async pdfs() {
+    const page = await open();
+    await page.locator('[data-rail-entry="pdfs"]').click();
+    await choose(page, "[data-pdfs-choose]", { name: "Friday talk.pdf", mimeType: "application/pdf", buffer: readFileSync(join(ROOT, "tests/fixtures/pdf/four-three.pdf")) });
+    await page.locator('[data-pdf-state="ready"]').waitFor();
+    await page.locator('[data-rail-entry="pdfs"]').click();
+    await page.locator("[data-pdfs-open]").waitFor();
+    await shoot(page, "pdfs", { clip: { x: 92, y: 76, width: 1188, height: 350 }, rings: [{ sel: "[data-pdfs-choose]", n: 2 }, { sel: "[data-pdfs-open]" }] });
   },
   async quran() {
     const page = await open({ width: 1024, height: 700 });
