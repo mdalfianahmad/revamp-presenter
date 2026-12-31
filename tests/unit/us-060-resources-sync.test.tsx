@@ -4,13 +4,15 @@
 import { describe, expect, test } from "vitest";
 import { act, fireEvent, waitFor } from "@testing-library/react";
 import { isMenu, type AppConfig, type MenuNode, type PageNode, type ResourceNode } from "../../src/config/schema";
-import { RESOURCES_LIST_ID, seedConfig } from "../../src/config/seed";
+import { RAMADAN_LIST_ID, RESOURCES_LIST_ID, seedConfig } from "../../src/config/seed";
 import { findNode, flattenTree } from "../../src/nav/model";
 import { mergeLibrary } from "../../src/resources/merge";
 import { parseLibrary } from "../../src/resources/parse";
 import { read, renderPagesShell } from "./helpers/pages-shell";
 
 const HTML = read("tests/fixtures/revamp/resources-library.html");
+// US-062: Resources also holds the Ramadan group, read from its own page when the view opens.
+const RAMADAN = read("tests/fixtures/revamp/ramadhan-qasaid-list.html");
 const listOf = (c: AppConfig) => findNode(c.resources, RESOURCES_LIST_ID) as MenuNode;
 const seedList = () => listOf(seedConfig());
 const URL_OF = seedList().site!.url;
@@ -97,7 +99,7 @@ describe("US-060 the Resources list follows the website", () => {
   });
 
   test("US-060-AC6: opening Resources shows the saved list, reads the site and shows and saves what is new", async () => {
-    const { mem } = await renderPagesShell({ pages: { [URL_OF]: page(after("tahlil", card("ratib", "Rātib"))) } });
+    const { mem } = await renderPagesShell({ pages: { [(findNode(seedConfig().resources, RAMADAN_LIST_ID) as MenuNode).site!.url]: page(RAMADAN), [URL_OF]: page(after("tahlil", card("ratib", "Rātib"))) } });
     act(() => void fireEvent.click(document.querySelector('[data-rail-entry="resources"]')!));
     expect(document.querySelector('[data-node-id="res-tahlil"]')).not.toBeNull();
     await waitFor(() => expect(document.querySelector('[data-node-id="res-ratib"]')).not.toBeNull());

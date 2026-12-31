@@ -1,13 +1,15 @@
 /**
- * Brings the Resources list up to date with the website (US-060). Pure: no React, no bridge.
+ * Brings a list up to date with the website page it follows (US-060, US-061). Pure: no React, no bridge.
  *
  * Three sides are compared: the list now, the site now, and the site at the last read
  * (`site.known`). A difference between the last two is a change made on the site and is applied; a
  * difference between the list and the last read is a change made in Settings and stays.
+ *
+ * A list inside this one that follows its own page (US-062) is not touched: it has its own read.
  */
 import { isMenu, type MenuNode, type PageNode, type ResourceNode } from "../config/schema";
 import { seedResources } from "../config/seed";
-import { findNode, flattenTree } from "../nav/model";
+import { findNode } from "../nav/model";
 import type { SiteSection } from "./parse";
 
 export type MergeResult = { status: "ok"; list: MenuNode } | { status: "refused" };
@@ -18,21 +20,30 @@ const MAX_REMOVED_SHARE = 0.5;
 const has = (o: Record<string, string>, key: string) => Object.prototype.hasOwnProperty.call(o, key);
 const isPage = (n: ResourceNode): n is PageNode => n.type === "page";
 
-function pagesOf(root: ResourceNode): PageNode[] {
-  return flattenTree(root).map((x) => x.node).filter(isPage);
+/** `list` and the nodes in it, without the lists inside it that follow a page of their own. */
+function ownNodes(list: MenuNode): ResourceNode[] {
+  const below = (n: ResourceNode): ResourceNode[] => (isMenu(n) ? (n.site ? [] : [n, ...n.children.flatMap(below)]) : [n]);
+  return [list, ...list.children.flatMap(below)];
 }
+
+/** The pages of a followed list, in order. */
+export function pagesOf(list: MenuNode): PageNode[] {
+  return ownNodes(list).filter(isPage);
+}
+
+const seedOf = (list: MenuNode) => findNode(seedResources(), list.id);
 
 /** Before the first read: the seeded pages this list has, by address or (link changed in Settings) by id. */
 function firstKnown(list: MenuNode): Record<string, string> {
-  const seed = findNode(seedResources(), list.id);
+  const seed = seedOf(list);
   const have = pagesOf(list);
-  const known = (seed ? pagesOf(seed) : []).filter((s) => have.some((p) => p.url === s.url || p.id === s.id));
+  const known = (seed && isMenu(seed) ? pagesOf(seed) : []).filter((s) => have.some((p) => p.url === s.url || p.id === s.id));
   return Object.fromEntries(known.map((p) => [p.url, p.label]));
 }
 
-/** `res-<last part of the address>`, or that with a number when the list already uses it. */
+/** `<prefix>-<last part of the address>`, or that with a number when the list already uses it. */
 function freeId(list: MenuNode, name: string): string {
-  const base = `res-${name}`;
+  const base = `${list.site?.idPrefix ?? "res"}-${name}`;
   let id = base;
   for (let n = 2; findNode(list, id); n++) id = `${base}-${n}`;
   return id;
@@ -43,22 +54,30 @@ export function mergeLibrary(current: MenuNode, page: SiteSection[]): MergeResul
   const site = list.site;
   if (!site) return { status: "refused" };
 
+  // Addresses this version leaves out count as well as the saved ones (a new bundled PDF, US-061-AC4).
+  const seed = seedOf(list);
+  const exclude = new Set([...site.exclude, ...((seed && isMenu(seed) && seed.site?.exclude) || [])]);
   const wanted = site.sections.map(({ category, id }) => ({
     menu: findNode(list, id),
     groups: page
       .filter((s) => s.category === category)
       .flatMap((s) => s.groups)
-      .map((g) => ({ ...g, items: g.items.filter((i) => !site.exclude.includes(i.url)) }))
       .filter((g) => g.items.length > 0),
   }));
   if (wanted.length === 0 || wanted.some((w) => w.groups.length === 0)) return { status: "refused" };
 
+  const served = new Set(wanted.flatMap((w) => w.groups.flatMap((g) => g.items.map((i) => i.url))));
+  for (const w of wanted) {
+    w.groups = w.groups.map((g) => ({ ...g, items: g.items.filter((i) => !exclude.has(i.url)) })).filter((g) => g.items.length > 0);
+  }
+
   const known = site.known ?? firstKnown(list);
   const onSite = Object.fromEntries(wanted.flatMap((w) => w.groups.flatMap((g) => g.items.map((i) => [i.url, i.label]))));
   const gone = Object.keys(known).filter((url) => !has(onSite, url));
-  if (gone.length > Object.keys(known).length * MAX_REMOVED_SHARE) return { status: "refused" };
+  // Only what the site itself no longer has counts: a page this app leaves out is not a broken page.
+  if (gone.filter((url) => !served.has(url)).length > Object.keys(known).length * MAX_REMOVED_SHARE) return { status: "refused" };
 
-  const menus = () => flattenTree(list).map((x) => x.node).filter(isMenu);
+  const menus = () => ownNodes(list).filter(isMenu);
   const parentOf = (url: string) => menus().find((m) => m.children.some((c) => isPage(c) && c.url === url));
   const indexIn = (menu: MenuNode, url: string) => menu.children.findIndex((c) => isPage(c) && c.url === url);
 

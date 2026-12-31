@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import { createMemoryBridge } from "../../src/platform/memory";
 import { loadConfigStore } from "../../src/config/store";
-import { MAWLID_MENU_ID, seedConfig } from "../../src/config/seed";
+import { MAWLID_MENU_ID, QASIDAH_LIST_ID, seedConfig } from "../../src/config/seed";
 import { createLogger } from "../../src/log/report";
 
 const fixture = (name: string) => readFileSync(`tests/fixtures/config/${name}`, "utf8");
@@ -91,9 +91,9 @@ describe("US-002 config store (in-memory bridge)", () => {
     const { mem, store } = await open({ "config.json": fixture("v1.json") });
     const c = store.getState().config;
     expect(c.configVersion).toBeGreaterThan(raw.configVersion);
-    // The whole list is kept; version 5 adds the Mawlid menu after it (US-058).
-    expect(c.resources.children.slice(0, -1)).toEqual(raw.resources.children);
-    expect(c.resources.children[c.resources.children.length - 1].id).toBe(MAWLID_MENU_ID);
+    // The whole list is kept; version 5 adds the Mawlid menu after it (US-058), version 6 the website's qasidahs (US-061).
+    expect(c.resources.children.slice(0, -2)).toEqual(raw.resources.children);
+    expect(c.resources.children.slice(-2).map((n) => n.id)).toEqual([MAWLID_MENU_ID, QASIDAH_LIST_ID]);
     expect(c.idle.screen).toBe("relite");
     expect(c.text.defaultZoom).toBe(200);
     expect(c.quran.textMode).toBe("ar");

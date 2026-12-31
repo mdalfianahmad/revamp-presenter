@@ -60,7 +60,7 @@ afterEach(() => {
 });
 
 describe(`${TITLE}: Resources as a native list`, () => {
-  test(`${TITLE}: the Resources rail entry opens the list: three section headings (session 22), nine subgroup headings beneath them, and the 32 items in site order`, async () => {
+  test(`${TITLE}: the Resources rail entry opens the list: three section headings (session 22), subgroup headings beneath them (nine, ten since US-062) and the items in site order`, async () => {
     await renderPagesShell();
     openResources();
     await waitFor(() => expect(view()).not.toBeNull());
@@ -178,7 +178,7 @@ describe(`${TITLE}: Resources as a native list`, () => {
     });
     expect(document.querySelector(`[data-resource-list] [data-node-id="${RESOURCES_LIST_ID}"]`)).not.toBeNull();
     openResources();
-    await waitFor(() => expect(rows()).toHaveLength(32));
+    await waitFor(() => expect(rows()).toHaveLength(items().length));
     expect(document.querySelector("[data-resources-missing]")).toBeNull();
   });
 });

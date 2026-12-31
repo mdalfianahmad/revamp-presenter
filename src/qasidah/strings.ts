@@ -24,6 +24,8 @@ export const QASIDAH_STRINGS = {
   addCancel: "Cancel",
   /** The tag on a qasidah added in the app. */
   addedTag: "Added",
+  /** US-061: the tag on a qasidah whose page is on the website. */
+  siteTag: "Website",
   remove: "Remove",
   /** `{name}` is the qasidah's name as stored. */
   removeConfirm: "Remove {name} from the list? Its PDF copy is deleted.",

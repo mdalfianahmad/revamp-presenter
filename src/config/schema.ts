@@ -22,13 +22,20 @@ export interface MenuNode extends NodeBase {
    */
   layout?: "hub" | "list";
   children: ResourceNode[];
-  /** US-060: the website page this list follows. Only the Resources list has it. */
+  /** US-060, US-061: the website page this list follows. A list inside another may follow its own page. */
   site?: ResourceSite;
 }
 
 /** US-060: which part of a website's library page a list follows. */
 export interface ResourceSite {
   url: string;
+  /**
+   * How the page is laid out (`src/resources/parse.ts`): `library` (the default), the Resources page
+   * with its categories, or `links` (US-061), a page whose text is a list of links.
+   */
+  format?: "library" | "links";
+  /** Start of the ids given to pages found on the site; different for each list. Default `res`. */
+  idPrefix?: string;
   /** The page's categories to read, each with the id of the section menu that shows it. */
   sections: { category: string; id: string }[];
   /** Page addresses never added. */

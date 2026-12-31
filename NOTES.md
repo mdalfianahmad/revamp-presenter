@@ -1439,3 +1439,24 @@ Owner request (Alfian, 30 December 2026: "i dont want to have to scroll the nav 
 - `src/app/shell/shell.css`: rail buttons share the height there is, 64 px (design) down to 44 px; at 700 px high or less the logo and gaps tighten. Fits at the 1024x600 minimum. US-049-AC1 amended.
 - `overflow-y: auto` stays as a safety net. Another rail entry must keep the US-049-AC1 size tests green.
 - TDD red evidence: 5 of the 6 new sizes failed before the CSS. Version 0.7.1.
+
+### Session 38 (US-061, US-062, US-063, US-058-AC7): what the website has and the app lacked
+
+Owner request (Alfian, 31 December 2026): add the qasidahs missing against revamp.sg, Ramadan resources under Resources, pages without slides as text, a button (its own tab in Settings) that reads the site for anything new, and the madaih under Mawlid. Branch `claude/keen-fermi-tj5u4m` from origin/main f0d015a (base confirmed equal).
+
+- Any list in the tree with a `site` block is followed. `syncResources(deps, within?)` reads the lists at or below a node; no code names a list. A new followed page needs only a seed entry and a migration step.
+- `site.format: "links"` is the second page layout (`src/resources/parse.ts`). A followed list inside another (Ramadan in Resources) is skipped by the outer list's merge.
+- Compared by name on 31 December 2026: 49 qasidahs on /qasaid, 42 in the bundled PDF, 7 not. The 42 are `IN_BUNDLED_PDF` in the seed, because the spellings differ too much to match by rule.
+- The search now ignores hyphens ("al i'tiraf" did not find "Al-I'tiraf").
+- Older tests amended for the longer lists: s19 (3 files), s22, us-002, us-028, us-053, us-058-AC1, us-060-AC6 (its fake site now also serves the Ramadan page). No assertion was removed.
+- TDD red evidence: `us-061-website-lists` 19 of 20 failed before the code.
+- Checked against the live pages: each list equals its page; the madaih page gives 82 slides, Muwadda' (Tarim version) opens as text.
+- Not closed: the real app (`docs/MANUAL-CHECKS.md` "From session 38").
+
+Decisions for Alfian (S38):
+- S38 · Website qasidahs come after the bundled ones, not mixed in alphabetically; the search finds both. Reverse: sort in `src/qasidah/QasidahView.tsx`.
+- S38 · The Ramadan qasidahs show in Qasidah and in Resources, except Mawlana and Ya Rabbanaqbalna, which Qasidah has from the PDF.
+- S38 · The madaih is a fixed page: revamp.sg/resources does not link it, so the app cannot find such pages by itself. Its 82 slides have no section buttons yet; add them in `slides.sections`.
+- S38 · The Website tab holds only the update card; Resource links and Prepare for offline stay in General. Reverse: give those cards `tab: "website"` in `src/settings/registry.ts`.
+- S38 · Version 0.8.0, ready for the Release button.
+- Gate run (S38): lint and typecheck 0, build and build:contract 0, Vitest unit project all passed (1269), Playwright Chromium 268 passed / 1 skipped (installed browser named in a config not committed; one s19 count amended and rerun), coverage 357/383 (the 26 uncovered are `[manual]`), data checksums OK. Pending CI: WebKit, `us-044-version` (GTK libraries missing here, as on main), Rust.

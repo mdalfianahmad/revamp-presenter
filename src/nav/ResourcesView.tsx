@@ -10,13 +10,10 @@
  * US-060: the saved list shows at once; opening the view reads the website, and what changed there
  * appears when the answer comes.
  */
-import { useEffect, useState } from "react";
-import { useHostBridge } from "../app/shell/bridge-context";
-import { useConfigState, useConfigStore } from "../config/react";
+import { useConfigState } from "../config/react";
 import { isMenu } from "../config/schema";
 import { RESOURCES_LIST_ID } from "../config/seed";
-import { useLogger } from "../log/react";
-import { syncResources } from "../resources/sync";
+import { useWebsiteLists } from "../resources/react";
 import { viewAttrs } from "./attrs";
 import { List } from "./List";
 import { findNode } from "./model";
@@ -27,17 +24,7 @@ import "./nav.css";
 export function ResourcesView() {
   const { config } = useConfigState();
   const nav = useNav();
-  const bridge = useHostBridge();
-  const store = useConfigStore();
-  const logger = useLogger();
-  const [stale, setStale] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    void syncResources({ bridge, store, logger }).then(({ message }) => live && setStale(message));
-    return () => {
-      live = false;
-    };
-  }, [bridge, store, logger]);
+  const stale = useWebsiteLists(RESOURCES_LIST_ID);
   const node = findNode(config.resources, RESOURCES_LIST_ID);
   if (!node || !isMenu(node)) {
     return (

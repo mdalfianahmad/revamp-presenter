@@ -1,15 +1,22 @@
 /**
- * Reads the website's library page (US-060): its categories, their subgroups and the pages they link
- * to. The one module that knows the page's markup. `DOMParser` gives an inert document: no script runs
+ * Reads the website's list pages: the library (US-060: its categories, their subgroups and the pages
+ * they link to) and pages whose text is a list of links (US-061). The one module that knows the page's markup. `DOMParser` gives an inert document: no script runs
  * and nothing loads; only text and link addresses are taken from it.
  */
+import type { ResourceSite } from "../config/schema";
+
 const SELECTORS = {
   section: "section[data-category]",
   item: "a.rr-card, a.rr-collection",
   itemLabel: ".rr-card-text, h3",
   group: ".rr-subgroup",
   groupTitle: ".rr-subgroup-title",
+  /** Links in the page's own text blocks: not its header, menus or footer. */
+  textLink: '[data-content-field="main-content"] .sqs-html-content a[href]',
 } as const;
+
+/** The one category a page of links has (`site.sections[].category`). */
+const LINKS_CATEGORY = "links";
 
 export interface SiteItem {
   url: string;
@@ -59,4 +66,21 @@ export function parseLibrary(html: string, base: string): SiteSection[] {
     }
     return { category: section.getAttribute("data-category") ?? "", groups: [...groups.values()] };
   });
+}
+
+/** US-061: a page of links as one category with one group; an address linked twice counts once. */
+function parseLinks(html: string, base: string): SiteSection[] {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const items = new Map<string, SiteItem>();
+  for (const a of doc.querySelectorAll(SELECTORS.textLink)) {
+    const url = pageUrl(a.getAttribute("href"), base);
+    const label = textOf(a);
+    if (url && label && !items.has(url)) items.set(url, { url, label });
+  }
+  return items.size === 0 ? [] : [{ category: LINKS_CATEGORY, groups: [{ label: null, items: [...items.values()] }] }];
+}
+
+/** Read a followed page by the layout its list names. */
+export function parseSite(html: string, site: Pick<ResourceSite, "url" | "format">): SiteSection[] {
+  return site.format === "links" ? parseLinks(html, site.url) : parseLibrary(html, site.url);
 }

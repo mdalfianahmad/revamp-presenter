@@ -1,11 +1,16 @@
 # Adding qasidahs
 
-There are two ways to add a qasidah. Pick by who needs it.
+There are three ways to add a qasidah. Pick by who needs it.
 
 | Way | Who gets it | How |
 |---|---|---|
+| On the website (revamp.sg/qasaid) | Every laptop, at its next look | Add the page and link it from the list. Below, part 0. |
 | In the app ("Add qasidah") | Only the laptop where you add it | One PDF is one qasidah. Below, part 1. |
 | By software update (a new bundled master PDF) | Every laptop, after it installs the update | A new master PDF replaces the bundled one in a release. Below, part 2. |
+
+## Part 0. Add a qasidah on the website
+
+Make the qasidah's page on revamp.sg and link it from the list at revamp.sg/qasaid. The app shows it in the Qasidah view, tagged **Website**, the next time that view is opened with internet, or at once from Settings, **Website**, **Check the website now**. A page with slide images opens as slides, one without as text. It needs internet when shown, unless "Prepare for offline" was run after it was added. A Ramadan one linked from revamp.sg/ramadhan-qasaid also appears in Resources.
 
 ## Part 1. Add a qasidah in the app
 
@@ -25,6 +30,7 @@ What the new master PDF needs (the current one already has all of this):
 - index pages titled "Qasidahs (" within the first 12 pages, with a link on each qasidah's thumbnail to that qasidah's first page; the grid lists the qasidahs in that order;
 - bookmarks (the PDF outline): one top-level bookmark per qasidah, at its first page; its title is the name shown in the grid;
 - optionally the Arabic title as text on each qasidah's first page (shown above the name);
+- if the new PDF gains a qasidah that is on revamp.sg/qasaid, its web address in `IN_BUNDLED_PDF` in `src/config/seed.ts`, so it is not listed twice;
 - a qasidah with no index link can still be listed by its bookmark title: add the title to `OUTLINE_ADDITIONS` in `scripts/gen_qasidah_index.py` (today: "Prayer for Palestine").
 
 Commands, from the repository folder, in Terminal (macOS) or Git Bash (Windows). Replace `NEW.pdf` with the new file's name (letters, digits, `.`, `-`, `_`; no spaces).
